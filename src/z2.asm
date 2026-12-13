@@ -7,7 +7,7 @@
 
 ; 1 = unlimited time,energy,smart bombs & always 99% of stage done
 ; 0 = normal mode
-TRAINER             equ     0
+TRAINER             equ     1
 
 ; 0 to 5 (and 7 for the extra cd32 level with the toilet paper)
 ;
@@ -70,12 +70,12 @@ AUDIO_MUSIC_FX      equ     2
 WAIT_BLITTER        MACRO
 .WAIT\@:
                     btst     #6,$2(a5)
-                    bne.s    .WAIT\@
+                    bne.b    .WAIT\@
                     ENDM
 WAIT_BLITTER_2      MACRO
 .WAIT\@:
                     btst     #6,$DFF002
-                    bne.s    .WAIT\@
+                    bne.b    .WAIT\@
                     ENDM
 
                     section  prog,code
@@ -86,16 +86,16 @@ PROGRAM:            sub.l    a1,a1
                     move.l   d0,TASKPTR
                     move.l   d0,a4
                     tst.l    $AC(a4)
-                    bne.s    _OPEN_LIBRARIES
+                    bne.b    _OPEN_LIBRARIES
                     lea      $5C(a4),a0
                     move.l   a0,a3
                     jsr      _LVOWaitPort(a6)
                     move.l   a3,a0
                     jsr      _LVOGetMsg(a6)
 _OPEN_LIBRARIES:    jsr      OPEN_LIBRARIES
-                    bsr.s    TAKEOVERSYSTEM
+                    bsr.b    TAKEOVERSYSTEM
                     jsr      CDSTARTUP
-                    bsr.s    GETBLITTER
+                    bsr.b    GETBLITTER
                     bra      MAIN_BEGIN
 
 TAKEOVERSYSTEM:     movem.l  d1-d4/a0-a6,-(sp)
@@ -109,7 +109,7 @@ TAKEOVERSYSTEM:     movem.l  d1-d4/a0-a6,-(sp)
                     rts
 
 GETBLITTER:         tst.b    GOTBLIT(pc)
-                    bne.s    ALREADY_GOTBLIT
+                    bne.b    ALREADY_GOTBLIT
                     movem.l  d0/d1/a0/a1/a6,-(sp)
                     move.l   GFXBASE,a6
                     jsr      _LVOOwnBlitter(a6)
@@ -122,7 +122,7 @@ GOTBLIT:            dc.b     0
                     even
 
 FREEBLITTER:        tst.b    GOTBLIT(pc)
-                    beq.s    ALREADY_FREEBLIT
+                    beq.b    ALREADY_FREEBLIT
                     movem.l  d0/d1/a0/a1/a6,-(sp)
                     move.l   GFXBASE,a6
                     jsr      _LVOWaitBlit(a6)
@@ -134,26 +134,26 @@ ALREADY_FREEBLIT:   rts
 ; not mandatory file
 DOS_LOADFILE_OPT:   move.l   a5,FILE_DESTBUFFER
                     move.l   a0,FILENAME
-                    bsr.s    FREEBLITTER
+                    bsr.b    FREEBLITTER
                     move.l   FILENAME(pc),d1
                     move.l   #$3ED,d2
                     move.l   DOSBASE,a6
                     jsr      _LVOOpen(a6)
                     move.l   d0,FILEHANDLE
-                    bne.s    READFILE
+                    bne.b    READFILE
                     moveq    #0,d0
                     rts
 
 ; mandatory file
 DOS_LOADFILE:       move.l   a5,FILE_DESTBUFFER
                     move.l   a0,FILENAME
-                    bsr.s    FREEBLITTER
+                    bsr.b    FREEBLITTER
                     move.l   FILENAME(pc),d1
                     move.l   #$3ED,d2
                     move.l   DOSBASE,a6
                     jsr      _LVOOpen(a6)
                     move.l   d0,FILEHANDLE
-                    bne.s    READFILE
+                    bne.b    READFILE
                     jmp      FATAL_ERROR
 
 READFILE:           move.l   FILEHANDLE(pc),d1
@@ -177,7 +177,7 @@ DOS_SAVEFILE:       move.l   a5,FILE_DESTBUFFER
                     move.l   DOSBASE,a6
                     jsr      _LVOOpen(a6)
                     move.l   d0,FILEHANDLE
-                    bne.s    WRITEFILE
+                    bne.b    WRITEFILE
                     moveq    #0,d0
                     rts
 
@@ -198,7 +198,7 @@ WRITEFILE:          move.l   FILEHANDLE(pc),d1
 GET_VBR:            move.l  4.w,a6
                     move.b  $128+1(a6),d0
                     btst.l  #0,d0
-                    beq.s   NO_68010
+                    beq.b   NO_68010
                     lea     SUPERVISOR_VBR(pc),a5
                     jmp     _LVOSupervisor(a6)
 NO_68010:           rts
@@ -218,7 +218,7 @@ CUR_VBR:            dc.l     0
 
 ; ---------------------------------------------
 ; main program
-MAIN_BEGIN:         bsr.s    GET_VBR
+MAIN_BEGIN:         bsr.b    GET_VBR
                     move.w   #0,$DFF180
 START:              move.w   #$1A0,$DFF096
                     ; turn blitter nasty on
@@ -239,7 +239,7 @@ START:              move.w   #$1A0,$DFF096
                     lea      HISCORE_NAME,a1
                     jsr      LOADFILE_OPT
                     cmp.l    #112,d0                    ; hiscore table must be 112 bytes
-                    beq.s    _INIT_CHIP
+                    beq.b    _INIT_CHIP
                     jsr      FIRST_HISC                 ; reset the hiscore table
 _INIT_CHIP:         
                     jsr      INIT_CHIP
@@ -265,11 +265,11 @@ RESTART:            move.l   STACKVAL(pc),a7
                     sf       ON_BONUS
 
                     tst.b    BEG_GAME
-                    beq.s    lbC001368
+                    beq.b    lbC001368
                     btst     #3,CHEAT+1(pc)
-                    bne.s    lbC001362
+                    bne.b    lbC001362
                     cmp.w    #3,ZOONB_GOT
-                    bne.s    lbC001368
+                    bne.b    lbC001368
 lbC001362:          st       ON_BONUS
 lbC001368:          move.w   #15,$DFF096
                     sf       MUSIC_ON
@@ -284,17 +284,17 @@ lbC001368:          move.w   #15,$DFF096
                     jsr      INIT_SCRO
                     jsr      SET_PERC
                     tst.b    BEG_GAME
-                    bne.s    _SETUPSCRO
+                    bne.b    _SETUPSCRO
                     st       BEG_GAME
                     tst.b    PLAYERS
-                    beq.s    _SETUPSCRO
+                    beq.b    _SETUPSCRO
                     bsr      STORE_P2
 _SETUPSCRO:         
                     jsr      SETUPSCRO
                     sf       SAVE_SPACE
                     jsr      SPRITE_TAB
                     tst.b    AUDIO
-                    ble.s    lbC001420
+                    ble.b    lbC001420
                     ;moveq    #0,d0
                     ;move.b   LEVEL_NUM,d0
                     ;cmp.b    #7,d0
@@ -306,7 +306,7 @@ _SETUPSCRO:
 ;lbC00140E:          ;move.w   #0,MUSICON
                     ;jsr      PLAYTRACK
                     jsr      PLAY_MUSIC
-                    bra.s    lbC001430
+                    bra.b    lbC001430
 
 lbC001420:          move.w   #15,$DFF096
                     ;move.w   #1,MUSICON
@@ -324,7 +324,7 @@ lbC001430:
                     move.l   #LAST_ICON,$DFF138
                     move.l   #LAST_ICON,$DFF13C
                     jsr      RESET_COP
-                    bsr.s    PRO_MAIN
+                    bsr.b    PRO_MAIN
                     bsr      SYNCRO
                     st       GAME_FADE
                     jsr      INIT_FDON
@@ -332,9 +332,9 @@ lbC001430:
                     bsr      VBL
                     bsr      GO_FRAME
                     bsr      RESET_EBAR
-                    bsr.s    PRO_MAIN
+                    bsr.b    PRO_MAIN
                     bsr      GO_FRAME
-                    bra.s    MLOOP
+                    bra.b    MLOOP
 
 STACKVAL:           dc.l     0
 
@@ -345,15 +345,15 @@ MLOOP:              ;btst     #3,VBL_CNT
                     ;beq      _MAIN_RTN
                     ;jsr      CHECKAUDIOFINISHED
 ;_MAIN_RTN:          
-                    bsr.s    MAIN_RTN
+                    bsr.b    MAIN_RTN
                     tst.w    END_OF_STG
                     bmi      ENDSTAGE
                     tst.b    ZOOL_DIES
-                    beq.s    MLOOP
+                    beq.b    MLOOP
 RETURN:             bsr      DIE_RTN
-                    bra.s    MLOOP
+                    bra.b    MLOOP
 
-MAIN_RTN:           bsr.s    PRO_MAIN
+MAIN_RTN:           bsr.b    PRO_MAIN
                     bsr      SYNCRO
                     bra      GO_FRAME
 
@@ -362,11 +362,11 @@ PRO_MAIN:           jsr      RANDOM
                     ; activate some test mode 
                     sf       TEST_MODE
                     cmp.b    #$D7,KEYREC
-                    bne.s    _PRO_ZOOL
+                    bne.b    _PRO_ZOOL
                     btst     #7,CHEAT(pc)
-                    beq.s    _PRO_ZOOL
+                    beq.b    _PRO_ZOOL
                     st       TEST_MODE
-                    bra.s    _DEF_SCROLL
+                    bra.b    _DEF_SCROLL
 
 _PRO_ZOOL:          bsr      PRO_ZOOL
                     bsr      PRO_SHOTS
@@ -400,27 +400,27 @@ GO_FRAME:           jsr      SCRO_NOW
 CHEAT_START:        move.b   #START_WORLD,LEVEL_NUM
                     move.b   #START_STAGE,STAGE_NUM
                     btst     #0,CHEAT(pc)
-                    beq.s    lbC001602
+                    beq.b    lbC001602
                     move.b   #1,LEVEL_NUM
                     rts
 
 lbC001602:          btst     #1,CHEAT(pc)
-                    beq.s    lbC001618
+                    beq.b    lbC001618
                     move.b   #2,LEVEL_NUM
                     rts
 
 lbC001618:          btst     #2,CHEAT(pc)
-                    beq.s    lbC00162E
+                    beq.b    lbC00162E
                     move.b   #3,LEVEL_NUM
                     rts
 
 lbC00162E:          btst     #3,CHEAT(pc)
-                    beq.s    lbC001644
+                    beq.b    lbC001644
                     move.b   #4,LEVEL_NUM
                     rts
 
 lbC001644:          btst     #4,CHEAT(pc)
-                    beq.s    lbC001658
+                    beq.b    lbC001658
                     move.b   #5,LEVEL_NUM
 lbC001658:          rts
 
@@ -436,17 +436,17 @@ ENDSTAGE:           tst.w    FADE_CNT
                     jsr      CLRPALET
                     sf       GAME_FADE
                     tst.b    MUSIC_ON
-                    ble.s    lbC00178E
+                    ble.b    lbC00178E
                     st       MUSIC_ON
                     move.w   #1,MUSIC_VOL
-                    bra.s    lbC001796
+                    bra.b    lbC001796
 
 lbC00178E:          move.w   #15,$DFF096
 lbC001796:          clr.w    END_OF_STG
                     cmp.b    #5,LEVEL_NUM
-                    beq.s    lbC0017E4
+                    beq.b    lbC0017E4
                     tst.b    PLAYERS
-                    beq.s    lbC0017CC
+                    beq.b    lbC0017CC
                     move.w   #-1,END_OF_STG
                     bsr      NEW_PLAYER
                     move.w   #$8080,$DFF096
@@ -454,13 +454,13 @@ lbC001796:          clr.w    END_OF_STG
 
 lbC0017CC:          addq.b   #1,STAGE_NUM
                     cmp.b    #3,STAGE_NUM
-                    beq.s    lbC0017E4
+                    beq.b    lbC0017E4
                     bra      RESTART
 
 lbC0017E4:          sf       STAGE_NUM
                     addq.b   #1,LEVEL_NUM
                     cmp.b    #8,LEVEL_NUM
-                    bne.s    _RESTART
+                    bne.b    _RESTART
                     sf       LEVEL_NUM
 _RESTART:           bra      RESTART
 
@@ -483,28 +483,28 @@ DRAW_RTN:           jsr      UNDRAW
                     bsr      DRAW_SHIELD
                     bsr      DRAW_PBOMB
                     bsr      DRAW_BEACS
-                    jmp      PRINT_PANEL
+                    bra      PRINT_PANEL
 
 VBL:                move.w   SWITCH_CNT,d0
 lbC001888:          cmp.w    SWITCH_CNT,d0
-                    beq.s    lbC001888
+                    beq.b    lbC001888
                     move.w   #201-1,d7
 .WAIT:              dbra     d7,.WAIT
                     rts
 
 SYNCRO:             cmp.w    #2,SWITCH_CNT
-                    bpl.s    STOOSLOW
+                    bpl.b    STOOSLOW
                     clr.w    SWITCH_CNT
 SWAIT:              bsr      GET_VBEAM
 SYNC_SET:           cmp.w    #288,d1
-                    bmi.s    SWAIT
-                    bra.s    SNORM
+                    bmi.b    SWAIT
+                    bra.b    SNORM
 
 STOOSLOW:           clr.w    SWITCH_CNT
                     st       HOLD_SPRS
                     bsr      GET_VBEAM
                     cmp.w    #32,d1
-                    bpl.s    SWAIT
+                    bpl.b    SWAIT
 SNORM:              rts
 
 INIT_SYS:           move.l   #COPPER_GAME,COP_LOC
@@ -556,7 +556,7 @@ _RANDOM3:           jsr      RANDOM
                     move.l   REF_MAP,a0
                     lea      0(a0,d3.w),a0
                     cmp.b    #$4E,(a0)
-                    bne.s    lbC001A40
+                    bne.b    lbC001A40
                     add.l    d3,d3
                     and.l    #$1FFFF,d3
                     move.l   CURRENT_MAP,a1
@@ -590,71 +590,71 @@ lbC001A40:          subq.w   #1,BLK_TRIES
                     rts
 
 ICES_FXRTN:         bsr      DO_BUTTONS
-                    bsr.s    LOLL_EYES
+                    bsr.b    LOLL_EYES
                     bra      DRAW_LOLLS
 
 LOLL_EYES:          tst.b    INAIR
-                    bne.s    lbC001AF6
+                    bne.b    lbC001AF6
                     cmp.w    #3,LOLLS_ON
-                    beq.s    lbC001AF6
+                    beq.b    lbC001AF6
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     add.w    #$11,d1
                     bsr      CHECK_TILE2
                     tst.b    CUSTOM_ON
-                    beq.s    lbC001AF6
+                    beq.b    lbC001AF6
                     move.w   CUST_TILE,d7
                     sub.w    #$1C,d7
-                    bmi.s    lbC001AF6
+                    bmi.b    lbC001AF6
                     add.w    #$20,d1
                     and.w    #$FFF0,d1
                     cmp.w    #4,d7
-                    bpl.s    lbC001AF6
+                    bpl.b    lbC001AF6
                     tst.b    d7
-                    beq.s    lbC001AE8
+                    beq.b    lbC001AE8
                     cmp.b    #2,d7
-                    bmi.s    lbC001ADA
-                    beq.s    lbC001ACC
+                    bmi.b    lbC001ADA
+                    beq.b    lbC001ACC
                     sub.w    #$40,d0
                     and.w    #$FFF0,d0
                     addq.w   #8,d0
-                    bra.s    _ADD_LOLL
+                    bra.b    _ADD_LOLL
 
 lbC001ACC:          sub.w    #$30,d0
                     and.w    #$FFF0,d0
                     addq.w   #8,d0
-                    bra.s    _ADD_LOLL
+                    bra.b    _ADD_LOLL
 
 lbC001ADA:          sub.w    #$20,d0
                     and.w    #$FFF0,d0
                     addq.w   #8,d0
-                    bra.s    _ADD_LOLL
+                    bra.b    _ADD_LOLL
 
 lbC001AE8:          sub.w    #$10,d0
                     and.w    #$FFF0,d0
                     addq.w   #8,d0
-_ADD_LOLL:          bra.s    ADD_LOLL
+_ADD_LOLL:          bra.b    ADD_LOLL
 
 lbC001AF6:          rts
 
 ADD_LOLL:           lea      LOLL_TAB,a0
 lbC001AFE:          tst.b    (a0)
-                    bne.s    lbC001B26
+                    bne.b    lbC001B26
 lbC001B04:          addq.l   #8,a0
                     cmp.l    #LAST_LOLL,a0
-                    bne.s    lbC001AFE
+                    bne.b    lbC001AFE
                     lea      LOLL_TAB,a0
 lbC001B14:          tst.b    (a0)
-                    beq.s    lbC001B34
+                    beq.b    lbC001B34
                     addq.l   #8,a0
                     cmp.l    #LAST_LOLL,a0
-                    bne.s    lbC001B14
+                    bne.b    lbC001B14
                     rts
 
 lbC001B26:          cmp.w    2(a0),d0
-                    bne.s    lbC001B04
+                    bne.b    lbC001B04
                     cmp.w    4(a0),d1
-                    bne.s    lbC001B04
+                    bne.b    lbC001B04
                     rts
 
 lbC001B34:          st       (a0)
@@ -669,18 +669,18 @@ DRAW_LOLLS:         tst.w    LOLLS_ON
                     beq      lbC001BF0
                     lea      LOLL_TAB,a0
 lbC001B62:          tst.b    (a0)
-                    beq.s    lbC001BE4
+                    beq.b    lbC001BE4
                     subq.b   #1,1(a0)
-                    bpl.s    lbC001BAA
+                    bpl.b    lbC001BAA
                     cmp.w    #$38,6(a0)
-                    bne.s    lbC001B9E
+                    bne.b    lbC001B9E
                     bclr     #7,(a0)
-                    bne.s    lbC001B8E
+                    bne.b    lbC001B8E
                     bchg     #4,SEED
-                    beq.s    lbC001BF2
+                    beq.b    lbC001BF2
 lbC001B8E:          move.b   #$14,1(a0)
                     move.w   #$39,6(a0)
-                    bra.s    lbC001BAA
+                    bra.b    lbC001BAA
 
 lbC001B9E:          move.b   #4,1(a0)
                     move.w   #$38,6(a0)
@@ -698,33 +698,33 @@ lbC001BAA:          move.w   2(a0),d0
                     move.l   (sp)+,a0
 lbC001BE4:          addq.l   #8,a0
                     cmp.l    #LAST_LOLL,a0
-                    bne.s    lbC001B62
+                    bne.b    lbC001B62
 lbC001BF0:          rts
 
 lbC001BF2:          sf       (a0)
                     subq.w   #1,LOLLS_ON
-                    bra.s    lbC001BE4
+                    bra.b    lbC001BE4
 
 DO_BUTTONS:         move.l   LAST_LOLL,a5
                     move.b   #$24,TEMPW
 lbC001C0A:          tst.b    (a5)
                     beq      lbC001CF6
-                    bmi.s    lbC001C72
+                    bmi.b    lbC001C72
 lbC001C14:          move.b   11(a5),d6
                     move.w   6(a5),d0
                     move.w   8(a5),d1
                     ext.w    d6
                     lea      BUTPLAT_AN,a0
                     move.b   0(a0,d6.w),d7
-                    bpl.s    lbC001C3A
+                    bpl.b    lbC001C3A
                     st       (a5)
                     subq.b   #1,11(a5)
                     bra      lbC001DCE
 
 lbC001C3A:          cmp.b    #2,(a5)
-                    bne.s    lbC001C54
+                    bne.b    lbC001C54
                     subq.b   #1,11(a5)
-                    bpl.s    lbC001C58
+                    bpl.b    lbC001C58
                     sf       (a5)
                     bsr      lbC001D92
                     bra      lbC001CF6
@@ -739,20 +739,20 @@ lbC001C58:          lsl.w    #4,d0
                     add.w    #$20,d0
                     bsr      ADD_BACKSP
 lbC001C72:          tst.b    12(a5)
-                    beq.s    lbC001CF6
+                    beq.b    lbC001CF6
                     move.b   10(a5),d6
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     ext.w    d6
                     lea      BUTSPR_AN,a0
                     move.b   0(a0,d6.w),d7
-                    bpl.s    lbC001CD2
+                    bpl.b    lbC001CD2
                     move.b   (a0),d7
                     sf       10(a5)
                     subq.b   #1,1(a5)
-                    bpl.s    lbC001CD2
+                    bpl.b    lbC001CD2
                     cmp.b    #2,12(a5)
-                    bpl.s    lbC001CBE
+                    bpl.b    lbC001CBE
                     move.l   a5,-(sp)
                     lea      SNOWF_FX,a5
                     jsr      ADD_SFX
@@ -760,9 +760,9 @@ lbC001C72:          tst.b    12(a5)
 lbC001CBE:          move.b   #8,1(a5)
                     addq.b   #1,12(a5)
                     cmp.b    #6,12(a5)
-                    beq.s    lbC001D0C
+                    beq.b    lbC001D0C
 lbC001CD2:          subq.b   #1,13(a5)
-                    bne.s    lbC001CE4
+                    bne.b    lbC001CE4
                     move.b   12(a5),13(a5)
                     addq.b   #1,10(a5)
 lbC001CE4:          lsl.w    #4,d0
@@ -868,12 +868,12 @@ lbC001DCE:          move.w   d1,d2
                     bra      lbC001C72
 
 BUTTON_ON:          cmp.b    -1(a1),d7
-                    bne.s    lbC001E50
+                    bne.b    lbC001E50
                     subq.l   #1,a1
                     subq.w   #1,d0
 lbC001E50:          move.w   MAP_WIDTH,d6
                     cmp.b    0(a1,d6.w),d7
-                    beq.s    lbC001E66
+                    beq.b    lbC001E66
                     neg.w    d6
                     lea      0(a1,d6.w),a1
                     subq.w   #1,d1
@@ -907,9 +907,9 @@ lbC001E66:          move.l   LAST_LOLL,a6
 
 BIRD1_FXRTN:        move.w   $DFF002,d7
                     and.w    #15,d7
-                    bne.s    lbC001F4C
+                    bne.b    lbC001F4C
                     subq.w   #1,TWEET_CNT
-                    bpl.s    lbC001F4C
+                    bpl.b    lbC001F4C
                     move.b   SEED,d7
                     move.w   SEED+2,d6
                     and.w    #$3F,d6
@@ -917,10 +917,10 @@ BIRD1_FXRTN:        move.w   $DFF002,d7
                     and.w    #15,d6
                     addq.w   #2,d6
                     and.b    #3,d7
-                    beq.s    lbC001F3C
+                    beq.b    lbC001F3C
                     cmp.b    #2,d7
-                    bmi.s    lbC001F2C
-                    beq.s    lbC001F1C
+                    bmi.b    lbC001F2C
+                    beq.b    lbC001F1C
                     lea      TWEET4_FX,a5
                     move.w   d6,6(a5)
                     jmp      ADD_SFX
@@ -944,7 +944,7 @@ lbC001F54:          tst.w    (a0)
                     beq      lbC001FE4
                     addq.w   #2,6(a0)
                     cmp.w    #$20,6(a0)
-                    ble.s    lbC001F6E
+                    ble.b    lbC001F6E
                     move.w   #$20,6(a0)
 lbC001F6E:          move.w   4(a0),d1
                     add.w    6(a0),d1
@@ -952,7 +952,7 @@ lbC001F6E:          move.w   4(a0),d1
                     move.w   d1,d2
                     and.w    #$3F,d2
                     sub.w    6(a0),d2
-                    bpl.s    lbC001FE4
+                    bpl.b    lbC001FE4
                     lsr.w    #2,d1
                     move.w   2(a0),d0
                     lsr.w    #4,d0
@@ -963,7 +963,7 @@ lbC001F6E:          move.w   4(a0),d1
                     add.l    d0,d1
                     add.l    d1,a1
                     cmp.b    #$21,(a1)
-                    bne.s    lbC001FE4
+                    bne.b    lbC001FE4
                     move.b   #2,(a1)
                     add.l    d1,d1
                     move.l   CURRENT_MAP,a1
@@ -987,7 +987,7 @@ lbC001FE4:          addq.w   #8,a0
 ADD_BRICK:          lea      BRICKS_TAB,a5
                     add.l    #$32,SCORE
 lbC002002:          tst.w    (a5)
-                    bne.s    lbC002024
+                    bne.b    lbC002024
                     st       (a5)
                     and.w    #$FFF0,d0
                     and.w    #$FFF0,d1
@@ -1000,14 +1000,14 @@ lbC002002:          tst.w    (a5)
 
 lbC002024:          addq.w   #8,a5
                     cmp.l    #END_BRICKS,a5
-                    bne.s    lbC002002
+                    bne.b    lbC002002
                     rts
 
 DRAW_BRICKS:        tst.b    BRICKS_ON
-                    beq.s    lbC002092
+                    beq.b    lbC002092
                     lea      BRICKS_TAB,a0
 lbC002040:          tst.w    (a0)
-                    beq.s    lbC002088
+                    beq.b    lbC002088
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     sub.w    #$10,d0
@@ -1024,27 +1024,27 @@ lbC002040:          tst.w    (a0)
                     move.l   (sp)+,a0
 lbC002088:          addq.w   #8,a0
                     cmp.l    #END_BRICKS,a0
-                    bne.s    lbC002040
+                    bne.b    lbC002040
 lbC002092:          rts
 
-SNAKE_FXRTN:        bsr.s    SNAKE_BLINK
+SNAKE_FXRTN:        bsr.b    SNAKE_BLINK
                     bsr      LAVA_SPITS
                     bsr      FALL_BRICKS
                     bsr      SNAKE_TAXI
                     tst.b    SNAKE_GROW
-                    beq.s    lbC0020BA
+                    beq.b    lbC0020BA
                     bsr      SNAKE_TAXI
                     bsr      SNAKE_TAXI
                     bra      SNAKE_TAXI
 lbC0020BA:          rts
 
 SNAKE_BLINK:        tst.w    SNAKE_BLNK
-                    bne.s    lbC002142
+                    bne.b    lbC002142
                     jsr      RANDOM
                     move.w   SEED,d0
                     and.w    #$1F,d0
                     cmp.w    SNAKE_BLNKS,d0
-                    bpl.s    lbC002138
+                    bpl.b    lbC002138
                     move.l   END_BRICKS,a0
                     move.w   d0,SNAKE_BLNK
                     add.w    d0,d0
@@ -1057,14 +1057,14 @@ SNAKE_BLINK:        tst.w    SNAKE_BLNK
                     move.w   d0,d2
                     add.w    #$30,d2
                     sub.w    XPOS,d2
-                    bmi.s    lbC00213A
+                    bmi.b    lbC00213A
                     cmp.w    #$180,d2
-                    bpl.s    lbC00213A
+                    bpl.b    lbC00213A
                     move.w   d0,SNAKEBX
                     move.w   d1,SNAKEBY
                     move.w   (a0)+,SNAKEB_AN
                     clr.w    SNAKEB_F
-                    bra.s    GO_FIREB
+                    bra.b    GO_FIREB
 
 lbC002138:          rts
 
@@ -1074,11 +1074,11 @@ lbC00213A:          clr.w    SNAKE_BLNK
 lbC002142:          move.w   SNAKEB_F,d7
                     lea      SNAKEB1_AN,a0
                     tst.w    SNAKEB_AN
-                    beq.s    lbC00215E
+                    beq.b    lbC00215E
                     lea      SNAKEB2_AN,a0
 lbC00215E:          addq.w   #1,SNAKEB_F
                     move.b   0(a0,d7.w),d7
-                    bmi.s    lbC00218E
+                    bmi.b    lbC00218E
                     add.w    #$53,d7
                     move.w   SNAKEBX,d0
                     move.w   SNAKEBY,d1
@@ -1095,17 +1095,17 @@ GO_FIREB:           move.l   ENEMY_BULLS,a6
                     sub.l    STAGE_SPRS,a6
                     add.l    #SPR_DATA,a6
                     tst.b    (a6)
-                    bne.s    _RANDOM4
+                    bne.b    _RANDOM4
                     lea      $30(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00220A
+                    bne.b    lbC00220A
 _RANDOM4:           jsr      RANDOM
                     bchg     #7,SEED+3
-                    beq.s    lbC00220A
+                    beq.b    lbC00220A
                     move.w   SNAKEBX,d0
                     move.w   SNAKEBY,d1
                     jsr      ONSCR_CHK
-                    beq.s    lbC00220A
+                    beq.b    lbC00220A
                     move.w   d0,2(a6)
                     add.w    #$1E,d1
                     move.w   d1,4(a6)
@@ -1129,15 +1129,15 @@ SNAKE_TAXI:         tst.b    SNAKE_STAT
                     addq.w   #2,d0
                     move.w   d0,SNAKEX
                     tst.b    BELL_RING
-                    beq.s    lbC002276
+                    beq.b    lbC002276
                     tst.b    SNAKE_GROW
-                    bne.s    lbC002276
+                    bne.b    lbC002276
                     move.w   ZOOL_X,d2
                     add.w    #$180,d2
                     sub.w    d0,d2
-                    bmi.s    lbC002268
+                    bmi.b    lbC002268
                     sf       BELL_RING
-                    bra.s    lbC002276
+                    bra.b    lbC002276
 
 lbC002268:          move.b   #$14,CLEAR_SNAKE
                     sf       BELL_RING
@@ -1146,21 +1146,21 @@ lbC002276:          move.l   REF_MAP,-(sp)
                     bsr      CHECK_TILET
                     move.l   (sp)+,REF_MAP
                     tst.b    CUSTOM_ON
-                    bne.s    lbC0022E6
+                    bne.b    lbC0022E6
                     cmp.b    #$1F,d7
-                    beq.s    lbC0022D8
+                    beq.b    lbC0022D8
                     cmp.b    #13,d7
-                    beq.s    lbC0022B2
+                    beq.b    lbC0022B2
                     cmp.b    #2,d7
-                    bne.s    lbC0022C4
+                    bne.b    lbC0022C4
 lbC0022B2:          and.w    #$FFF0,SNAKEY
                     clr.w    SNBODY_SPR
-                    bra.s    lbC002312
+                    bra.b    lbC002312
 
 lbC0022C4:          addq.w   #8,SNAKEY
                     move.w   SNAKEX,d0
                     move.w   SNAKEY,d1
-                    bra.s    lbC002276
+                    bra.b    lbC002276
 
 lbC0022D8:          st       SNAKE_CHK
                     sf       SNAKE_ON
@@ -1171,10 +1171,10 @@ lbC0022E6:          ext.w    d7
                     add.w    d7,SNAKEY
                     move.w   CUST_TILE,d7
                     cmp.w    #7,d7
-                    bpl.s    lbC00230A
+                    bpl.b    lbC00230A
                     addq.w   #1,d7
                     move.w   d7,SNBODY_SPR
-                    bra.s    lbC002312
+                    bra.b    lbC002312
 
 lbC00230A:          subq.w   #6,d7
                     move.w   d7,SNBODY_SPR
@@ -1183,17 +1183,17 @@ lbC002312:          move.w   SNAKEX,d0
                     move.w   d0,d2
                     and.w    #15,d2
                     cmp.w    #2,d2
-                    bpl.s    lbC00234A
+                    bpl.b    lbC00234A
                     tst.b    CLEAR_SNAKE
-                    ble.s    _REP_SNKTLS
+                    ble.b    _REP_SNKTLS
                     subq.b   #1,CLEAR_SNAKE
-                    bne.s    _PRO_TAIL
-                    bra.s    lbC0022D8
+                    bne.b    _PRO_TAIL
+                    bra.b    lbC0022D8
 
 _REP_SNKTLS:        bsr      REP_SNKTLS
                     bsr      HEAD_TILES
 lbC00234A:          tst.b    SNAKE_GROW
-                    bne.s    _PRO_TAIL
+                    bne.b    _PRO_TAIL
                     move.w   SNBODY_SPR,d7
                     lea      END_SN3,a0
                     lsl.w    #2,d7
@@ -1210,19 +1210,19 @@ lbC00234A:          tst.b    SNAKE_GROW
                     subq.w   #8,d1
                     add.w    #$4A,d7
                     bsr      ADD_BACKSP
-_PRO_TAIL:          bra.s    PRO_TAIL
+_PRO_TAIL:          bra.b    PRO_TAIL
 lbC00239C:          rts
 
 SN_HITZ:            tst.b    ZOOL_HIT
-                    bne.s    lbC0023CA
+                    bne.b    lbC0023CA
                     tst.w    SHIELD_ON
-                    bne.s    lbC0023CA
+                    bne.b    lbC0023CA
                     tst.b    SHADE_ON
-                    bne.s    lbC0023CA
+                    bne.b    lbC0023CA
                     move.b   #$28,ZOOL_HIT
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
 lbC0023CA:          rts
 
 PRO_TAIL:           move.l   SNAKE_PTR,a0
@@ -1231,7 +1231,7 @@ PRO_TAIL:           move.l   SNAKE_PTR,a0
                     move.w   SNBODY_SPR,(a0)+
                     move.l   a0,SNAKE_PTR
                     cmp.l    #SNAKE_PTR,a0
-                    bne.s    lbC002408
+                    bne.b    lbC002408
                     lea      SNAKE_TAB,a0
                     move.l   a0,SNAKE_PTR
                     sf       SNAKE_GROW
@@ -1244,7 +1244,7 @@ lbC002408:          tst.b    SNAKE_GROW
                     move.w   d0,d2
                     and.w    #15,d2
                     cmp.w    #2,d2
-                    bpl.s    _DRAW_TAIL
+                    bpl.b    _DRAW_TAIL
                     move.l   REF_MAP,a0
                     move.w   d1,d2
                     move.w   d0,d3
@@ -1255,7 +1255,7 @@ lbC002408:          tst.b    SNAKE_GROW
                     add.w    d3,d2
                     add.l    d2,a0
                     cmp.b    #6,0(a0,d6.w)
-                    beq.s    lbC00245A
+                    beq.b    lbC00245A
                     sf       (a0)
                     sf       0(a0,d6.w)
                     add.w    d6,d6
@@ -1284,11 +1284,11 @@ lbC00245A:          move.l   CURRENT_MAP,a0
                     move.w   d6,d7
                     move.w   d2,d0
                     move.w   d3,d1
-_DRAW_TAIL:         bra.s    DRAW_TAIL
+_DRAW_TAIL:         bra.b    DRAW_TAIL
 lbC0024A8:          rts
 
 DRAW_TAIL:          cmp.l    #SNAKE_PTR,a4
-                    bmi.s    lbC0024C0
+                    bmi.b    lbC0024C0
                     sub.l    #SNAKE_PTR,a4
                     add.l    #SNAKE_TAB,a4
 lbC0024C0:          move.w   (a4)+,d0
@@ -1313,7 +1313,7 @@ INIT_SNAKE:         lea      SNAKE_TAB,a0
 lbC0024FC:          clr.l    (a0)+
                     clr.w    (a0)+
                     cmp.l    #SNAKE_PTR,a0
-                    bne.s    lbC0024FC
+                    bne.b    lbC0024FC
                     st       SNAKE_GROW
                     st       SNAKE_ON
                     sf       SNAKE_CHK
@@ -1321,28 +1321,28 @@ lbC0024FC:          clr.l    (a0)+
                     rts
 
 GO_SNAKE:           tst.b    SNAKE_ON
-                    bne.s    lbC00257C
+                    bne.b    lbC00257C
                     tst.b    SNAKE_CHK
-                    beq.s    lbC00257C
+                    beq.b    lbC00257C
                     move.l   LAST_GONE,a0
 lbC00253C:          move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     lea      (a0),a1
                     sub.w    (a0)+,d0
-                    bmi.s    lbC002570
+                    bmi.b    lbC002570
                     cmp.w    (a0)+,d0
-                    bpl.s    lbC002570
+                    bpl.b    lbC002570
                     sub.w    (a0)+,d1
-                    bmi.s    lbC002570
+                    bmi.b    lbC002570
                     cmp.w    (a0)+,d1
-                    bpl.s    lbC002570
+                    bpl.b    lbC002570
                     move.w   (a0)+,SNAKEX
                     move.w   (a0)+,SNAKEY
-                    bra.s    INIT_SNAKE
+                    bra.b    INIT_SNAKE
 
 lbC002570:          lea      12(a1),a0
                     cmp.l    LAST_SNAKE,a0
-                    bne.s    lbC00253C
+                    bne.b    lbC00253C
 lbC00257C:          rts
 
 HEAD_TILES:         move.w   SNAKEX,d0
@@ -1401,7 +1401,7 @@ REP_SNKTLS:         move.l   SNAKE_REF,a0
                     move.w   (a1),(a3)
                     rts
 
-BULB_FXRTN:         bsr.s    WALL_SPARKS
+BULB_FXRTN:         bsr.b    WALL_SPARKS
                     bra      GO_BEAMS
 
 WALL_SPARKS:        subq.w   #1,SPARK_AN
@@ -1425,7 +1425,7 @@ WALL_SPARKS:        subq.w   #1,SPARK_AN
                     move.l   REF_MAP,a0
                     lea      0(a0,d3.w),a0
                     cmp.b    #$15,(a0)
-                    bne.s    lbC0026BC
+                    bne.b    lbC0026BC
                     lsl.w    #4,d0
                     lsl.w    #4,d1
                     addq.w   #8,d1
@@ -1479,11 +1479,11 @@ lbC0026F0:          move.w   12(a0),d0
                     lea      0(a1,d0.w),a1
                     bsr      lbC0027E8
                     cmp.b    #$14,(a1)
-                    beq.s    lbC00278A
+                    beq.b    lbC00278A
                     move.b   #2,(a1)
                     move.w   8(a0),d0
                     cmp.w    2(a0),d0
-                    bmi.s    lbC0027A6
+                    bmi.b    lbC0027A6
                     addq.w   #1,10(a0)
                     and.l    #$FFFF,d0
                     sub.l    d0,a1
@@ -1494,7 +1494,7 @@ lbC0026F0:          move.w   12(a0),d0
                     bra      lbC0028F8
 
 lbC00278A:          move.w   8(a0),d0
-                    beq.s    lbC0027DA
+                    beq.b    lbC0027DA
                     and.l    #$FFFF,d0
                     lea      (a1),a3
                     sub.l    d0,a1
@@ -1535,24 +1535,24 @@ lbC0027E8:          move.w   d0,-(sp)
                     lsl.w    #4,d1
                     sub.w    #$10,d0
                     cmp.b    #$14,(a1)
-                    bne.s    lbC00282C
+                    bne.b    lbC00282C
                     cmp.w    #1,8(a0)
-                    ble.s    lbC00283C
-                    bsr.s    lbC002842
-                    bra.s    lbC00283C
+                    ble.b    lbC00283C
+                    bsr.b    lbC002842
+                    bra.b    lbC00283C
 
 lbC00282C:          move.w   LBEAM_SPRS,d7
                     add.w    d6,d7
                     bsr      ADD_BACKSP
-                    bsr.s    lbC002842
+                    bsr.b    lbC002842
 lbC00283C:          move.w   (sp)+,d7
                     move.w   (sp)+,d0
 lbC002840:          rts
 
 lbC002842:          tst.b    d6
-                    bne.s    lbC002840
+                    bne.b    lbC002840
                     cmp.b    #2,-1(a1)
-                    bne.s    lbC002840
+                    bne.b    lbC002840
                     sub.w    #$10,d0
                     move.w   LBEAM_SPRS,d7
                     addq.w   #4,d7
@@ -1564,9 +1564,9 @@ lbC002842:          tst.b    d6
                     rts
 
 lbC002878:          tst.b    d6
-                    bne.s    lbC002840
+                    bne.b    lbC002840
                     cmp.b    #$14,-1(a1)
-                    beq.s    lbC002840
+                    beq.b    lbC002840
                     sub.w    #$10,d0
                     move.w   LBEAM_SPRS,d7
                     add.w    #9,d7
@@ -1592,19 +1592,19 @@ lbC0028A8:          move.w   d0,-(sp)
                     lsl.w    #4,d1
                     sub.w    #$10,d0
                     tst.w    8(a0)
-                    beq.s    lbC0028E8
+                    beq.b    lbC0028E8
                     move.w   LBEAM_SPRS,d7
                     addq.w   #8,d7
                     sub.w    d6,d7
                     bsr      ADD_BACKSP
-lbC0028E8:          bsr.s    lbC002878
+lbC0028E8:          bsr.b    lbC002878
                     bra      lbC00283C
 
 lbC0028EE:          clr.w    10(a0)
                     clr.w    8(a0)
                     st       (a0)
 lbC0028F8:          tst.w    8(a0)
-                    bmi.s    lbC002908
+                    bmi.b    lbC002908
 lbC002900:          lea      $10(a0),a0
                     bra      lbC0026EA
 
@@ -1614,9 +1614,9 @@ lbC002908:          sf       (a0)
 
 lbC002912:          and.l    #$FFFF,d0
                     sub.l    d0,a1
-                    bsr.s    lbC002978
+                    bsr.b    lbC002978
                     cmp.b    #$14,(a1)
-                    beq.s    lbC002954
+                    beq.b    lbC002954
                     move.b   #2,(a1)
                     move.w   8(a0),d0
                     cmp.w    2(a0),d0
@@ -1626,9 +1626,9 @@ lbC002912:          and.l    #$FFFF,d0
                     add.l    d0,a1
                     bsr      lbC002A40
                     cmp.b    #2,1(a1)
-                    bne.s    lbC0028F8
+                    bne.b    lbC0028F8
                     sf       1(a1)
-                    bra.s    lbC0028F8
+                    bra.b    lbC0028F8
 
 lbC002954:          move.w   8(a0),d0
                     beq      lbC002A86
@@ -1656,17 +1656,17 @@ lbC002978:          move.w   d0,-(sp)
                     lsl.w    #4,d1
                     sub.w    #$10,d0
                     cmp.b    #$14,(a1)
-                    bne.s    lbC0029BC
+                    bne.b    lbC0029BC
                     cmp.w    #1,8(a0)
                     ble      lbC00283C
-                    bsr.s    lbC0029D2
+                    bsr.b    lbC0029D2
                     bra      lbC00283C
 
 lbC0029BC:          move.w   LBEAM_SPRS,d7
                     addq.w   #5,d7
                     add.w    d6,d7
                     bsr      ADD_BACKSP
-                    bsr.s    lbC0029D2
+                    bsr.b    lbC0029D2
                     bra      lbC00283C
 
 lbC0029D2:          tst.b    d6
@@ -1712,78 +1712,78 @@ lbC002A40:          move.w   d0,-(sp)
                     lsl.w    #4,d1
                     sub.w    #$10,d0
                     tst.w    8(a0)
-                    beq.s    lbC002A80
+                    beq.b    lbC002A80
                     move.w   LBEAM_SPRS,d7
                     addq.w   #3,d7
                     sub.w    d6,d7
                     bsr      ADD_BACKSP
-lbC002A80:          bsr.s    lbC002A0C
+lbC002A80:          bsr.b    lbC002A0C
                     bra      lbC00283C
 
-lbC002A86:          bsr.s    lbC002A40
+lbC002A86:          bsr.b    lbC002A40
                     sf       1(a1)
                     sf       (a0)
                     bra      lbC0028F8
 
 TOOT_FXRTN:         bsr      LAVA_SPITS
                     bsr      PHAROAHS
-                    bsr.s    COL_LIFTS
+                    bsr.b    COL_LIFTS
                     bra      GO_COLS
 
 COL_LIFTS:          tst.b    INAIR
-                    bne.s    lbC002AFC
+                    bne.b    lbC002AFC
                     cmp.b    #1,STAGE_NUM
-                    bgt.s    lbC002AFE
-                    beq.s    lbC002AFE
+                    bgt.b    lbC002AFE
+                    beq.b    lbC002AFE
                     tst.b    LIFT1
-                    bne.s    lbC002AFC
+                    bne.b    lbC002AFC
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     sub.w    #2016,d0
-                    bmi.s    lbC002AFC
+                    bmi.b    lbC002AFC
                     cmp.w    #64,d0
-                    bpl.s    lbC002AFC
+                    bpl.b    lbC002AFC
                     sub.w    #1824,d1
-                    bpl.s    lbC002AFC
+                    bpl.b    lbC002AFC
                     cmp.w    #-400,d1
-                    bmi.s    lbC002AFC
+                    bmi.b    lbC002AFC
                     or.b     #1,LIFT1
 lbC002AFC:          rts
 
 lbC002AFE:          tst.b    LIFT2
-                    bne.s    lbC002B3E
+                    bne.b    lbC002B3E
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     sub.w    #528,d0
-                    bmi.s    lbC002B3E
+                    bmi.b    lbC002B3E
                     cmp.w    #64,d0
-                    bpl.s    lbC002B3E
+                    bpl.b    lbC002B3E
                     sub.w    #1312,d1
-                    bpl.s    lbC002B3E
+                    bpl.b    lbC002B3E
                     cmp.w    #-224,d1
-                    bmi.s    lbC002B3E
+                    bmi.b    lbC002B3E
                     or.b     #1,LIFT2
                     rts
 
 lbC002B3E:          tst.b    LIFT3
-                    bne.s    lbC002B7C
+                    bne.b    lbC002B7C
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     sub.w    #1648,d0
-                    bmi.s    lbC002B7C
+                    bmi.b    lbC002B7C
                     cmp.w    #64,d0
-                    bpl.s    lbC002B7C
+                    bpl.b    lbC002B7C
                     sub.w    #960,d1
-                    bpl.s    lbC002B7C
+                    bpl.b    lbC002B7C
                     cmp.w    #-160,d1
-                    bmi.s    lbC002B7C
+                    bmi.b    lbC002B7C
                     or.b     #1,LIFT3
 lbC002B7C:          rts
 
 PHAROAHS:           cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE
-                    beq.s    lbC002B96
+                    beq.b    lbC002B96
                     tst.b    INAIR
-                    beq.s    lbC002B96
+                    beq.b    lbC002B96
                     rts
 
 lbC002B96:          cmp.b    #1,STAGE_NUM
@@ -1795,19 +1795,19 @@ lbC002BB4:          move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     add.w    #96,d0
                     sub.w    (a0),d0
-                    bmi.s    lbC002C36
+                    bmi.b    lbC002C36
                     cmp.w    #208,d0
-                    bpl.s    lbC002C36
+                    bpl.b    lbC002C36
                     add.w    #82,d1
                     sub.w    2(a0),d1
-                    bmi.s    lbC002C36
+                    bmi.b    lbC002C36
                     cmp.w    #336,d1
-                    bpl.s    lbC002C36
+                    bpl.b    lbC002C36
                     move.w   (a0),d0
                     move.w   2(a0),d1
                     add.w    #13,d1
                     cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE
-                    beq.s    lbC002C12
+                    beq.b    lbC002C12
                     move.w   #69,d7
                     sub.w    #48,d0
                     bsr      ADD_BACKSP
@@ -1818,7 +1818,7 @@ lbC002BB4:          move.w   ZOOL_X,d0
 lbC002C12:          addq.w   #8,d0
                     move.w   #$46,d7
                     cmp.w    ZOOL_X,d0
-                    bpl.s    lbC002C24
+                    bpl.b    lbC002C24
                     subq.w   #2,d7
 lbC002C24:          sub.w    #$38,d0
                     bsr      ADD_BACKSP
@@ -1828,7 +1828,7 @@ lbC002C24:          sub.w    #$38,d0
 
 lbC002C36:          addq.l   #4,a0
                     subq.w   #1,TEMPW
-                    bne.s    lbC002BB4
+                    bne.b    lbC002BB4
                     rts
 
 lbC002C44:          lea      PHAREYE_TAB2,a0
@@ -1860,7 +1860,7 @@ LAVA_SPITS:         subq.w   #1,SPARK_AN
                     move.l   REF_MAP,a0
                     lea      0(a0,d3.w),a0
                     cmp.b    #$1D,(a0)
-                    bne.s    lbC002CFC
+                    bne.b    lbC002CFC
                     lsl.w    #4,d0
                     lsl.w    #4,d1
                     subq.w   #4,d1
@@ -1873,7 +1873,7 @@ LAVA_SPITS:         subq.w   #1,SPARK_AN
                     move.w   d0,SPARKX
                     move.w   d1,SPARKY
                     lea      LAVA_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 lbC002CFC:          rts
 
@@ -1894,7 +1894,7 @@ lbC002D32:          addq.w   #4,PTILE_PTR
 lbC002D3E:          tst.b    (a0)
                     beq      lbC002E20
                     move.w   12(a0),d0
-                    beq.s    lbC002D7C
+                    beq.b    lbC002D7C
                     move.w   14(a0),d1
                     add.w    #$120,d0
                     sub.w    XPOS,d0
@@ -1919,9 +1919,9 @@ lbC002D7C:          st       FEET_CHECK
                     sub.l    d0,a1
                     bsr      lbC002EB6
                     tst.b    d6
-                    bne.s    lbC002E02
+                    bne.b    lbC002E02
                     tst.w    8(a0)
-                    beq.s    lbC002E02
+                    beq.b    lbC002E02
                     move.l   CURRENT_MAP,a2
                     addq.l   #8,a2
                     move.l   a1,d0
@@ -1947,27 +1947,27 @@ lbC002D7C:          st       FEET_CHECK
 lbC002E02:          addq.w   #1,10(a0)
                     addq.w   #1,d6
                     btst     #4,d6
-                    beq.s    lbC002E20
+                    beq.b    lbC002E20
                     addq.w   #1,8(a0)
                     move.w   2(a0),d0
                     cmp.w    8(a0),d0
-                    beq.s    lbC002E28
+                    beq.b    lbC002E28
 lbC002E20:          lea      $10(a0),a0
                     bra      lbC002D32
 
 lbC002E28:          st       1(a0)
                     subq.w   #1,10(a0)
                     subq.w   #1,8(a0)
-                    bra.s    lbC002E20
+                    bra.b    lbC002E20
 
 lbC002E36:          sub.l    d0,a1
-                    bsr.s    lbC002EB6
+                    bsr.b    lbC002EB6
                     cmp.b    #15,d6
-                    bne.s    lbC002E88
+                    bne.b    lbC002E88
                     move.w   2(a0),d0
                     subq.w   #1,d0
                     cmp.w    8(a0),d0
-                    beq.s    lbC002E88
+                    beq.b    lbC002E88
                     move.l   CURRENT_MAP,a2
                     addq.l   #8,a2
                     move.l   a1,d0
@@ -1989,10 +1989,10 @@ lbC002E36:          sub.l    d0,a1
                     clr.w    (a2)+
 lbC002E88:          subq.w   #1,10(a0)
                     subq.w   #1,d6
-                    bpl.s    lbC002E20
+                    bpl.b    lbC002E20
                     subq.w   #1,8(a0)
                     cmp.w    #1,8(a0)
-                    bpl.s    lbC002E20
+                    bpl.b    lbC002E20
                     sf       1(a0)
                     addq.w   #1,10(a0)
                     addq.w   #1,8(a0)
@@ -2013,7 +2013,7 @@ lbC002EB6:          move.w   d7,-(sp)
                     sub.w    d6,d1
                     sub.w    #$10,d0
                     tst.b    1(a0)
-                    bne.s    lbC002EEC
+                    bne.b    lbC002EEC
                     move.w   #$25,d7
                     addq.w   #1,d1
                     bsr      ADD_PERM
@@ -2021,23 +2021,23 @@ lbC002EB6:          move.w   d7,-(sp)
 lbC002EEC:          move.w   #6,d7
                     bsr      ADD_BACKSP
                     tst.b    1(a0)
-                    beq.s    lbC002F06
+                    beq.b    lbC002F06
                     move.w   #$26,d7
                     subq.w   #1,d1
                     bsr      ADD_PERM
 lbC002F06:          move.b   COLUMN_REF,d5
                     add.b    d6,d5
                     tst.b    1(a0)
-                    beq.s    lbC002F24
+                    beq.b    lbC002F24
                     subq.w   #1,d5
                     tst.b    d6
-                    bne.s    lbC002F32
+                    bne.b    lbC002F32
                     sf       d5
-                    bra.s    lbC002F32
+                    bra.b    lbC002F32
 
 lbC002F24:          addq.w   #1,d5
                     cmp.b    #15,d6
-                    bne.s    lbC002F32
+                    bne.b    lbC002F32
                     move.b   #$1E,d5
 lbC002F32:          move.b   d5,(a1)+
                     move.b   d5,(a1)+
@@ -2111,7 +2111,7 @@ lbC0030E4:          tst.b    (a0)
                     sub.w    MAP_LINE,d1
                     addq.w   #4,d2
                     cmp.w    #$3C,d2
-                    bgt.s    lbC00318E
+                    bgt.b    lbC00318E
                     move.w   d2,6(a0)
                     move.l   a0,-(sp)
                     move.w   d2,-(sp)
@@ -2141,14 +2141,14 @@ lbC003180:          addq.l   #8,a0
                     rts
 
 lbC00318E:          sf       (a0)
-                    bra.s    lbC003180
+                    bra.b    lbC003180
 
 ADD_HEART:          lea      HEART_TAB,a0
 lbC003198:          tst.b    (a0)
-                    beq.s    lbC0031AC
+                    beq.b    lbC0031AC
                     lea      10(a0),a0
                     cmp.l    #SMART_TAB,a0
-                    bne.s    lbC003198
+                    bne.b    lbC003198
                     rts
 
 lbC0031AC:          st       (a0)+
@@ -2158,7 +2158,7 @@ lbC0031AC:          st       (a0)+
                     st       (a0)+
                     sf       (a0)+
                     tst.w    d7
-                    beq.s    lbC0031D2
+                    beq.b    lbC0031D2
                     lea      POWER_TAB,a1
                     add.w    d7,d7
                     move.w   -2(a1,d7.w),(a0)
@@ -2172,19 +2172,19 @@ DRAW_HEART:         lea      HEART_TAB,a0
 lbC0031DC:          tst.b    (a0)
                     beq      lbC00332A
                     btst     #0,7(a0)
-                    beq.s    lbC003220
+                    beq.b    lbC003220
                     subq.w   #1,4(a0)
                     tst.b    1(a0)
-                    bmi.s    lbC00320E
+                    bmi.b    lbC00320E
                     addq.w   #1,2(a0)
                     subq.b   #1,1(a0)
-                    bne.s    lbC003220
+                    bne.b    lbC003220
                     move.b   #$FC,1(a0)
-                    bra.s    lbC003220
+                    bra.b    lbC003220
 
 lbC00320E:          subq.w   #1,2(a0)
                     addq.b   #1,1(a0)
-                    bne.s    lbC003220
+                    bne.b    lbC003220
                     move.b   #4,1(a0)
 lbC003220:          move.w   2(a0),d0
                     sub.w    XPOS,d0
@@ -2199,19 +2199,19 @@ lbC003220:          move.w   2(a0),d0
                     cmp.w    #$100,d1
                     bpl      lbC00333A
                     tst.b    6(a0)
-                    bne.s    lbC0032D0
+                    bne.b    lbC0032D0
                     move.w   ZOOL_SCRX,d2
                     move.w   ZOOL_SCRY,d3
                     add.w    #$10,d2
                     sub.w    d0,d2
-                    bmi.s    lbC0032D0
+                    bmi.b    lbC0032D0
                     cmp.w    #$30,d2
-                    bpl.s    lbC0032D0
+                    bpl.b    lbC0032D0
                     add.w    #$10,d3
                     sub.w    d1,d3
-                    bmi.s    lbC0032D0
+                    bmi.b    lbC0032D0
                     cmp.w    #$30,d3
-                    bpl.s    lbC0032D0
+                    bpl.b    lbC0032D0
                     move.w   8(a0),d7
                     beq      lbC003376
                     lea      COLPOW_FX,a5
@@ -2226,26 +2226,26 @@ lbC003220:          move.w   2(a0),d0
                     beq      lbC00336C
                     cmp.w    #6,d7
                     bmi      lbC003362
-                    beq.s    lbC00333E
-                    bra.s    lbC00333A
+                    beq.b    lbC00333E
+                    bra.b    lbC00333A
 
 lbC0032D0:          move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     tst.w    8(a0)
-                    beq.s    lbC0032FC
+                    beq.b    lbC0032FC
                     addq.b   #1,7(a0)
                     move.w   8(a0),d7
                     tst.b    6(a0)
-                    beq.s    lbC00331A
+                    beq.b    lbC00331A
                     subq.b   #1,6(a0)
-                    bra.s    lbC00331A
+                    bra.b    lbC00331A
 
 lbC0032FC:          addq.b   #1,7(a0)
                     lea      HEART_AN,a1
                     moveq    #0,d7
                     move.b   7(a0),d7
                     move.b   0(a1,d7.w),d7
-                    bpl.s    lbC00331A
+                    bpl.b    lbC00331A
                     move.b   (a1),d7
                     clr.w    6(a0)
 lbC00331A:          move.w   d7,SPRITE
@@ -2258,46 +2258,46 @@ lbC00332A:          lea      10(a0),a0
                     rts
 
 lbC00333A:          sf       (a0)
-                    bra.s    lbC00332A
+                    bra.b    lbC00332A
 
 lbC00333E:          st       REVIVE
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
 lbC003346:          addq.w   #1,LIVES
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
-_ADD_SMART:         bsr.s    ADD_SMART
-                    bra.s    lbC00333A
+_ADD_SMART:         bsr.b    ADD_SMART
+                    bra.b    lbC00333A
 
 lbC003354:          st       BIGB_POW
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
 _INIT_SHADE:        bsr      INIT_SHADE
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
 lbC003362:          move.w   #650,SHIELD_ON
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
 lbC00336C:          add.w    #50,TIME
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
 lbC003376:          lea      EAT_FX,a5
                     jsr      ADD_SFX
                     addq.w   #1,ENERGY
                     cmp.w    #5,ENERGY
-                    bne.s    lbC00333A
+                    bne.b    lbC00333A
                     move.w   #4,ENERGY
                     add.l    #100,SCORE
-                    bra.s    lbC00333A
+                    bra.b    lbC00333A
 
 INIT_MINI:          rts
 
                     lea      MINI_TAB,a0
 lbC0033AE:          tst.b    (a0)
-                    beq.s    lbC0033C0
+                    beq.b    lbC0033C0
                     addq.l   #8,a0
                     cmp.l    #END_MINIS,a0
-                    bne.s    lbC0033AE
+                    bne.b    lbC0033AE
                     rts
 
 lbC0033C0:          st       (a0)+
@@ -2310,7 +2310,7 @@ lbC0033C0:          st       (a0)+
 ADD_SMART:          lea      SMART_TAB,a5
                     move.w   SMARTS,d2
                     cmp.w    #3,SMARTS
-                    beq.s    lbC00342A
+                    beq.b    lbC00342A
                     lsl.w    #4,d2
                     lea      0(a5,d2.w),a5
                     addq.w   #1,SMARTS
@@ -2320,9 +2320,9 @@ ADD_SMART:          lea      SMART_TAB,a5
                     move.w   SMARTS,d2
                     lsl.w    #5,d2
                     tst.b    ZOOL_FACE
-                    beq.s    lbC003412
+                    beq.b    lbC003412
                     sub.w    d2,d0
-                    bra.s    lbC003414
+                    bra.b    lbC003414
 
 lbC003412:          add.w    d2,d0
 lbC003414:          ext.l    d0
@@ -2337,22 +2337,22 @@ lbC003414:          ext.l    d0
 lbC00342A:          rts
 
 DEL_SMART:          move.w   SMARTS,d2
-                    beq.s    NO_SMART
+                    beq.b    NO_SMART
                     btst     #2,CHEAT+1(pc)
-                    beq.s    lbC003454
+                    beq.b    lbC003454
                     cmp.w    #1,d2
-                    bne.s    lbC003454
+                    bne.b    lbC003454
                     st       SMART_BOMB
-                    bra.s    lbC003482
+                    bra.b    lbC003482
 
 lbC003454:          lea      SMART_TAB,a5
                     subq.w   #1,d2
                     lsl.w    #4,d2
                     sf       0(a5,d2.w)
                     st       SMART_BOMB
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #1,SMARTS
-                    endif
+                endif
                     move.l   2(a5,d2.w),d0
                     move.l   6(a5,d2.w),d1
                     asr.l    #4,d0
@@ -2362,7 +2362,7 @@ lbC003454:          lea      SMART_TAB,a5
 lbC003482:          lea      WHITE_PAL,a0
                     jsr      NEWPALET
                     lea      SMART_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 NO_SMART:           rts
 
@@ -2375,46 +2375,46 @@ lbC0034AE:          move.l   2(a5),d0
                     move.w   ZOOL_X,d1
                     sub.w    #$18,d1
                     tst.b    ZOOL_FACE
-                    beq.s    lbC0034D0
+                    beq.b    lbC0034D0
                     sub.w    14(a5),d1
-                    bra.s    lbC0034D4
+                    bra.b    lbC0034D4
 
 lbC0034D0:          add.w    14(a5),d1
 lbC0034D4:          move.w   X_FORCE,d3
-                    bpl.s    lbC0034E0
+                    bpl.b    lbC0034E0
                     neg.w    d3
 lbC0034E0:          add.w    #$20,d3
                     cmp.w    d1,d0
-                    bpl.s    lbC0034FE
+                    bpl.b    lbC0034FE
                     addq.w   #8,10(a5)
                     cmp.w    10(a5),d3
-                    bgt.s    lbC003510
+                    bgt.b    lbC003510
                     move.w   d3,10(a5)
-                    bra.s    lbC003510
+                    bra.b    lbC003510
 
 lbC0034FE:          neg.w    d3
                     subq.w   #8,10(a5)
                     cmp.w    10(a5),d3
-                    bmi.s    lbC003510
+                    bmi.b    lbC003510
                     move.w   d3,10(a5)
 lbC003510:          move.w   #$60,d3
                     tst.w    ZOOL_MOVE
-                    bne.s    lbC003522
+                    bne.b    lbC003522
                     move.w   #$20,d3
 lbC003522:          move.l   6(a5),d0
                     asr.l    #4,d0
                     cmp.w    ZOOL_Y,d0
-                    bpl.s    lbC003546
+                    bpl.b    lbC003546
                     addq.w   #6,12(a5)
                     cmp.w    12(a5),d3
-                    bgt.s    lbC003558
+                    bgt.b    lbC003558
                     move.w   d3,12(a5)
-                    bra.s    lbC003558
+                    bra.b    lbC003558
 
 lbC003546:          neg.w    d3
                     subq.w   #6,12(a5)
                     cmp.w    12(a5),d3
-                    bmi.s    lbC003558
+                    bmi.b    lbC003558
                     move.w   d3,12(a5)
 lbC003558:          move.w   10(a5),d0
                     ext.l    d0
@@ -2434,7 +2434,7 @@ lbC003558:          move.w   10(a5),d0
                     move.l   a5,-(sp)
                     move.w   d2,-(sp)
                     tst.b    1(a5)
-                    beq.s    lbC0035C2
+                    beq.b    lbC0035C2
                     subq.b   #1,1(a5)
                     addq.w   #1,SPRITE
 _DUMPSPRITE:        jsr      DUMPSPRITE
@@ -2450,27 +2450,27 @@ lbC0035C2:          move.b   SEED+1,d7
                     eor.b    d7,SEED+1
                     and.b    #$7F,d7
                     cmp.b    #5,d7
-                    bpl.s    _DUMPSPRITE
+                    bpl.b    _DUMPSPRITE
                     move.b   #4,1(a5)
-                    bra.s    _DUMPSPRITE
+                    bra.b    _DUMPSPRITE
 
 ARCH2_EXPL:         cmp.w    #5,TOKENS_ON
-                    bgt.s    NOTOK
-                    bra.s    GOTOK
+                    bgt.b    NOTOK
+                    bra.b    GOTOK
 
 ARCH_EXPL:          tst.w    TOKENS_ON
-                    bne.s    NOTOK
+                    bne.b    NOTOK
 GOTOK:              bchg     #5,SEED+3
                     beq      TOKEN_EXPL
 NOTOK:              lea      ARCHEX_TAB,a0
 lbC003614:          tst.b    (a0)
-                    beq.s    lbC003648
+                    beq.b    lbC003648
                     lea      $1A(a0),a0
                     cmp.l    #DEL_ARCH,a0
-                    bne.s    lbC003614
+                    bne.b    lbC003614
                     move.w   d0,-(sp)
                     subq.w   #1,DEL_ARCH
-                    bgt.s    lbC00363A
+                    bgt.b    lbC00363A
                     move.w   #3,DEL_ARCH
 lbC00363A:          move.w   DEL_ARCH,d0
                     mulu     #$1A,d0
@@ -2566,7 +2566,7 @@ lbC003680:          tst.b    (a0)+
                     move.l   a0,-(sp)
                     jsr      DUMPSPRITE
                     move.l   (sp)+,a0
-                    bra.s    lbC00379A
+                    bra.b    lbC00379A
 
 lbC003796:          lea      $19(a0),a0
 lbC00379A:          cmp.l    #DEL_ARCH,a0
@@ -2575,14 +2575,14 @@ lbC00379A:          cmp.l    #DEL_ARCH,a0
 
 lbC0037A6:          lea      -10(a0),a0
                     sf       (a0)+
-                    bra.s    lbC003796
+                    bra.b    lbC003796
 
 ADD_TOKEN:          lea      TOKEN_TAB,a0
 lbC0037B4:          tst.b    (a0)
-                    beq.s    lbC0037C8
+                    beq.b    lbC0037C8
                     lea      10(a0),a0
                     cmp.l    #TOKENS_ON,a0
-                    bne.s    lbC0037B4
+                    bne.b    lbC0037B4
                     rts
 
 lbC0037C8:          move.b   #1,(a0)+
@@ -2605,19 +2605,19 @@ TOKEN_EXPL:         move.w   d0,-(sp)
                     and.b    #3,d7
                     move.w   #-2,d2
                     move.w   #-64,d3
-                    bsr.s    ADD_TOKEN
+                    bsr.b    ADD_TOKEN
                     ror.l    #3,d6
                     move.b   d6,d7
                     and.b    #3,d7
                     move.w   #2,d2
                     move.w   #-64,d3
-                    bsr.s    ADD_TOKEN
+                    bsr.b    ADD_TOKEN
                     ror.l    #3,d6
                     move.b   d6,d7
                     and.b    #3,d7
                     move.w   #-1,d2
                     move.w   #-80,d3
-                    bsr.s    ADD_TOKEN
+                    bsr.b    ADD_TOKEN
                     ror.l    #3,d6
                     move.b   d6,d7
                     and.b    #3,d7
@@ -2632,17 +2632,17 @@ TOKEN_EXPL:         move.w   d0,-(sp)
                     bra      ADD_TOKEN
 
 PRO_TOKENS:         tst.w    TOKENS_ON
-                    beq.s    lbC0038E4
+                    beq.b    lbC0038E4
                     lea      TOKEN_TAB,a5
 lbC003864:          tst.b    (a5)
-                    beq.s    lbC0038D8
+                    beq.b    lbC0038D8
                     btst     #2,(a5)
                     bne      _PICKUP_CHK
                     btst     #1,(a5)
-                    beq.s    lbC003884
+                    beq.b    lbC003884
                     bsr      PICKUP_CHK
                     tst.b    (a5)
-                    beq.s    lbC0038D8
+                    beq.b    lbC0038D8
 lbC003884:          addq.l   #2,a5
                     move.w   (a5)+,d0
                     move.w   (a5)+,d1
@@ -2653,24 +2653,24 @@ lbC003884:          addq.l   #2,a5
                     asr.w    #4,d3
                     add.w    d3,d1
                     cmp.w    #64,(a5)
-                    bmi.s    lbC0038CE
+                    bmi.b    lbC0038CE
                     bset     #1,-8(a5)
                     cmp.w    #96,(a5)
-                    bmi.s    lbC0038B0
+                    bmi.b    lbC0038B0
                     move.w   #96,(a5)
 lbC0038B0:          add.w    #$10,d1
                     add.w    #$10,d0
-                    bsr.s    TOK_LANDCHK
+                    bsr.b    TOK_LANDCHK
                     sub.w    #$10,d0
                     sub.w    #$10,d1
                     tst.b    GROUNDED
-                    bne.s    lbC0038E6
+                    bne.b    lbC0038E6
 lbC0038CE:          move.w   d0,-6(a5)
                     move.w   d1,-4(a5)
                     subq.l   #8,a5
 lbC0038D8:          lea      10(a5),a5
                     cmp.l    #TOKENS_ON,a5
-                    bne.s    lbC003864
+                    bne.b    lbC003864
 lbC0038E4:          rts
 
 lbC0038E6:          bset     #2,-8(a5)
@@ -2678,42 +2678,42 @@ lbC0038E6:          bset     #2,-8(a5)
                     lea      LANDTOK_FX,a5
                     jsr      ADD_SFX
                     move.l   (sp)+,a5
-                    bra.s    lbC0038CE
+                    bra.b    lbC0038CE
 
 _PICKUP_CHK:        bsr      PICKUP_CHK
-                    bra.s    lbC0038D8
+                    bra.b    lbC0038D8
 
 TOK_LANDCHK:        bsr      CHECK_TILE2
                     tst.b    CUSTOM_ON
-                    bne.s    lbC003994
+                    bne.b    lbC003994
                     cmp.b    #3,d7
-                    beq.s    lbC0039A0
+                    beq.b    lbC0039A0
                     tst.b    d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$1C,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$23,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #4,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #10,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$16,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$47,d7
-                    bmi.s    lbC003958
+                    bmi.b    lbC003958
                     cmp.b    #$4D,d7
-                    ble.s    lbC00398C
+                    ble.b    lbC00398C
 lbC003958:          cmp.b    #11,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$16,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #12,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$12,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
                     cmp.b    #$13,d7
-                    beq.s    lbC00398C
+                    beq.b    lbC00398C
 lbC003980:          and.w    #$FFF0,d1
                     move.b   d7,GROUNDED
                     rts
@@ -2729,7 +2729,7 @@ lbC003994:          st       GROUNDED
 lbC0039A0:          move.w   MAP_WIDTH,d7
                     neg.w    d7
                     move.b   0(a0,d7.w),d7
-                    bpl.s    lbC003980
+                    bpl.b    lbC003980
                     move.l   CUST_REFS,a1
                     and.w    #$7F,d7
                     move.w   d7,CUST_TILE
@@ -2739,7 +2739,7 @@ lbC0039A0:          move.w   MAP_WIDTH,d7
                     moveq    #15,d7
                     sub.b    d2,d7
                     sub.b    d3,d7
-                    bra.s    lbC003994
+                    bra.b    lbC003994
 
 PICKUP_CHK:         move.w   2(a5),d0
                     move.w   4(a5),d1
@@ -2747,13 +2747,13 @@ PICKUP_CHK:         move.w   2(a5),d0
                     move.w   ZOOL_Y,d3
                     addq.w   #8,d3
                     sub.w    d0,d2
-                    bmi.s    lbC003A44
+                    bmi.b    lbC003A44
                     cmp.w    #$30,d2
-                    bpl.s    lbC003A44
+                    bpl.b    lbC003A44
                     sub.w    d1,d3
-                    bmi.s    lbC003A44
+                    bmi.b    lbC003A44
                     cmp.w    #$20,d3
-                    bpl.s    lbC003A44
+                    bpl.b    lbC003A44
                     sf       (a5)
                     addq.w   #1,TOKENS
                     move.w   PERC_ADD,d7
@@ -2771,10 +2771,10 @@ PICKUP_CHK:         move.w   2(a5),d0
 lbC003A44:          rts
 
 DRAW_TOKENS:        tst.w    TOKENS_ON
-                    beq.s    lbC003ABE
+                    beq.b    lbC003ABE
                     lea      TOKEN_TAB,a5
 lbC003A56:          tst.b    (a5)
-                    beq.s    lbC003AB2
+                    beq.b    lbC003AB2
                     moveq    #0,d7
                     move.b   1(a5),d7
                     move.w   d7,SPRITE
@@ -2783,13 +2783,13 @@ lbC003A56:          tst.b    (a5)
                     sub.w    XPOS,d0
                     sub.w    MAP_LINE,d1
                     cmp.w    #-48,d1
-                    bmi.s    lbC003AC0
+                    bmi.b    lbC003AC0
                     cmp.w    #304,d1
-                    bpl.s    lbC003AC0
+                    bpl.b    lbC003AC0
                     cmp.w    #-48,d0
-                    bmi.s    lbC003AC0
+                    bmi.b    lbC003AC0
                     cmp.w    #368,d0
-                    bpl.s    lbC003AC0
+                    bpl.b    lbC003AC0
                     move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     move.l   a5,-(sp)
@@ -2797,19 +2797,19 @@ lbC003A56:          tst.b    (a5)
                     move.l   (sp)+,a5
 lbC003AB2:          lea      10(a5),a5
                     cmp.l    #TOKENS_ON,a5
-                    bne.s    lbC003A56
+                    bne.b    lbC003A56
 lbC003ABE:          rts
 
 lbC003AC0:          sf       (a5)
                     subq.w   #1,TOKENS_ON
-                    bra.s    lbC003AB2
+                    bra.b    lbC003AB2
 
 ADD_BACKSP:         lea      BACKSP_TAB,a6
 lbC003BD6:          tst.w    (a6)
-                    beq.s    lbC003BE8
+                    beq.b    lbC003BE8
                     addq.l   #8,a6
                     cmp.l    #BACKSP_LNS,a6
-                    bne.s    lbC003BD6
+                    bne.b    lbC003BD6
                     rts
 
 lbC003BE8:          move.b   #2,(a6)+
@@ -2825,28 +2825,28 @@ DRAW_ENDIC:         tst.b    ENDICON_ON
                     move.w   ENDICON_X,d0
                     move.w   ENDICON_Y,d1
                     cmp.b    #99,PERCENT
-                    bne.s    lbC003CA8
+                    bne.b    lbC003CA8
                     move.w   ZOOL_X,d2
                     sub.w    d0,d2
-                    bmi.s    lbC003CA8
+                    bmi.b    lbC003CA8
                     cmp.w    #60,d2
-                    bpl.s    lbC003CA8
+                    bpl.b    lbC003CA8
                     move.w   ZOOL_Y,d3
                     addq.w   #4,d3
                     sub.w    d1,d3
-                    bmi.s    lbC003CA8
+                    bmi.b    lbC003CA8
                     cmp.w    #40,d3
-                    bpl.s    lbC003CA8
+                    bpl.b    lbC003CA8
                     move.w   #$FA,END_OF_STG
                     sf       ENDICON_ON
                     st       SCROLL_OFF
                     clr.w    SPR_CNT
                     clr.w    FIXED_SPRS
-                    bsr.s    lbC003C88
+                    bsr.b    lbC003C88
                     add.w    #16,d0
-                    bsr.s    lbC003C88
+                    bsr.b    lbC003C88
                     add.w    #16,d1
-                    bsr.s    lbC003C88
+                    bsr.b    lbC003C88
                     sub.w    #16,d0
                     ;bra      lbC003C88
 
@@ -2855,7 +2855,7 @@ lbC003C88:          clr.w    d2
                     move.w   #768,d7
                     bsr      ADD_FXPIX
                     lea      COLPOW_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     bra      DEL_SMART
 
 lbC003CA8:          sub.w    XPOS,d0
@@ -2870,7 +2870,7 @@ lbC003CA8:          sub.w    XPOS,d0
                     addq.w   #6,ENDIC_YDIS
                     move.w   ENDICON_Y,d1
                     cmp.w    ENDIC_FLR,d1
-                    ble.s    lbC003D04
+                    ble.b    lbC003D04
                     move.w   ENDIC_FLR,ENDICON_Y
                     move.w   #-128,ENDIC_YDIS
 lbC003D04:          rts
@@ -2884,22 +2884,22 @@ SKIP_STG:           move.w   #-1,END_OF_STG
 EXTRA_TOKS:         tst.w    END_OF_STG
                     ble      EXRET
                     subq.w   #1,END_OF_STG
-                    bne.s    EXCONT
+                    bne.b    EXCONT
                     move.w   #$FFFF,END_OF_STG
                     sf       FADECOL_ON
                     move.w   #32,FADE_CNT
 EXCONT:             cmp.b    #6,LEVEL_NUM
-                    beq.s    EXRET
+                    beq.b    EXRET
                     bsr      RANDOM
                     move.l   SEED,d7
                     btst     #2,d7
-                    beq.s    EXRET
+                    beq.b    EXRET
                     btst     #4,d7
-                    bne.s    EXRET
+                    bne.b    EXRET
                     btst     #15,d7
-                    beq.s    EXRET
+                    beq.b    EXRET
                     btst     #$19,d7
-                    beq.s    EXRET
+                    beq.b    EXRET
                     and.w    #$FF,d7
                     move.w   XPOS,d0
                     add.w    #$20,d0
@@ -2920,10 +2920,10 @@ EXRET:              rts
 DRAW_BACKSP:        bsr      DRAW_ENDIC
                     lea      BACKSP_TAB,a6
 lbC003DC8:          tst.b    (a6)
-                    bne.s    lbC003DDA
+                    bne.b    lbC003DDA
 lbC003DCE:          addq.l   #8,a6
                     cmp.l    #BACKSP_LNS,a6
-                    bne.s    lbC003DC8
+                    bne.b    lbC003DC8
                     rts
 
 lbC003DDA:          sf       (a6)
@@ -2940,14 +2940,14 @@ lbC003DDA:          sf       (a6)
                     bsr      DUMPSPRITE
                     sf       lbB01F0F7
                     move.l   (sp)+,a6
-                    bra.s    lbC003DCE
+                    bra.b    lbC003DCE
 
 ADD_FTILE:          lea      END_MINIS,a6
 lbC003E24:          tst.w    (a6)
-                    beq.s    lbC003E36
+                    beq.b    lbC003E36
                     addq.l   #8,a6
                     cmp.l    #PERM_TAB,a6
-                    bne.s    lbC003E24
+                    bne.b    lbC003E24
                     rts
 
 lbC003E36:          move.w   #2,(a6)+
@@ -2958,10 +2958,10 @@ lbC003E36:          move.w   #2,(a6)+
 
 DRAW_FTILE:         lea      END_MINIS,a6
 lbC003E48:          tst.w    (a6)
-                    bne.s    lbC003E5A
+                    bne.b    lbC003E5A
 lbC003E4E:          addq.l   #8,a6
                     cmp.l    #PERM_TAB,a6
-                    bne.s    lbC003E48
+                    bne.b    lbC003E48
                     rts
 
 lbC003E5A:          move.w   2(a6),d0
@@ -2981,48 +2981,48 @@ lbC003E5A:          move.w   2(a6),d0
                     lsr.w    #3,d0
                     add.l    d0,d1
                     tst.b    ANDYFRAME
-                    beq.s    lbC003EEA
+                    beq.b    lbC003EEA
                     subq.w   #1,(a6)
-                    beq.s    lbC003EDE
+                    beq.b    lbC003EDE
                     move.l   BUFF_PTR,-(sp)
                     move.l   SCROLL,-(sp)
                     move.l   BUFF_PTR_C,BUFF_PTR
                     move.l   SCROLLC,SCROLL
                     move.l   a6,-(sp)
-                    bsr.s    DUMP_FTILE
+                    bsr.b    DUMP_FTILE
                     move.l   (sp)+,a6
                     move.l   (sp)+,SCROLL
                     move.l   (sp)+,BUFF_PTR
 lbC003EDE:          move.l   a6,-(sp)
-                    bsr.s    DUMP_FTILE
+                    bsr.b    DUMP_FTILE
                     move.l   (sp)+,a6
                     bra      lbC003E4E
 
 lbC003EEA:          subq.w   #1,(a6)
-                    beq.s    lbC003F24
+                    beq.b    lbC003F24
                     move.l   BUFF_PTR,-(sp)
                     move.l   SCROLL,-(sp)
                     move.l   BUFF_PTR_C,BUFF_PTR
                     move.l   SCROLLC,SCROLL
                     move.l   a6,-(sp)
-                    bsr.s    DUMP_FTILE
+                    bsr.b    DUMP_FTILE
                     move.l   (sp)+,a6
                     move.l   (sp)+,SCROLL
                     move.l   (sp)+,BUFF_PTR
 lbC003F24:          move.l   a6,-(sp)
-                    bsr.s    DUMP_FTILE
+                    bsr.b    DUMP_FTILE
                     move.l   (sp)+,a6
 lbC003F2C:          bra      lbC003E4E
 
 DUMP_FTILE:         lea      $DFF000,a5
                     move.l   BUFF_PTR,a1
+                    lsl.w    #7,d7
+                    move.l   TILES,a2
+                    lea      0(a2,d7.w),a2
                     WAIT_BLITTER
                     move.l   #$2E,$64(a5)
                     move.l   #$FFFFFFFF,$44(a5)
                     move.l   #$9F00000,$40(a5)
-                    lsl.w    #7,d7
-                    move.l   TILES,a2
-                    lea      0(a2,d7.w),a2
                     move.l   a2,$50(a5)
                     move.l   a1,$54(a5)
                     move.w   #$1001,$58(a5)
@@ -3031,10 +3031,10 @@ DUMP_FTILE:         lea      $DFF000,a5
 
 ADD_PERM:           lea      PERM_TAB,a6
 lbC003FB8:          tst.w    (a6)
-                    beq.s    lbC003FCA
+                    beq.b    lbC003FCA
                     addq.l   #8,a6
                     cmp.l    #END_PERMS,a6
-                    bne.s    lbC003FB8
+                    bne.b    lbC003FB8
                     rts
 
 lbC003FCA:          move.w   #2,(a6)+
@@ -3046,10 +3046,10 @@ lbC003FCA:          move.w   #2,(a6)+
 DRAW_PERMS:         lea      PERM_TAB,a6
                     st       P_DRAW
 lbC003FE2:          tst.w    (a6)
-                    bne.s     lbC003FFA
+                    bne.b     lbC003FFA
 lbC003FE8:          addq.l   #8,a6
                     cmp.l    #END_PERMS,a6
-                    bne.s    lbC003FE2
+                    bne.b    lbC003FE2
                     sf       P_DRAW
                     rts
 
@@ -3063,9 +3063,9 @@ lbC003FFA:          move.w   2(a6),d0
                     move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     tst.b    ANDYFRAME
-                    beq.s    lbC00407E
+                    beq.b    lbC00407E
                     subq.w   #1,(a6)
-                    beq.s    lbC004070
+                    beq.b    lbC004070
                     move.l   BUFF_PTR,-(sp)
                     move.l   SCROLL,-(sp)
                     move.l   BUFF_PTR_C,BUFF_PTR
@@ -3081,7 +3081,7 @@ lbC004070:          move.l   a6,-(sp)
                     bra      lbC003FE8
 
 lbC00407E:          subq.w   #1,(a6)
-                    beq.s    lbC0040BA
+                    beq.b    lbC0040BA
                     move.l   BUFF_PTR,-(sp)
                     move.l   SCROLL,-(sp)
                     move.l   BUFF_PTR_C,BUFF_PTR
@@ -3098,21 +3098,21 @@ lbC0040BA:          move.l   a6,-(sp)
 
 PRO_TILEFX:         lea      TILEFX_TAB,a0
 lbC0040CE:          tst.b    (a0)
-                    bne.s    lbC0040E8
+                    bne.b    lbC0040E8
 lbC0040D4:          lea      14(a0),a0
                     cmp.l    #END_TILEFX,a0
-                    bne.s    lbC0040CE
+                    bne.b    lbC0040CE
                     sf       AFTER_EXP
                     rts
 
 lbC0040E8:          tst.b    1(a0)
-                    beq.s    lbC0040FA
+                    beq.b    lbC0040FA
                     subq.b   #1,1(a0)
-                    bpl.s    lbC0040D4
+                    bpl.b    lbC0040D4
                     sf       1(a0)
 lbC0040FA:          lea      TILEFX_ANIM,a1
                     cmp.b    #3,(a0)
-                    bne.s    lbC00410C
+                    bne.b    lbC00410C
                     subq.w   #2,4(a0)
 lbC00410C:          moveq    #0,d7
                     move.b   8(a0),d7
@@ -3122,36 +3122,36 @@ lbC00410C:          moveq    #0,d7
                     move.b   9(a0),d7
                     add.w    d7,d7
                     move.w   0(a1,d7.w),d7
-                    bmi.s    lbC00413A
+                    bmi.b    lbC00413A
                     cmp.w    #$64,d7
-                    bne.s    lbC004134
+                    bne.b    lbC004134
                     neg.w    d7
 lbC004134:          move.w   d7,10(a0)
-                    bra.s    lbC0040D4
+                    bra.b    lbC0040D4
 
 lbC00413A:          cmp.b    #2,(a0)
-                    beq.s    lbC004162
+                    beq.b    lbC004162
                     cmp.b    #3,(a0)
-                    beq.s    lbC00415C
+                    beq.b    lbC00415C
                     cmp.b    #4,(a0)
-                    beq.s    lbC00415C
+                    beq.b    lbC00415C
                     sf       (a0)
-                    bsr.s    lbC0041CA
-                    bra.s    lbC0040D4
+                    bsr.b    lbC0041CA
+                    bra.b    lbC0040D4
 
 lbC00415C:          sf       (a0)
-                    bra.s    lbC0040D4
+                    bra.b    lbC0040D4
 
 lbC004162:          move.b   7(a0),d5
                     bne      lbC004220
-                    bsr.s    lbC0041CA
+                    bsr.b    lbC0041CA
                     lea      POP_FX,a5
                     jsr      ADD_SFX
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     neg.w    d7
                     cmp.w    #6,d7
-                    bpl.s     lbC0041A4
+                    bpl.b     lbC0041A4
                     move.w   d7,d2
                     subq.w   #1,d2
                     move.l   a0,-(sp)
@@ -3159,11 +3159,11 @@ lbC004162:          move.b   7(a0),d5
                     and.w    #$FFF0,d1
                     bsr      NOTOK
                     move.l   (sp)+,a0
-                    bra.s    lbC0041BC
+                    bra.b    lbC0041BC
 
 lbC0041A4:          move.w   d7,d2
                     subq.w   #5,d2
-;                    bra.s    lbC0041BC
+;                    bra.b    lbC0041BC
 
 ;                    move.l   a0,-(sp)
 ;                    and.w    #$FFF0,d0
@@ -3189,7 +3189,7 @@ lbC0041CA:          move.l   CURRENT_MAP,a6
                     add.l    d1,d1
                     add.l    d1,a6
                     btst     #1,6(a0)
-                    beq.s    lbC004212
+                    beq.b    lbC004212
                     move.w   FILL_TILE2,(a6)
                     st       FEET_CHECK
                     rts
@@ -3201,22 +3201,22 @@ lbC004212:          move.w   FILL_TILE1,(a6)
 lbC004220:          lea      BREAK_FX,a5
                     jsr      ADD_SFX
                     tst.b    6(a0)
-                    beq.s    lbC00424C
+                    beq.b    lbC00424C
 lbC004234:          move.w   d7,-(sp)
-                    bsr.s    lbC004264
+                    bsr.b    lbC004264
                     move.w   (sp)+,d7
                     add.w    #$10,4(a0)
                     subq.b   #1,d5
-                    bpl.s    lbC004234
+                    bpl.b    lbC004234
                     sf       (a0)
                     bra      lbC0040D4
 
 lbC00424C:          move.w   d7,-(sp)
-                    bsr.s    lbC004264
+                    bsr.b    lbC004264
                     move.w   (sp)+,d7
                     add.w    #$10,2(a0)
                     subq.b   #1,d5
-                    bpl.s    lbC00424C
+                    bpl.b    lbC00424C
                     sf       (a0)
                     bra      lbC0040D4
 
@@ -3224,10 +3224,10 @@ lbC004264:          bsr      lbC0041CA
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     cmp.b    #1,d5
-                    bne.s    lbC0042CC
+                    bne.b    lbC0042CC
                     neg.w    d7
                     cmp.w    #6,d7
-                    bpl.s    lbC0042B4
+                    bpl.b    lbC0042B4
                     move.w   d7,d2
                     subq.w   #1,d2
                     move.l   a0,-(sp)
@@ -3240,9 +3240,9 @@ lbC004264:          bsr      lbC0041CA
                     clr.w    d2
                     move.w   SPLAT_ANIM,d3
                     move.w   FILLTILE_SPR,d4
-                    bsr.s    ADD_FXPIX
+                    bsr.b    ADD_FXPIX
                     move.l   (sp)+,a0
-                    bra.s    lbC0042CC
+                    bra.b    lbC0042CC
 
 lbC0042B4:          move.w   d7,d2
                     subq.w   #5,d2
@@ -3253,10 +3253,10 @@ ADD_TILEFX:         and.w    #$FFF0,d0
                     and.w    #$FFF0,d1
 ADD_FXPIX:          lea      TILEFX_TAB,a0
 lbC0042E2:          tst.b    (a0)
-                    beq.s    lbC0042F6
+                    beq.b    lbC0042F6
                     lea      14(a0),a0
                     cmp.l    #END_TILEFX,a0
-                    bne.s    lbC0042E2
+                    bne.b    lbC0042E2
                     rts
 
 lbC0042F6:          move.w   d7,(a0)+
@@ -3267,8 +3267,8 @@ lbC0042F6:          move.w   d7,(a0)+
                     sf       (a0)+
                     and.w    #$FF,d3
                     lea      TILEFX_ANIM,a1
-                    lsl.w    #2,d3
-                    move.l   0(a1,d3.w),a1
+                    ;lsl.w    #2,d3
+                    move.l   0(a1,d3.w*4),a1
                     move.w   (a1)+,(a0)+
                     move.w   d4,(a0)+
                     rts
@@ -3276,9 +3276,9 @@ lbC0042F6:          move.w   d7,(a0)+
 DRAW_TILEFX:        lea      TILEFX_TAB,a0
 lbC00431E:          move.l   a0,-(sp)
                     tst.b    (a0)
-                    beq.s    lbC004374
+                    beq.b    lbC004374
                     tst.b    1(a0)
-                    bne.s    lbC004374
+                    bne.b    lbC004374
                     move.w   2(a0),d0
                     sub.w    XPOS,d0
                     move.w   4(a0),d1
@@ -3286,29 +3286,29 @@ lbC00431E:          move.l   a0,-(sp)
                     move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     move.w   10(a0),SPRITE
-                    bmi.s    lbC004374
+                    bmi.b    lbC004374
                     move.w   BACKFX_SPRS,d7
                     add.w    d7,SPRITE
                     tst.b    7(a0)
-                    bne.s    lbC004384
+                    bne.b    lbC004384
                     bsr      DUMPSPRITE
 lbC004374:          move.l   (sp)+,a0
                     lea      14(a0),a0
                     cmp.l    #END_TILEFX,a0
-                    bne.s    lbC00431E
+                    bne.b    lbC00431E
                     rts
 
 lbC004384:          btst     #0,6(a0)
-                    beq.s    lbC0043AE
+                    beq.b    lbC0043AE
                     move.w   6(a0),d7
                     and.w    #$FF,d7
 lbC004396:          move.w   d7,-(sp)
                     bsr      DUMPSPRITE
                     move.w   (sp)+,d7
                     subq.b   #1,d7
-                    bmi.s    lbC004374
+                    bmi.b    lbC004374
                     add.w    #$10,YCOORD
-                    bra.s    lbC004396
+                    bra.b    lbC004396
 
 lbC0043AE:          move.w   6(a0),d7
                     and.w    #$FF,d7
@@ -3316,54 +3316,54 @@ lbC0043B6:          move.w   d7,-(sp)
                     bsr      DUMPSPRITE
                     move.w   (sp)+,d7
                     subq.b   #1,d7
-                    bmi.s    lbC004374
+                    bmi.b    lbC004374
                     add.w    #$10,XCOORD
-                    bra.s    lbC0043B6
+                    bra.b    lbC0043B6
 
 GET_HEIGHT:         lea      SPR_TAB,a0
                     move.w   ZOOL_SPR,d7
-                    lsl.w    #2,d7
-                    move.l   0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    move.l   0(a0,d7.w*4),a0
                     add.l    SPRITE_AD,a0
                     move.w   (a0),ZOOL_HGT
                     rts
 
 ; control zool
 PRO_ZOOL:           tst.b    SMART_BOMB
-                    ble.s    lbC004408
+                    ble.b    lbC004408
                     subq.b   #1,SMART_BOMB
-                    bne.s    lbC004408
+                    bne.b    lbC004408
                     jsr      LEVPALSET
 lbC004408:          tst.b    MAINGUY_ON
-                    beq.s    lbC004480
+                    beq.b    lbC004480
                     tst.b    SCROLL_OFF
-                    beq.s    _PRO_POWER
+                    beq.b    _PRO_POWER
                     bsr      AUTO_ZOOL
 _PRO_POWER:         bsr      PRO_POWER
-                    bsr.s    GET_HEIGHT
+                    bsr.b    GET_HEIGHT
                     tst.b    COL_MODE
                     bne      COLOUR_CHG
                     bsr      KEY_CHECK
                     btst     #6,CHEAT+1(pc)
-                    bne.s    lbC004450
+                    bne.b    lbC004450
                     tst.b    ZOOL_HIT
-                    beq.s    lbC004450
+                    beq.b    lbC004450
                     subq.b   #1,ZOOL_HIT
 lbC004450:          tst.w    CANNOT_KILL
-                    beq.s    lbC004460
+                    beq.b    lbC004460
                     subq.w   #1,CANNOT_KILL
 lbC004460:          lea      ZOOL_ACTIONS(pc),a0
                     move.w   ZOOL_MOVE,d0
-                    beq.s    lbC004478
+                    beq.b    lbC004478
                     move.w   #$28,BLINK_WAIT
-lbC004478:          lsl.w    #2,d0
-                    move.l   0(a0,d0.w),a0
+lbC004478:          ;lsl.w    #2,d0
+                    move.l   0(a0,d0.w*4),a0
                     jmp      (a0)
 
 lbC004480:          rts
 
 DIE_RTN:            tst.b    ZOOL_DIES
-                    bpl.s    CONTIN
+                    bpl.b    CONTIN
                     sf       MAINGUY_ON
                     tst.b    SCROLL_OFF
                     bne      NOFADE1
@@ -3398,7 +3398,7 @@ CONTIN:             tst.w    FADE_CNT
                     jsr      INIT_SCRO
                     jsr      INIT_ZOOL
                     tst.w    LIVES
-                    bpl.s    lbC004586
+                    bpl.b    lbC004586
                     bsr      GAMEOVER
                     tst.b    PLAYERS
                     beq      STOPGAME
@@ -3409,41 +3409,41 @@ lbC004586:          lea      RESTART_TAB,a0
                     move.w   (a0)+,ZOOL_SCRY
                     move.w   (a0)+,TIME
                     move.b   (a0)+,ZOOL_FACE
-                    beq.s    lbC0045BC
+                    beq.b    lbC0045BC
                     move.w   #$31,ZOOL_SPR
 lbC0045BC:          tst.b    PLAYERS
                     beq      ONEPLAYER
 OFF_MUS:            tst.b    MUSIC_ON
-                    beq.s    lbC0045DA
+                    beq.b    lbC0045DA
                     st       MUSIC_ON
-                    bra.s    NEW_PLAYER
+                    bra.b    NEW_PLAYER
 
 lbC0045DA:          move.w   #15,$DFF096
 NEW_PLAYER:         tst.w    END_OF_STG
-                    beq.s    STORE_GUY
+                    beq.b    STORE_GUY
                     cmp.b    #7,LEVEL_NUM
-                    beq.s    lbC004604
+                    beq.b    lbC004604
                     cmp.b    #5,LEVEL_NUM
                     bpl      ENDSPLAY
 lbC004604:          btst     #3,CHEAT+1(pc)
-                    bne.s    lbC00461C
+                    bne.b    lbC00461C
                     cmp.w    #3,ZOONB_GOT
-                    bne.s    STORE_GUY
+                    bne.b    STORE_GUY
 lbC00461C:          st       ON_BONUS
-                    bra.s    SAMEP
+                    bra.b    SAMEP
 
 STORE_GUY:          bsr      STORE_PLAYER
                     bsr      GET_NXP_STG
                     bsr      SET_NXPLAYER
                     tst.w    END_OF_STG
-                    beq.s    NOTATEND
+                    beq.b    NOTATEND
 SAMEP:              addq.b   #1,STAGE_NUM
                     cmp.b    #3,STAGE_NUM
-                    bne.s    NOTATEND
+                    bne.b    NOTATEND
                     addq.b   #1,LEVEL_NUM
                     sf       STAGE_NUM
                     cmp.b    #8,LEVEL_NUM
-                    bne.s    NOTATEND
+                    bne.b    NOTATEND
                     sf       LEVEL_NUM
 NOTATEND:           jsr      NEXT_STAGE
                     jsr      INIT_LEVEL
@@ -3452,9 +3452,9 @@ NOTATEND:           jsr      NEXT_STAGE
                     jsr      SET_PERC
                     jsr      RESET_COP
                     tst.w    END_OF_STG
-                    beq.s    _SET_NXPLAYER
+                    beq.b    _SET_NXPLAYER
                     clr.w    END_OF_STG
-                    bra.s    _INIT_SCRO
+                    bra.b    _INIT_SCRO
 
 _SET_NXPLAYER:      bsr      SET_NXPLAYER
 _INIT_SCRO:         jsr      INIT_SCRO
@@ -3482,7 +3482,7 @@ ONEPLAYER:          jsr      SETUPSCRO
                     bra      MLOOP
 
 NOFADE1:            subq.b   #1,ZOOL_DIES
-                    bmi.s    lbC004792
+                    bmi.b    lbC004792
                     jsr      INIT_ZOOL
                     lea      RESTART_TAB,a0
                     move.w   (a0)+,STARTX
@@ -3491,11 +3491,11 @@ NOFADE1:            subq.b   #1,ZOOL_DIES
                     move.w   (a0)+,ZOOL_SCRY
                     move.w   (a0)+,TIME
                     move.b   (a0)+,ZOOL_FACE
-                    beq.s    lbC004772
+                    beq.b    lbC004772
                     move.w   #$31,ZOOL_SPR
 lbC004772:          sf       ZOOL_DIES
                     tst.w    LIVES
-                    bpl.s    lbC004792
+                    bpl.b    lbC004792
                     sf       MAINGUY_ON
                     st       ZOOL_DIES
                     bra      GAMEOV
@@ -3503,10 +3503,10 @@ lbC004772:          sf       ZOOL_DIES
 lbC004792:          rts
 
 STOPGAME:           tst.b    JUST_ENDED
-                    beq.s    lbC0047CE
+                    beq.b    lbC0047CE
                     sf       JUST_ENDED
                     tst.b    PLAYERS
-                    beq.s    lbC0047CE
+                    beq.b    lbC0047CE
                     move.w   #-1,LIVES
                     move.b   #7,LEVEL_NUM
                     clr.w    END_OF_STG
@@ -3514,9 +3514,9 @@ STOPGAME:           tst.b    JUST_ENDED
                     bra      OFF_MUS
 
 lbC0047CE:          tst.b    MUSIC_ON
-                    bne.s    _CLR_ALLBUFF
+                    bne.b    _CLR_ALLBUFF
                     jsr      PLAY_MUSIC
-_CLR_ALLBUFF:       bsr.s    CLR_ALLBUFF
+_CLR_ALLBUFF:       bsr.b    CLR_ALLBUFF
                     jsr      TITLE_SCR
                     bra      RESTART2
 
@@ -3536,15 +3536,15 @@ CLR_ALLBUFF:        lea      START_SCRN,a0
 lbC00483C:          clr.l    (a0)+
                     clr.l    (a0)+
                     subq.l   #1,d0
-                    bne.s    lbC00483C
+                    bne.b    lbC00483C
                     rts
 
 STORE_PLAYER:       lea      STORE_SPACE1,a0
                     tst.b    PLAYER_ON
-                    beq.s    lbC004866
+                    beq.b    lbC004866
                     lea      STORE_SPACE2,a0
                     st       PLAY2_SAVED
-                    bra.s    lbC00486C
+                    bra.b    lbC00486C
 
 lbC004866:          st       PLAY1_SAVED
 lbC00486C:          move.b   LEVEL_NUM,(a0)+
@@ -3569,7 +3569,7 @@ lbC0048A0:          move.l   (a1)+,(a0)+
                     move.b   (a1)+,(a0)+
 NEXT_PLAYER:        eor.b    #1,PLAYER_ON
                     tst.w    LIVES
-                    bpl.s    lbC0048D8
+                    bpl.b    lbC0048D8
                     sf       PLAYERS
 lbC0048D8:          rts
 
@@ -3598,7 +3598,7 @@ lbC004914:          move.l   (a1)+,(a0)+
 
 GET_NXP_STG:        lea      STORE_SPACE1,a0
                     tst.b    PLAYER_ON
-                    beq.s    lbC004948
+                    beq.b    lbC004948
                     lea      STORE_SPACE2,a0
 lbC004948:          move.b   (a0)+,LEVEL_NUM
                     move.b   (a0)+,STAGE_NUM
@@ -3608,7 +3608,7 @@ lbC004948:          move.b   (a0)+,LEVEL_NUM
 SET_NXPLAYER:       jsr      INIT_ZOOL
                     lea      STORE_SPACE1,a0
                     tst.b    PLAYER_ON
-                    beq.s    lbC00497A
+                    beq.b    lbC00497A
                     lea      STORE_SPACE2,a0
 lbC00497A:          addq.l   #2,a0
                     move.l   (a0)+,SCORE
@@ -3637,73 +3637,70 @@ lbC0049A4:          move.l   (a0)+,(a1)+
                     move.w   (a0)+,ZOOL_SCRY
                     move.w   (a0)+,TIME
                     move.b   (a0)+,ZOOL_FACE
-                    beq.s    lbC0049FC
+                    beq.b    lbC0049FC
                     move.w   #$31,ZOOL_SPR
 lbC0049FC:          rts
 
 GAMEOVER:           move.b   #7,LEVEL_NUM
                     tst.b    MUSIC_ON
-                    ble.s    lbC004A22
+                    ble.b    lbC004A22
                     move.w   #1,MUSIC_VOL
                     st       MUSIC_ON
-                    bra.s    _GET_DISK
+                    bra.b    _GET_DISK
 
 lbC004A22:          move.w   #15,$DFF096
 _GET_DISK:          ;jsr      GET_DISK
                     clr.w    YSCROLL
                     clr.w    XSCROLL
-                    
                     move.l   #lbL148548,a0
                     lea      OVER_NAME,a1
-                    jsr      LOADFILE
-                    
-                    jsr      INIT_SCRNS
-                    jsr      INIT_SCRO
+                    bsr      LOADFILE
+                    bsr      INIT_SCRNS
+                    bsr      INIT_SCRO
                     lea      BUFF1_START,a2
                     move.l   a2,PHYSADR
                     move.l   PHYSADR,BUFF_PTR
-                    jsr      SETSCREEN
+                    bsr      SETSCREEN
                     clr.w    YSCRO
-                    jsr      CLR_ALLSCR
-                    
-                    jsr      SET_CSCRO
+                    bsr      CLR_ALLSCR
+                    bsr      SET_CSCRO
                     move.l   #COPPER2,COP_LOC
                     bsr      VBL
                     sf       GAME_FADE
                     move.l   #STAGE_PAL,a0
-                    jsr      NEWPALET
-                    jsr      INS_HISCORE
+                    bsr      NEWPALET
+                    bsr      INS_HISCORE
                     tst.b    INSERT_HSCR
                     beq      lbC004B80
                     bsr      LOAD_INTRO
-                    jsr      CLRPALET
+                    bsr      CLRPALET
                     move.l   #NULLCOP,COP_LOC
                     move.l   #$FFFFFFFE,WRITE_COP
-                    jsr      INIT_SCRO
+                    bsr      INIT_SCRO
                     bsr      SCRO_NOW
                     bsr      DOCOL
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     clr.w    OLD_YSCR
                     clr.w    OLD_XSCR
-                    jsr      HISCORE_SCR
+                    bsr      HISCORE_SCR
                     move.l   #NULLCOP,COP_LOC
-                    jsr      CLRPALET
+                    bsr      CLRPALET
                     move.l   #$FFFFFFFE,WRITE_COP
-                    bsr.s    LOAD_INTRO
+                    bsr.b    LOAD_INTRO
                     move.l   #NULLCOP,COP_LOC
-                    jsr      CLRPALET
+                    bsr      CLRPALET
                     move.l   #NULLCOP,COP_LOC
                     move.l   #$FFFFFFFE,WRITE_COP
                     rts
 
 lbC004B80:          move.w   #200,d7
-                    jsr      WAIT_SECS
-                    jsr      CLRPALET
+                    bsr      WAIT_SECS
+                    bsr      CLRPALET
                     move.l   #NULLCOP,COP_LOC
                     move.l   #$FFFFFFFE,WRITE_COP
-                    bsr.s    LOAD_INTRO
-                    jsr      CLRPALET
+                    bsr.b    LOAD_INTRO
+                    bsr      CLRPALET
                     move.l   #NULLCOP,COP_LOC
                     move.l   #$FFFFFFFE,WRITE_COP
                     rts
@@ -3717,7 +3714,7 @@ LOAD_INTRO:         move.l   #INTRO_SPSTART,SPRITE_AD
                     move.l   a0,MUSIC_AD
                     move.l   #BLACK_BAND,COLBAND
                     clr.w    COLBAND_PTR
-                    jsr      RESET_COP
+                    bsr      RESET_COP
                     move.w   #$14,MAP_WIDTH
                     move.l   #BOT_CHIP,a0
                     move.l   a0,TILES
@@ -3726,39 +3723,37 @@ lbC004CCE:          clr.l    (a0)+
                     dbra     d7,lbC004CCE
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
-                    
                     move.l   SPRITE_AD,a0
                     lea      INTSP_NAME,a1
-                    jsr      LOADFILE
-                    
+                    bsr      LOADFILE
                     sf       SAVE_SPACE
                     bsr      SPRITE_TAB
                     lea      INTMUS_NAME,a1
                     move.l   MUSIC_PTR,a0
-                    jmp      LOADFILE
+                    bra      LOADFILE
 
 PRO_POWER:          tst.w    INVULNERABLE
-                    ble.s    lbC004D72
+                    ble.b    lbC004D72
                     subq.w   #1,INVULNERABLE
 lbC004D60:          tst.w    DESTROYER
-                    ble.s    lbC004D7A
+                    ble.b    lbC004D7A
                     subq.w   #1,DESTROYER
                     rts
 
 lbC004D72:          clr.w    INVULNERABLE
-                    bra.s    lbC004D60
+                    bra.b    lbC004D60
 
 lbC004D7A:          clr.w    DESTROYER
                     rts
 
 AUTO_ZOOL:          tst.b    NO_BADDY
-                    bne.s    lbC004DB8
+                    bne.b    lbC004DB8
                     cmp.b    #1,BADDY_ON
-                    beq.s    lbC004DB8
+                    beq.b    lbC004DB8
                     cmp.w    #$50,ZOOL_SCRX
-                    bpl.s    lbC004DBA
+                    bpl.b    lbC004DBA
                     cmp.w    #$30,ZOOL_SCRX
-                    bpl.s    lbC004DC4
+                    bpl.b    lbC004DC4
                     move.b   #8,JOYPOS
 lbC004DB8:          rts
 
@@ -3770,9 +3765,9 @@ lbC004DC4:          sf       JOYPOS
                     rts
 
 PRO_SHADE:          tst.b    SHADE_ON
-                    beq.s    lbC004E04
+                    beq.b    lbC004E04
                     subq.w   #1,SHADE_TIME
-                    bmi.s    lbC004E06
+                    bmi.b    lbC004E06
                     move.l   END_SHADE,a0
                     move.w   ZOOL_X,(a0)+
                     move.w   ZOOL_Y,(a0)+
@@ -3800,17 +3795,17 @@ KEY_CHECK:          move.b   KEYREC,d0
                     beq      SMARTB
                     sf       OLDKEY
                     btst     #6,CHEAT(pc)
-                    beq.s    CHEAT_KEYS
+                    beq.b    CHEAT_KEYS
                     cmp.b    #$77,d0
-                    bne.s    CHEAT_KEYS
+                    bne.b    CHEAT_KEYS
                     tst.w    END_OF_STG
-                    bmi.s    CHEAT_KEYS
+                    bmi.b    CHEAT_KEYS
                     bsr      SKIP_STG
 
 CHEAT_KEYS:         btst     #7,CHEAT(pc)
-                    beq.s    lbC004EE4
+                    beq.b    lbC004EE4
                     cmp.b    #$D9,d0
-                    beq.s    lbC004ED4
+                    beq.b    lbC004ED4
                     cmp.b    #$FD,d0
                     beq      LEV0
                     cmp.b    #$FB,d0
@@ -3826,24 +3821,24 @@ CHEAT_KEYS:         btst     #7,CHEAT(pc)
                     cmp.b    #$75,d0
                     beq      lbC004F5E
                     cmp.b    #$99,d0
-                    beq.s    lbC004F1A
+                    beq.b    lbC004F1A
                     rts
 
 lbC004ED4:          tst.b    INAIR
-                    bne.s    lbC004EE4
-                    jmp      REMEMBER
+                    bne.b    lbC004EE4
+                    bra      REMEMBER
 
 lbC004EE4:          rts
 
 lbC004EE6:          tst.b    AUDIO
-                    bmi.s    lbC004EE4
+                    bmi.b    lbC004EE4
                     sf       MUSIC_ON
                     move.b   #AUDIO_FX,AUDIO
                     rts
 
 lbC004EFC:          tst.b    AUDIO
-                    bgt.s    lbC004EE4
-                    jsr      PLAY_MUSIC
+                    bgt.b    lbC004EE4
+                    bsr      PLAY_MUSIC
                     move.b   #AUDIO_MUSIC,AUDIO
                     rts
 
@@ -3867,17 +3862,17 @@ lbC004F1A:          move.w   ZOOL_X,d0
 lbC004F5E:          move.b   #99,PERCENT
                     rts
 
-_READ_JOY:          jsr      READ_JOY
+_READ_JOY:          bsr      READ_JOY
                     cmp.b    #$CD,KEYREC
-                    bne.s    NO_PAUSE
+                    bne.b    NO_PAUSE
                     sf       KEYREC
-_READ_JOY11:        jsr      READ_JOY
+_READ_JOY11:        bsr      READ_JOY
                     cmp.b    #$75,KEYREC
-                    beq.s    EXIT_GAME
+                    beq.b    EXIT_GAME
                     tst.b    PAUSE_MODE
                     beq.b    NO_PAUSE
                     cmp.b    #$CD,KEYREC
-                    beq.s    _READ_JOY11
+                    beq.b    _READ_JOY11
                     sf       PAUSE_MODE
 NO_PAUSE:
                     rts
@@ -3885,10 +3880,9 @@ NO_PAUSE:
 EXIT_GAME:          clr.w    ENERGY
                     clr.w    LIVES
                     bra      ZOOL_DAMAGE
-
 SMARTB:             
                     cmp.b    OLDKEY,d0
-                    beq.s    lbC004FD2
+                    beq.b    lbC004FD2
                     move.b   d0,OLDKEY
                     bra      DEL_SMART
 
@@ -3897,15 +3891,15 @@ lbC004FD2:          rts
 SHADOW_ON:          bra      INIT_SHADE
 
 LEV0:               move.b   #0,LEVEL_NUM
-                    jsr      CLRPALET
+                    bsr      CLRPALET
                     bra      START
 
 LEV1:               move.b   #1,LEVEL_NUM
-                    jsr      CLRPALET
+                    bsr      CLRPALET
                     bra      START
 
 LEV2:               move.b   #2,LEVEL_NUM
-                    jsr      CLRPALET
+                    bsr      CLRPALET
                     bra      START
 
 SLIPPY_SET:         st       SLIPPY_SLP
@@ -3916,20 +3910,20 @@ NORMG_SET:          sf       SLIPPY_SLP
 
 COLOUR_CHG:         move.b   KEYREC,d0
                     cmp.b    OLDKEY,d0
-                    beq.s    lbC005074
+                    beq.b    lbC005074
                     move.b   d0,OLDKEY
                     cmp.b    #$67,d0
-                    beq.s    lbC00507E
+                    beq.b    lbC00507E
                     cmp.b    #$65,d0
-                    beq.s    lbC005090
+                    beq.b    lbC005090
                     cmp.b    #$FD,d0
-                    beq.s    lbC00509A
+                    beq.b    lbC00509A
                     cmp.b    #$DF,d0
-                    beq.s    lbC0050BC
+                    beq.b    lbC0050BC
                     cmp.b    #$FB,d0
-                    beq.s    lbC0050D4
+                    beq.b    lbC0050D4
                     cmp.b    #$DD,d0
-                    beq.s    lbC0050E0
+                    beq.b    lbC0050E0
                     cmp.b    #$F9,d0
                     beq      lbC005108
                     cmp.b    #$DB,d0
@@ -3952,51 +3946,51 @@ lbC00509A:          add.w    #$100,COLOUR
                     and.w    #$F000,d0
                     beq      lbC005150
                     and.w    #$FF,COLOUR
-                    bra.s    lbC005150
+                    bra.b    lbC005150
 
 lbC0050BC:          subq.b   #1,COLOUR
-                    bpl.s    lbC005150
+                    bpl.b    lbC005150
                     move.b   #15,COLOUR
-                    bra.s    lbC005150
+                    bra.b    lbC005150
 
 lbC0050D4:          add.b    #$10,COLOUR+1
-                    bra.s    lbC005150
+                    bra.b    lbC005150
 
 lbC0050E0:          sub.b    #$10,COLOUR+1
                     bcc.s    lbC005150
                     add.b    #$10,COLOUR+1
                     and.b    #$F,COLOUR+1
                     or.b     #$F0,COLOUR+1
-                    bne.s    lbC005150
+                    bne.b    lbC005150
 lbC005108:          move.b   COLOUR+1,d0
                     and.b    #15,d0
                     addq.b   #1,d0
                     btst     #4,d0
-                    beq.s    lbC00513A
+                    beq.b    lbC00513A
                     clr.b    d0
-                    bra.s    lbC00513A
+                    bra.b    lbC00513A
 
 lbC005124:          move.b   COLOUR+1,d0
                     and.b    #15,d0
                     subq.b   #1,d0
-                    bpl.s    lbC00513A
+                    bpl.b    lbC00513A
                     move.b   #15,d0
 lbC00513A:          move.b   COLOUR+1,d1
                     and.b    #$F0,d1
                     or.b     d1,d0
                     move.b   d0,COLOUR+1
-                    ;bra.s    lbC005150
+                    ;bra.b    lbC005150
 
 lbC005150:          lea      BONUS_BAND,a0
                     move.w   BAND_POS,d0
-                    add.w    d0,d0
-                    move.w   COLOUR,0(a0,d0.w)
+                    ;add.w    d0,d0
+                    move.w   COLOUR,0(a0,d0.w*2)
                     rts
 
 lbC005168:          lea      BONUS_BAND,a0
                     move.w   BAND_POS,d0
-                    add.w    d0,d0
-                    move.w   0(a0,d0.w),COLOUR
+                    ;add.w    d0,d0
+                    move.w   0(a0,d0.w*2),COLOUR
                     rts
 
 ZOOL_ACTIONS:       dc.l     ZOOL_STAND
@@ -4016,19 +4010,19 @@ ZOOL_ACTIONS:       dc.l     ZOOL_STAND
 ZOOL_FLIP:          tst.b    ZOOL_FACE
                     beq      lbC005294
                     cmp.w    #$55,ZOOL_SPR
-                    bpl.s    lbC005238
+                    bpl.b    lbC005238
                     subq.w   #1,ZOOL_ANIM
                     bpl      lbC005268
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$55,ZOOL_SPR
-                    beq.s    lbC0051FC
+                    beq.b    lbC0051FC
                     move.w   #2,ZOOL_ANIM
                     lea      SPIN_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 lbC0051FC:          lea      FLIP_FX,a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX10
+                    bne.b    _ADD_SFX10
                     lea      FLIPZZ_FX,a5
 _ADD_SFX10:         jsr      ADD_SFX
                     st       INAIR
@@ -4038,40 +4032,40 @@ _ADD_SFX10:         jsr      ADD_SFX
                     rts
 
 lbC005238:          subq.w   #1,ZOOL_ANIM
-                    bpl.s    lbC005264
+                    bpl.b    lbC005264
                     move.w   #3,ZOOL_ANIM
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$59,ZOOL_SPR
-                    bne.s    lbC005264
+                    bne.b    lbC005264
                     move.w   #$55,ZOOL_SPR
-lbC005264:          bra.s    lbC00526A
+lbC005264:          bra.b    lbC00526A
 
 lbC005268:          rts
 
 lbC00526A:          btst     #2,JOYPOS
-                    beq.s    lbC00527E
+                    beq.b    lbC00527E
                     subq.w   #2,X_FORCE
 lbC00527E:          btst     #3,JOYPOS
-                    beq.s    lbC005292
+                    beq.b    lbC005292
                     addq.w   #2,X_FORCE
 lbC005292:          rts
 
 lbC005294:          cmp.w    #$4B,ZOOL_SPR
-                    bpl.s    lbC00530C
+                    bpl.b    lbC00530C
                     subq.w   #1,ZOOL_ANIM
-                    bpl.s    lbC005268
+                    bpl.b    lbC005268
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$4B,ZOOL_SPR
-                    beq.s    lbC0052D0
+                    beq.b    lbC0052D0
                     move.w   #2,ZOOL_ANIM
                     lea      SPIN_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 lbC0052D0:          lea      FLIP_FX,a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX11
+                    bne.b    _ADD_SFX11
                     lea      FLIPZZ_FX,a5
-_ADD_SFX11:         jsr      ADD_SFX
+_ADD_SFX11:         bsr      ADD_SFX
                     st       INAIR
                     move.w   #96,X_FORCE
                     move.w   #-208,Y_FORCE
@@ -4079,70 +4073,70 @@ _ADD_SFX11:         jsr      ADD_SFX
                     rts
 
 lbC00530C:          subq.w   #1,ZOOL_ANIM
-                    bpl.s    lbC005338
+                    bpl.b    lbC005338
                     move.w   #3,ZOOL_ANIM
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$4F,ZOOL_SPR
-                    bne.s    lbC005338
+                    bne.b    lbC005338
                     move.w   #$4B,ZOOL_SPR
 lbC005338:          bra      lbC00526A
 
 ZOOL_TUMBLE:        subq.b   #1,ZOOL_ANIM
-                    bpl.s    lbC005374
+                    bpl.b    lbC005374
                     move.b   #1,ZOOL_ANIM
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$45,ZOOL_SPR
-                    bmi.s    lbC005374
+                    bmi.b    lbC005374
                     lea      SPIN_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.w   #$41,ZOOL_SPR
 lbC005374:          move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     tst.w    X_FORCE
-                    beq.s    lbC0053AE
-                    bmi.s    lbC00539E
+                    beq.b    lbC0053AE
+                    bmi.b    lbC00539E
                     add.w    #$10,d0
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    bne.s    lbC0053D8
+                    bne.b    lbC0053D8
                     rts
 
 lbC00539E:          sub.w    #$10,d0
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    bne.s    lbC0053D8
+                    bne.b    lbC0053D8
                     rts
 
 lbC0053AE:          tst.w    Y_FORCE
-                    bmi.s    lbC0053C8
+                    bmi.b    lbC0053C8
                     add.w    #$10,d1
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    bne.s    lbC0053D8
+                    bne.b    lbC0053D8
                     rts
 
 lbC0053C8:          sub.w    #$10,d1
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    bne.s    lbC0053D8
+                    bne.b    lbC0053D8
 lbC0053D6:          rts
 
 lbC0053D8:          cmp.b    #1,d7
-                    beq.s    lbC0053D6
+                    beq.b    lbC0053D6
                     cmp.b    #$17,d7
-                    beq.s    lbC00544A
+                    beq.b    lbC00544A
                     cmp.b    #$18,d7
-                    beq.s    lbC00545E
+                    beq.b    lbC00545E
                     cmp.b    #$19,d7
-                    beq.s    lbC005472
+                    beq.b    lbC005472
                     cmp.b    #$1A,d7
-                    beq.s    lbC005486
+                    beq.b    lbC005486
                     tst.w    X_FORCE
-                    beq.s    lbC00540A
+                    beq.b    lbC00540A
                     rts
 
 lbC00540A:          tst.w    Y_FORCE
-                    bmi.s    _ROOF_BURST
+                    bmi.b    _ROOF_BURST
                     rts
 
 _ROOF_BURST:        bsr      ROOF_BURST
@@ -4158,22 +4152,22 @@ _ROOF_BURST:        bsr      ROOF_BURST
                     move.w   #-192,Y_FORCE
                     rts
 
-lbC00544A:          bsr.s    lbC00549A
+lbC00544A:          bsr.b    lbC00549A
                     clr.w    X_FORCE
                     move.w   #-256,Y_FORCE
                     rts
 
-lbC00545E:          bsr.s    lbC00549A
+lbC00545E:          bsr.b    lbC00549A
                     clr.w    Y_FORCE
                     move.w   #256,X_FORCE
                     rts
 
-lbC005472:          bsr.s    lbC00549A
+lbC005472:          bsr.b    lbC00549A
                     clr.w    X_FORCE
                     move.w   #256,Y_FORCE
                     rts
 
-lbC005486:          bsr.s    lbC00549A
+lbC005486:          bsr.b    lbC00549A
                     clr.w    Y_FORCE
                     move.w   #-256,X_FORCE
                     rts
@@ -4199,23 +4193,23 @@ ZOOL_STAND:         btst     #2,JOYPOS
                     bne      INIT_PUNCH
                     bclr     #7,OLDJOY
                     tst.b    BIGB_POW
-                    beq.s    lbC005528
+                    beq.b    lbC005528
                     cmp.w    #10,FIRE_REPT
-                    bmi.s    lbC005528
+                    bmi.b    lbC005528
                     clr.w    FIRE_REPT
                     st       BIG_BOMB
                     bra      INIT_PUNCH
 
 lbC005528:          clr.w    FIRE_REPT
                     tst.w    BLINK_WAIT
-                    bmi.s    lbC00554C
+                    bmi.b    lbC00554C
                     subq.w   #1,BLINK_WAIT
-                    bpl.s    lbC00554A
+                    bpl.b    lbC00554A
                     move.w   #-4,BLINK_WAIT
 lbC00554A:          rts
 
 lbC00554C:          addq.w   #1,BLINK_WAIT
-                    bmi.s    lbC00554A
+                    bmi.b    lbC00554A
                     move.w   SEED,d7
                     and.w    #$3F,d7
                     add.w    #$14,d7
@@ -4224,7 +4218,7 @@ lbC00554C:          addq.w   #1,BLINK_WAIT
 
 lbC00556A:          sf       ZOOL_FACE
                     cmp.w    #$29,ZOOL_SPR
-                    beq.s    lbC005586
+                    beq.b    lbC005586
                     move.w   #$29,ZOOL_SPR
                     rts
 
@@ -4235,7 +4229,7 @@ lbC005586:          sf       ZOOL_FACE
 
 lbC00559E:          st       ZOOL_FACE
                     cmp.w    #$31,ZOOL_SPR
-                    beq.s    lbC0055BA
+                    beq.b    lbC0055BA
                     move.w   #$31,ZOOL_SPR
                     rts
 
@@ -4248,39 +4242,39 @@ INIT_STAND:         clr.w    ZOOL_ANIM
                     clr.w    Y_FORCE
                     move.w   #$29,ZOOL_SPR
                     tst.b    ZOOL_FACE
-                    beq.s    lbC005600
+                    beq.b    lbC005600
                     move.w   #$31,ZOOL_SPR
 lbC005600:          rts
 
 INIT_JUMP:          move.l   a5,-(sp)
                     tst.b    INAIR
-                    bne.s    lbC00567E
+                    bne.b    lbC00567E
                     tst.w    Y_FORCE
-                    bgt.s    lbC00567E
+                    bgt.b    lbC00567E
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     sub.w    #$18,d1
                     bsr      CHECK_TILE2
                     tst.b    CUSTOM_ON
-                    bne.s    lbC00567E
+                    bne.b    lbC00567E
                     cmp.b    #1,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #6,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #8,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #9,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #13,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #$1B,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #$1E,d7
-                    beq.s    _INIT_STAND
+                    beq.b    _INIT_STAND
                     cmp.b    #$4E,d7
-                    beq.s    lbC0056B8
+                    beq.b    lbC0056B8
                     cmp.b    #$4F,d7
-                    beq.s    lbC0056B8
+                    beq.b    lbC0056B8
 lbC00567E:          move.w   #2,ZOOL_MOVE
                     sub.w    #160,Y_FORCE
                     move.w   #1,X_FRICTION
@@ -4296,40 +4290,40 @@ _INIT_STAND:        bsr      INIT_STAND
                     rts
 
 lbC0056B8:          cmp.w    #$2B,ZOOL_SPR
-                    bpl.s    lbC00567E
-                    bra.s    _INIT_STAND
+                    bpl.b    lbC00567E
+                    bra.b    _INIT_STAND
 
 ZOOL_RUN:           btst     #7,JOYPOS
-                    beq.s    lbC0056E4
+                    beq.b    lbC0056E4
                     bset     #7,OLDJOY
-                    bne.s    lbC0056EE
+                    bne.b    lbC0056EE
                     bsr      ZOOL_SHOOTA
-                    bra.s    lbC0056EE
+                    bra.b    lbC0056EE
 
 lbC0056E4:          sf       OLDJOY
-                    bra.s    lbC0056F4
+                    bra.b    lbC0056F4
 
 lbC0056EE:          addq.w   #1,FIRE_REPT
 lbC0056F4:          btst     #0,JOYPOS
-                    beq.s    lbC005716
+                    beq.b    lbC005716
                     st       OLD_FSTEP
                     lea      FSTEP_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     bra      INIT_JUMP
 
 lbC005716:          btst     #2,JOYPOS
-                    beq.s    lbC00573E
+                    beq.b    lbC00573E
                     subq.w   #8,X_FORCE
-                    bpl.s    lbC00573E
+                    bpl.b    lbC00573E
                     move.w   X_FORCE,d0
                     neg.w    d0
                     lsr.w    #5,d0
                     addq.w   #1,d0
                     add.w    d0,ZOOL_ANIM
 lbC00573E:          btst     #3,JOYPOS
-                    beq.s    lbC005764
+                    beq.b    lbC005764
                     addq.w   #8,X_FORCE
-                    ble.s    lbC005764
+                    ble.b    lbC005764
                     move.w   X_FORCE,d0
                     lsr.w    #5,d0
                     addq.w   #1,d0
@@ -4342,26 +4336,26 @@ lbC005764:          move.b   JOYPOS,d1
                     bsr      GET_FACE
                     move.w   ZOOL_ANIM,d0
                     cmp.w    #96,d0
-                    bmi.s    lbC00579C
+                    bmi.b    lbC00579C
                     sub.w    #96,ZOOL_ANIM
                     sub.w    #96,d0
 lbC00579C:          lea      RUN_ANIM,a0
                     move.b   0(a0,d0.w),d7
                     move.b   d7,ZOOL_SPR+1
-                    beq.s    lbC0057CA
+                    beq.b    lbC0057CA
                     cmp.b    #4,d7
-                    beq.s    lbC0057CA
+                    beq.b    lbC0057CA
 lbC0057B8:          tst.b    ZOOL_FACE
-                    beq.s    lbC0057C8
+                    beq.b    lbC0057C8
                     addq.b   #8,ZOOL_SPR+1
 lbC0057C8:          rts
 
 lbC0057CA:          cmp.b    OLD_FSTEP,d7
-                    beq.s    lbC0057B8
+                    beq.b    lbC0057B8
                     move.b   d7,OLD_FSTEP
                     lea      FSTEP_FX,a5
-                    jsr      ADD_SFX
-                    bra.s    lbC0057B8
+                    bsr      ADD_SFX
+                    bra.b    lbC0057B8
 
 ZOOL_INAIR:         st       INAIR
                     cmp.w    #$36,ZOOL_SPR
@@ -4370,62 +4364,62 @@ ZOOL_INAIR:         st       INAIR
                     cmp.w    #$2B,ZOOL_SPR
                     bpl      lbC00592E
                     btst     #7,JOYPOS
-                    beq.s    lbC00585A
+                    beq.b    lbC00585A
                     bset     #7,OLDJOY
-                    bne.s    lbC00582A
+                    bne.b    lbC00582A
                     bsr      ZOOL_SHOOTA
-                    bra.s    lbC00586A
+                    bra.b    lbC00586A
 
 lbC00582A:          subq.b   #1,FIRE_CNT
-                    bpl.s    lbC00586A
+                    bpl.b    lbC00586A
                     
                     tst.b    SPINNING
-                    bne.s    lbC005848
+                    bne.b    lbC005848
                     addq.b   #1,FIRE_CNT
-                    bra.s    lbC00586A
+                    bra.b    lbC00586A
 
 lbC005848:          clr.w    ZOOL_ANIM
                     move.w   #$2B,ZOOL_SPR
-                    bra.s    lbC0058A0
+                    bra.b    lbC0058A0
 
 lbC00585A:          bclr     #7,OLDJOY
                     move.b   #2,FIRE_CNT
 lbC00586A:          move.w   #$17,ZOOL_SPR
                     move.w   Y_FORCE,d0
-                    bmi.s    lbC005890
+                    bmi.b    lbC005890
                     cmp.w    #64,d0
-                    bmi.s    lbC0058A0
+                    bmi.b    lbC0058A0
                     move.w   #$18,ZOOL_SPR
-                    bra.s    lbC0058A0
+                    bra.b    lbC0058A0
 
 lbC005890:          cmp.w    #-32,d0
-                    bgt.s    lbC0058A0
+                    bgt.b    lbC0058A0
                     move.w   #$16,ZOOL_SPR
 lbC0058A0:          btst     #0,JOYPOS
-                    beq.s    lbC0058B2
+                    beq.b    lbC0058B2
                     subq.w   #3,Y_FORCE
 lbC0058B2:          btst     #2,JOYPOS
-                    beq.s    lbC0058E0
+                    beq.b    lbC0058E0
                     tst.b    PAUSE_MOVE
-                    bpl.s    lbC0058D2
+                    bpl.b    lbC0058D2
                     addq.b   #1,PAUSE_MOVE
-                    bra.s    lbC0058E0
+                    bra.b    lbC0058E0
 
 lbC0058D2:          sub.w    #24,X_FORCE
                     sf       ZOOL_FACE
 lbC0058E0:          btst     #3,JOYPOS
-                    beq.s    lbC00590E
+                    beq.b    lbC00590E
                     tst.b    PAUSE_MOVE
-                    ble.s    lbC005900
+                    ble.b    lbC005900
                     subq.b   #1,PAUSE_MOVE
-                    bra.s    lbC00590E
+                    bra.b    lbC00590E
 
 lbC005900:          st       ZOOL_FACE
                     add.w    #24,X_FORCE
 lbC00590E:          cmp.w    #$2B,ZOOL_SPR
-                    bpl.s    lbC00592C
+                    bpl.b    lbC00592C
                     tst.b    ZOOL_FACE
-                    beq.s    lbC00592C
+                    beq.b    lbC00592C
                     add.w    #9,ZOOL_SPR
 lbC00592C:          rts
 
@@ -4434,35 +4428,35 @@ lbC00592E:          addq.w   #1,DESTROYER
                     addq.w   #2,ZOOL_ANIM
                     move.w   ZOOL_ANIM,d0
                     move.w   0(a0,d0.w),d0
-                    bpl.s    lbC005968
+                    bpl.b    lbC005968
                     clr.w    ZOOL_ANIM
                     move.w   SPIN_ANIM,d0
                     lea      SPIN_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
 lbC005968:          move.w   d0,ZOOL_SPR
                     bra      lbC0058A0
 
 lbC005972:          addq.w   #1,DESTROYER
                     subq.w   #3,Y_FORCE
                     tst.w    Y_FORCE
-                    bpl.s    lbC0059F8
+                    bpl.b    lbC0059F8
                     tst.b    FORCE_LR
                     bmi      lbC005A1A
                     bgt      lbC005A2A
                     btst     #2,JOYPOS
-                    beq.s    lbC0059B0
+                    beq.b    lbC0059B0
                     sf       ZOOL_FACE
                     sub.w    #24,X_FORCE
 lbC0059B0:          btst     #3,JOYPOS
-                    beq.s    lbC0059CA
+                    beq.b    lbC0059CA
                     st       ZOOL_FACE
                     add.w    #24,X_FORCE
 lbC0059CA:          subq.w   #1,ZOOL_ANIM
-                    bpl.s    lbC0059F6
+                    bpl.b    lbC0059F6
                     addq.w   #1,ZOOL_SPR
                     move.w   #2,ZOOL_ANIM
                     cmp.w    #$3A,ZOOL_SPR
-                    bne.s    lbC0059F6
+                    bne.b    lbC0059F6
                     move.w   #$36,ZOOL_SPR
 lbC0059F6:          rts
 
@@ -4475,11 +4469,11 @@ lbC0059F8:          sf       FORCE_LR
 
 lbC005A1A:          sub.w    #24,X_FORCE
                     sf       ZOOL_FACE
-                    bra.s    lbC0059CA
+                    bra.b    lbC0059CA
 
 lbC005A2A:          add.w    #24,X_FORCE
                     st       ZOOL_FACE
-                    bra.s    lbC0059CA
+                    bra.b    lbC0059CA
 
 ZOOL_SHOOTA:        move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
@@ -4487,12 +4481,12 @@ ZOOL_SHOOTA:        move.w   ZOOL_X,d0
                     sub.w    #10,d1
                     move.w   #8,d2
                     tst.b    ZOOL_FACE
-                    bne.s    lbC005A5E
+                    bne.b    lbC005A5E
                     neg.w    d2
 lbC005A5E:          move.w   #$2D,d3
-                    bsr.s    ADD_SHOT
+                    bsr.b    ADD_SHOT
                     tst.b    SHADE_ON
-                    bne.s    lbC005A72
+                    bne.b    lbC005A72
                     rts
 
 lbC005A72:          move.l   END_SHADE,a0
@@ -4502,22 +4496,22 @@ lbC005A72:          move.l   END_SHADE,a0
                     sub.w    #10,d1
                     move.w   #8,d2
                     tst.b    2(a0)
-                    bne.s    lbC005A92
+                    bne.b    lbC005A92
                     neg.w    d2
 lbC005A92:          move.w   #$2D,d3
-                    bra.s    ADD_SHOT
+                    bra.b    ADD_SHOT
 
 ZOOL_SHOOTB:        move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     sub.w    #$12,d0
                     move.w   #8,d2
                     tst.b    ZOOL_FACE
-                    bne.s    lbC005ABA
+                    bne.b    lbC005ABA
                     neg.w    d2
 lbC005ABA:          move.w   #$2D,d3
-                    bsr.s    ADD_SHOT
+                    bsr.b    ADD_SHOT
                     tst.b    SHADE_ON
-                    bne.s    lbC005ACE
+                    bne.b    lbC005ACE
                     rts
 
 lbC005ACE:          move.l   END_SHADE,a0
@@ -4526,24 +4520,24 @@ lbC005ACE:          move.l   END_SHADE,a0
                     sub.w    #$12,d0
                     move.w   #8,d2
                     tst.b    2(a0)
-                    bne.s    lbC005AEA
+                    bne.b    lbC005AEA
                     neg.w    d2
 lbC005AEA:          move.w   #$2D,d3
                     ;bra      ADD_SHOT
 
 ADD_SHOT:           lea      SHOT_TAB,a0
 lbC005AF8:          tst.b    (a0)
-                    beq.s    lbC005B0A
+                    beq.b    lbC005B0A
                     addq.l   #8,a0
                     cmp.l    #Y_CENTRE,a0
-                    bne.s    lbC005AF8
+                    bne.b    lbC005AF8
                     rts
 
 lbC005B0A:          tst.b    BIG_BOMB
-                    beq.s    lbC005B22
+                    beq.b    lbC005B22
                     sf       BIG_BOMB
                     move.b   #1,(a0)+
-                    bra.s    lbC005B24
+                    bra.b    lbC005B24
 
 lbC005B22:          st       (a0)+
 lbC005B24:          move.b   d3,(a0)+
@@ -4552,11 +4546,11 @@ lbC005B24:          move.b   d3,(a0)+
                     move.w   d1,(a0)+
                     move.w   d2,(a0)+
                     lea      FIRE_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 PRO_SHOTS:          lea      SHOT_TAB,a0
 lbC005B42:          tst.b    (a0)
-                    beq.s    lbC005BB4
+                    beq.b    lbC005BB4
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     move.l   REF_MAP,a1
@@ -4570,13 +4564,13 @@ lbC005B42:          tst.b    (a0)
                     add.w    d0,d7
                     lea      0(a1,d7.w),a1
                     move.b   (a1),d7
-                    ble.s    lbC005BB4
+                    ble.b    lbC005BB4
                     cmp.b    #$1C,d7
-                    beq.s    lbC005BF6
+                    beq.b    lbC005BF6
                     cmp.b    #$1C,d7
-                    beq.s    lbC005BF2
+                    beq.b    lbC005BF2
                     cmp.b    #$50,d7
-                    beq.s    lbC005BC0
+                    beq.b    lbC005BC0
                     cmp.b    #$4E,d7
                     beq      CORN_BLK
                     cmp.b    #$4F,d7
@@ -4584,12 +4578,12 @@ lbC005B42:          tst.b    (a0)
                     cmp.b    #8,d7
                     beq      lbC005C40
                     cmp.b    #6,d7
-                    beq.s    lbC005C10
+                    beq.b    lbC005C10
                     cmp.b    #$24,d7
-                    bpl.s    lbC005BE2
+                    bpl.b    lbC005BE2
 lbC005BB4:          addq.l   #8,a0
                     cmp.l    #Y_CENTRE,a0
-                    bne.s    lbC005B42
+                    bne.b    lbC005B42
                     rts
 
 lbC005BC0:          sf       (a0)
@@ -4604,21 +4598,21 @@ lbC005BC0:          sf       (a0)
                     bra      ADD_FXPIX
 
 lbC005BE2:          cmp.b    #$47,d7
-                    bpl.s    lbC005BB4
+                    bpl.b    lbC005BB4
                     sf       (a0)
                     bsr      BUTTON_ON
                     sf       d7
-                    bra.s    lbC005BB4
+                    bra.b    lbC005BB4
 
 lbC005BF2:          subq.l   #1,a1
                     subq.w   #1,d0
 lbC005BF6:          cmp.b    #$29,1(a0)
-                    bpl.s    lbC005C0C
+                    bpl.b    lbC005C0C
                     sf       (a0)
                     sf       HINT_ONLY
                     bsr      SECRET_ON
 lbC005C0C:          sf       d7
-                    bra.s    lbC005BB4
+                    bra.b    lbC005BB4
 
 lbC005C10:          subq.w   #1,d1
                     move.b   #8,d2
@@ -4626,11 +4620,11 @@ lbC005C10:          subq.w   #1,d1
                     neg.w    d7
                     lea      0(a1,d7.w),a1
                     cmp.b    (a1),d2
-                    beq.s    lbC005C40
+                    beq.b    lbC005C40
                     subq.w   #1,d1
                     lea      0(a1,d7.w),a1
                     cmp.b    (a1),d2
-                    beq.s    lbC005C40
+                    beq.b    lbC005C40
                     subq.w   #1,d1
                     lea      0(a1,d7.w),a1
                     cmp.b    (a1),d2
@@ -4653,19 +4647,19 @@ lbC005C40:          lsl.w    #4,d0
 HIT_BLK:            subq.l   #1,a1
                     subq.w   #1,d0
                     cmp.b    #78,(a1)
-                    beq.s    CORN_BLK
+                    beq.b    CORN_BLK
                     move.w   MAP_WIDTH,d7
                     neg.w    d7
                     lea      0(a1,d7.w),a1
                     subq.w   #1,d1
                     cmp.b    #78,(a1)
-                    beq.s    CORN_BLK
+                    beq.b    CORN_BLK
                     addq.w   #1,d0
                     addq.l   #1,a1
 CORN_BLK:           tst.b    (a0)
-                    bpl.s    lbC005CA0
+                    bpl.b    lbC005CA0
                     sf       (a0)
-                    bra.s    lbC005CA4
+                    bra.b    lbC005CA4
 
 lbC005CA0:          move.b   #1,(a0)
 lbC005CA4:          move.w   MAP_WIDTH,d7
@@ -4681,10 +4675,10 @@ lbC005CA4:          move.w   MAP_WIDTH,d7
                     add.l    d7,a1
                     move.w   MAP_WIDTH,d7
                     add.w    d7,d7
-                    clr.w    (a1)
-                    clr.w    2(a1)
-                    clr.w    0(a1,d7.w)
-                    clr.w    2(a1,d7.w)
+                    clr.l    (a1)
+                    ;clr.w    2(a1)
+                    clr.l    0(a1,d7.w)
+                    ;clr.w    2(a1,d7.w)
                     subq.w   #1,d0
                     lsl.w    #4,d0
                     lsl.w    #4,d1
@@ -4696,7 +4690,7 @@ lbC005CA4:          move.w   MAP_WIDTH,d7
                     bsr      NOTOK
                     move.l   a5,-(sp)
                     lea      BREAK_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.l   (sp)+,a5
                     rts
 
@@ -4706,20 +4700,20 @@ DRAW_SHOTS:         lea      SHOT_TAB,a0
                     add.w    #$59,d7
                     move.w   d7,SPRITE
 lbC005D2E:          tst.b    (a0)+
-                    bne.s    lbC005D58
+                    bne.b    lbC005D58
                     addq.l   #7,a0
 lbC005D36:          cmp.l    #Y_CENTRE,a0
-                    bne.s    lbC005D2E
+                    bne.b    lbC005D2E
                     move.w   SHOT_SPR,d7
                     addq.w   #1,d7
                     cmp.w    #6,d7
-                    bne.s    lbC005D50
+                    bne.b    lbC005D50
                     clr.w    d7
 lbC005D50:          move.w   d7,SHOT_SPR
                     rts
 
 lbC005D58:          subq.b   #1,(a0)+
-                    beq.s    lbC005DA2
+                    beq.b    lbC005DA2
                     move.w   (a0)+,d0
                     move.w   (a0)+,d1
                     move.w   (a0)+,d2
@@ -4728,70 +4722,70 @@ lbC005D58:          subq.b   #1,(a0)+
                     sub.w    MAP_LINE,d1
                     move.w   d0,XCOORD
                     cmp.w    #$FFF0,d0
-                    ble.s    lbC005DAA
+                    ble.b    lbC005DAA
                     cmp.w    #$140,d0
-                    bpl.s    lbC005DAA
+                    bpl.b    lbC005DAA
                     move.w   d1,YCOORD
                     move.l   a0,-(sp)
                     tst.b    -8(a0)
-                    bpl.s    lbC005DB0
+                    bpl.b    lbC005DB0
                     bsr      DUMPSPRITE
 lbC005D9E:          move.l   (sp)+,a0
-                    bra.s    lbC005D36
+                    bra.b    lbC005D36
 
 lbC005DA2:          sf       -2(a0)
                     addq.l   #6,a0
-                    bra.s    lbC005D36
+                    bra.b    lbC005D36
 
 lbC005DAA:          sf       -8(a0)
-                    bra.s    lbC005D36
+                    bra.b    lbC005D36
 
 lbC005DB0:          move.w   SPRITE,-(sp)
                     move.w   #$6A,d7
                     add.b    ANDYFRAME,d7
                     tst.w    -2(a0)
-                    bmi.s    lbC005DCA
+                    bmi.b    lbC005DCA
                     addq.w   #2,d7
 lbC005DCA:          move.w   d7,SPRITE
                     bsr      DUMPSPRITE
                     move.w   (sp)+,SPRITE
-                    bra.s    lbC005D9E
+                    bra.b    lbC005D9E
 
 ZOOL_ZOOM:          btst     #0,JOYPOS
                     bne      INIT_JUMP
                     move.b   GRADIENT,d0
                     tst.w    X_FORCE
-                    bmi.s    lbC005E00
-                    bgt.s    lbC005E4A
+                    bmi.b    lbC005E00
+                    bgt.b    lbC005E4A
                     bra      INIT_RUN
 
 lbC005E00:          move.w   #$11,ZOOL_SPR
                     cmp.b    #$FD,d0
-                    bmi.s    lbC005E36
+                    bmi.b    lbC005E36
                     move.w   #$10,ZOOL_SPR
                     tst.b    d0
-                    ble.s    lbC005E36
+                    ble.b    lbC005E36
                     move.w   #$24,ZOOL_SPR
                     cmp.b    #3,d0
-                    ble.s    lbC005E36
+                    ble.b    lbC005E36
                     move.w   #$25,ZOOL_SPR
 lbC005E36:          btst     #2,JOYPOS
-                    beq.s    lbC005E92
+                    beq.b    lbC005E92
                     subq.w   #8,X_FORCE
                     rts
 
 lbC005E4A:          move.w   #$1A,ZOOL_SPR
                     cmp.b    #3,d0
-                    bgt.s    lbC005E80
+                    bgt.b    lbC005E80
                     move.w   #$19,ZOOL_SPR
                     tst.b    d0
-                    bpl.s    lbC005E80
+                    bpl.b    lbC005E80
                     move.w   #$22,ZOOL_SPR
                     cmp.b    #$FD,d0
-                    bpl.s    lbC005E80
+                    bpl.b    lbC005E80
                     move.w   #$23,ZOOL_SPR
 lbC005E80:          btst     #3,JOYPOS
-                    beq.s    lbC005E92
+                    beq.b    lbC005E92
                     addq.w   #8,X_FORCE
 lbC005E92:          rts
 
@@ -4801,61 +4795,61 @@ INIT_ZOOM:          move.w   #4,ZOOL_MOVE
                     bra      ZOOL_ZOOM
 
 ZOOL_SLIDE:         subq.w   #1,SLIDE_SND
-                    bpl.s    lbC005ECA
+                    bpl.b    lbC005ECA
                     move.w   #8,SLIDE_SND
                     lea      SLIDE_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
 lbC005ECA:          btst     #7,JOYPOS
-                    beq.s    lbC005EEA
+                    beq.b    lbC005EEA
                     bset     #7,OLDJOY
-                    bne.s    lbC005EF0
+                    bne.b    lbC005EF0
                     bsr      ZOOL_SHOOTA
-                    bra.s    lbC005EF0
+                    bra.b    lbC005EF0
 
 lbC005EEA:          sf       OLDJOY
 lbC005EF0:          btst     #0,JOYPOS
-                    beq.s    lbC005F2E
+                    beq.b    lbC005F2E
                     tst.b    DRAGGED
-                    bne.s    lbC005F48
+                    bne.b    lbC005F48
                     move.b   GRADIENT,d0
-                    bpl.s    lbC005F12
+                    bpl.b    lbC005F12
                     neg.b    d0
 lbC005F12:          cmp.b    #3,d0
-                    ble.s    lbC005F24
+                    ble.b    lbC005F24
                     subq.b   #1,SLIPPY_CNT
-                    bpl.s    lbC005F2E
+                    bpl.b    lbC005F2E
 lbC005F24:          sf       SLIPPY_CNT
                     bne      INIT_JUMP
 lbC005F2E:          tst.b    DRAGGED
-                    bne.s    lbC005F48
+                    bne.b    lbC005F48
                     btst     #1,JOYPOS
-                    beq.s    lbC005F48
+                    beq.b    lbC005F48
                     bra      INIT_SIDEK
 
 lbC005F48:          tst.b    SLIPPY_SLP
                     beq      INIT_RUN
                     move.b   GRADIENT,d0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC005FE2
+                    beq.b    lbC005FE2
 lbC005F62:          tst.b    DRAGGED
-                    ble.s    lbC005FB2
+                    ble.b    lbC005FB2
                     move.w   X_FORCE,d7
                     btst     #2,JOYPOS
-                    beq.s    lbC005F84
+                    beq.b    lbC005F84
                     subq.w   #2,d7
-                    bra.s    lbC005F9E
+                    bra.b    lbC005F9E
 
 lbC005F84:          btst     #3,JOYPOS
-                    beq.s    lbC005F9E
+                    beq.b    lbC005F9E
                     addq.w   #4,d7
                     cmp.w    #144,d7
-                    bmi.s    lbC005F9E
+                    bmi.b    lbC005F9E
                     move.w   #140,d7
 lbC005F9E:          cmp.w    #48,d7
-                    bpl.s    lbC005FA8
+                    bpl.b    lbC005FA8
                     addq.w   #8,d7
 lbC005FA8:          move.w   d7,X_FORCE
-                    bra.s    lbC005FBE
+                    bra.b    lbC005FBE
 
 lbC005FB2:          btst     #2,JOYPOS
                     bne      lbC006062
@@ -4870,39 +4864,39 @@ lbC005FBE:          cmp.b    #$FD,d0
                     bra      lbC0060AA
 
 lbC005FE2:          tst.b    DRAGGED
-                    bpl.s    lbC006032
+                    bpl.b    lbC006032
                     move.w   X_FORCE,d7
                     btst     #2,JOYPOS
-                    beq.s    lbC006010
+                    beq.b    lbC006010
                     subq.w   #4,d7
                     cmp.w    #-144,d7
-                    bgt.s    lbC00601E
+                    bgt.b    lbC00601E
                     move.w   #-140,d7
-                    bra.s    lbC00601E
+                    bra.b    lbC00601E
 
 lbC006010:          btst     #3,JOYPOS
-                    beq.s    lbC00601E
+                    beq.b    lbC00601E
                     addq.w   #2,d7
 lbC00601E:          cmp.w    #-48,d7
-                    ble.s    lbC006028
+                    ble.b    lbC006028
                     subq.w   #8,d7
 lbC006028:          move.w   d7,X_FORCE
-                    bra.s    lbC00603E
+                    bra.b    lbC00603E
 
 lbC006032:          btst     #3,JOYPOS
-                    bne.s    lbC00606C
+                    bne.b    lbC00606C
 lbC00603E:          cmp.b    #$FD,d0
-                    bmi.s    lbC006080
+                    bmi.b    lbC006080
                     cmp.b    #$FF,d0
-                    bmi.s    lbC006076
+                    bmi.b    lbC006076
                     cmp.b    #1,d0
                     ble      lbC0060F2
                     cmp.b    #3,d0
-                    ble.s    lbC0060C8
+                    ble.b    lbC0060C8
                     bra      lbC0060E8
 
 lbC006062:          sf       ZOOL_FACE
-                    bra.s    lbC005FE2
+                    bra.b    lbC005FE2
 
 lbC00606C:          st       ZOOL_FACE
                     bra      lbC005F62
@@ -4914,7 +4908,7 @@ lbC006080:          move.w   #$11,ZOOL_SPR
                     rts
 
 lbC00608A:          tst.b    DRAGGED
-                    bne.s    lbC0060A0
+                    bne.b    lbC0060A0
                     btst     #3,JOYPOS
                     bne      lbC006132
 lbC0060A0:          move.w   #$19,ZOOL_SPR
@@ -4930,9 +4924,9 @@ lbC0060BE:          move.w   #$23,ZOOL_SPR
                     rts
 
 lbC0060C8:          tst.b    DRAGGED
-                    bne.s    lbC0060DE
+                    bne.b    lbC0060DE
                     btst     #2,JOYPOS
-                    bne.s    lbC006160
+                    bne.b    lbC006160
 lbC0060DE:          move.w   #$24,ZOOL_SPR
                     rts
 
@@ -4940,34 +4934,34 @@ lbC0060E8:          move.w   #$25,ZOOL_SPR
                     rts
 
 lbC0060F2:          tst.b    DRAGGED
-                    bne.s    lbC006108
+                    bne.b    lbC006108
                     btst     #2,JOYPOS
-                    bne.s    lbC006160
+                    bne.b    lbC006160
 lbC006108:          move.w   #$2D,ZOOL_SPR
                     rts
 
 lbC006112:          tst.b    DRAGGED
-                    bne.s    lbC006128
+                    bne.b    lbC006128
                     btst     #3,JOYPOS
-                    bne.s    lbC006132
+                    bne.b    lbC006132
 lbC006128:          move.w   #$35,ZOOL_SPR
                     rts
 
 lbC006132:          subq.w   #1,ZOOL_ANIM
-                    bpl.s    lbC00615E
+                    bpl.b    lbC00615E
                     move.w   #3,ZOOL_ANIM
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$10,ZOOL_SPR
-                    bmi.s    lbC00615E
+                    bmi.b    lbC00615E
                     move.w   #8,ZOOL_SPR
 lbC00615E:          rts
 
 lbC006160:          subq.w   #1,ZOOL_ANIM
-                    bpl.s    lbC00615E
+                    bpl.b    lbC00615E
                     move.w   #3,ZOOL_ANIM
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #8,ZOOL_SPR
-                    bmi.s    lbC00615E
+                    bmi.b    lbC00615E
                     clr.w    ZOOL_SPR
                     rts
 
@@ -4980,35 +4974,35 @@ INIT_SLIDE:         move.w   #5,ZOOL_MOVE
                     bra      ZOOL_SLIDE
 
 ZOOL_PUNCH:         subq.w   #1,ZOOL_ANIM
-                    bne.s    lbC00620C
+                    bne.b    lbC00620C
                     move.w   #3,ZOOL_ANIM
                     tst.b    WHIP_ON
-                    beq.s    lbC0061D8
+                    beq.b    lbC0061D8
                     move.w   #5,ZOOL_ANIM
 lbC0061D8:          tst.b    ZOOL_FACE
-                    beq.s    lbC0061F8
+                    beq.b    lbC0061F8
                     cmp.w    #$1D,ZOOL_SPR
-                    beq.s    _WALL_PUNCH
+                    beq.b    _WALL_PUNCH
                     move.w   #$1D,ZOOL_SPR
                     rts
 
 lbC0061F8:          cmp.w    #$14,ZOOL_SPR
-                    beq.s    _WALL_PUNCH
+                    beq.b    _WALL_PUNCH
                     move.w   #$14,ZOOL_SPR
 lbC00620C:          rts
 
-_WALL_PUNCH:        bsr.s    WALL_PUNCH
+_WALL_PUNCH:        bsr.b    WALL_PUNCH
                     sf       WHIP_ON
                     bra      INIT_STAND
 
 INIT_PUNCH:         btst     #7,OLDJOY
-                    bne.s    lbC006260
+                    bne.b    lbC006260
                     move.w   #3,ZOOL_ANIM
                     bsr      ZOOL_SHOOTA
                     bset     #7,OLDJOY
                     move.w   #6,ZOOL_MOVE
                     tst.b    ZOOL_FACE
-                    beq.s    lbC006258
+                    beq.b    lbC006258
                     move.w   #$1C,ZOOL_SPR
                     rts
 
@@ -5021,13 +5015,13 @@ WALL_PUNCH:         move.w   ZOOL_X,d0
                     sub.w    #36,d1
                     add.w    #14,d0
                     tst.b    ZOOL_FACE
-                    bne.s    _CHECK_TILE2
+                    bne.b    _CHECK_TILE2
                     sub.w    #28,d0
 _CHECK_TILE2:       bsr      CHECK_TILE2
                     tst.b    CUSTOM_ON
-                    bne.s    lbC006312
+                    bne.b    lbC006312
                     cmp.b    #8,d7
-                    bne.s    lbC006312
+                    bne.b    lbC006312
                     add.l    #25,SCORE
                     bsr      GETXY_A0
                     move.w   #$200,d7
@@ -5037,49 +5031,49 @@ _CHECK_TILE2:       bsr      CHECK_TILE2
                     bsr      ADD_TILEFX
                     add.w    #16,d0
                     tst.b    ZOOL_FACE
-                    bne.s    lbC0062D8
+                    bne.b    lbC0062D8
                     sub.w    #32,d0
 lbC0062D8:          add.w    #16,d0
                     bsr      CHECK_TILE2
                     sub.w    #16,d0
                     tst.b    CUSTOM_ON
-                    bne.s    lbC006312
+                    bne.b    lbC006312
                     cmp.b    #8,d7
-                    bne.s    lbC006312
+                    bne.b    lbC006312
                     move.w   #$208,d7
                     move.w   #$103,d2
                     move.w   FILLTILE_SPR,d4
                     move.b   END_TILEFX,d3
                     move.w   #$103,d2
-                    bsr      ADD_TILEFX
+                    bra      ADD_TILEFX
 lbC006312:          rts
 
 INIT_SKID:          cmp.w    #-16,X_FORCE
-                    bmi.s    lbC006330
+                    bmi.b    lbC006330
                     cmp.w    #16,X_FORCE
-                    bgt.s    lbC006330
+                    bgt.b    lbC006330
                     bra      INIT_STAND
 
 lbC006330:          move.w   #7,ZOOL_MOVE
                     clr.w    ZOOL_ANIM
                     move.w   X_FORCE,d7
-                    bpl.s    lbC00634A
+                    bpl.b    lbC00634A
                     neg.w    d7
 lbC00634A:          lea      SKID_FX,a5
                     cmp.w    #48,d7
-                    bpl.s    _ADD_SFX
+                    bpl.b    _ADD_SFX
                     lea      SKID2_FX,a5
                     cmp.w    #24,d7
-                    bpl.s    _ADD_SFX
+                    bpl.b    _ADD_SFX
                     lea      SKID3_FX,a5
-_ADD_SFX:           jsr      ADD_SFX
+_ADD_SFX:           bsr      ADD_SFX
 
 ZOOL_SKID:          btst     #7,JOYPOS
-                    beq.s    lbC006396
+                    beq.b    lbC006396
                     bset     #7,OLDJOY
-                    bne.s    lbC00639C
+                    bne.b    lbC00639C
                     bsr      ZOOL_SHOOTA
-                    bra.s    lbC00639C
+                    bra.b    lbC00639C
 
 lbC006396:          sf       OLDJOY
 lbC00639C:          btst     #0,JOYPOS
@@ -5087,17 +5081,17 @@ lbC00639C:          btst     #0,JOYPOS
                     tst.w    X_FORCE
                     beq      INIT_STAND
                     tst.b    ZOOL_FACE
-                    beq.s    lbC0063DE
+                    beq.b    lbC0063DE
                     move.w   #$32,ZOOL_SPR
                     btst     #2,JOYPOS
-                    beq.s    lbC0063DC
+                    beq.b    lbC0063DC
                     sub.w    #12,X_FORCE
                     ble      INIT_RUN
 lbC0063DC:          rts
 
 lbC0063DE:          move.w   #$2A,ZOOL_SPR
                     btst     #3,JOYPOS
-                    beq.s    lbC0063DC
+                    beq.b    lbC0063DC
                     add.w    #12,X_FORCE
                     bpl      INIT_RUN
                     rts
@@ -5107,31 +5101,31 @@ INIT_SIDEK:         move.w   #2,X_FRICTION
                     move.w   #4,ZOOL_ANIM
                     move.w   #$15,ZOOL_SPR
                     tst.b    ZOOL_FACE
-                    beq.s    lbC006430
+                    beq.b    lbC006430
                     move.w   #$1E,ZOOL_SPR
 lbC006430:          move.w   X_FORCE,d7
-                    bpl.s    lbC00643C
+                    bpl.b    lbC00643C
                     neg.w    d7
 lbC00643C:          tst.b    SLIPPY_SLP
-                    bne.s    lbC00646E
+                    bne.b    lbC00646E
                     lea      SKID_FX,a5
                     cmp.w    #$30,d7
-                    bpl.s    _ADD_SFX0
+                    bpl.b    _ADD_SFX0
                     lea      SKID2_FX,a5
                     cmp.w    #$18,d7
-                    bpl.s    _ADD_SFX0
+                    bpl.b    _ADD_SFX0
                     lea      SKID3_FX,a5
-_ADD_SFX0:          jmp      ADD_SFX
+_ADD_SFX0:          bra      ADD_SFX
 lbC00646E:          rts
 
 ZOOL_SIDEK:         subq.w   #1,ZOOL_ANIM
-                    bne.s    lbC0064CE
+                    bne.b    lbC0064CE
                     btst     #7,JOYPOS
-                    beq.s    lbC00649A
+                    beq.b    lbC00649A
                     bset     #7,OLDJOY
-                    bne.s    lbC0064A2
+                    bne.b    lbC0064A2
                     bsr      ZOOL_SHOOTB
-                    bra.s    lbC0064A2
+                    bra.b    lbC0064A2
 
 lbC00649A:          bclr     #7,OLDJOY
 lbC0064A2:          btst     #1,JOYPOS
@@ -5139,8 +5133,8 @@ lbC0064A2:          btst     #1,JOYPOS
                     move.w   #1,ZOOL_ANIM
                     bsr      WALL_PUNCH
                     tst.w    X_FORCE
-                    bne.s    lbC0064CE
-                    bsr.s    INIT_CROUCH
+                    bne.b    lbC0064CE
+                    bsr.b    INIT_CROUCH
                     addq.w   #1,ZOOL_SPR
 lbC0064CE:          rts
 
@@ -5148,52 +5142,52 @@ INIT_CROUCH:        move.w   #ZOOL_CROUCHING,ZOOL_MOVE
                     move.w   #3,ZOOL_ANIM
                     move.w   #$26,ZOOL_SPR
                     tst.b    ZOOL_FACE
-                    beq.s    lbC0064FA
+                    beq.b    lbC0064FA
                     move.w   #$2E,ZOOL_SPR
 lbC0064FA:          rts
 
 ZOOL_CROUCH:        btst     #1,JOYPOS
                     beq      INIT_RUN
                     btst     #2,JOYPOS
-                    beq.s    lbC006530
+                    beq.b    lbC006530
                     sf       ZOOL_FACE
                     cmp.w    #$2E,ZOOL_SPR
-                    bmi.s    lbC006554
+                    bmi.b    lbC006554
                     subq.w   #8,ZOOL_SPR
-                    bra.s    lbC006554
+                    bra.b    lbC006554
 
 lbC006530:          btst     #3,JOYPOS
-                    beq.s    lbC006554
+                    beq.b    lbC006554
                     st       ZOOL_FACE
                     cmp.w    #$2E,ZOOL_SPR
-                    bpl.s    lbC006554
+                    bpl.b    lbC006554
                     addq.w   #8,ZOOL_SPR
 lbC006554:          btst     #7,JOYPOS
-                    beq.s    lbC006574
+                    beq.b    lbC006574
                     bset     #7,OLDJOY
-                    bne.s    lbC0065B0
+                    bne.b    lbC0065B0
                     bsr      ZOOL_SHOOTB
                     bra      INIT_SIDEK
 
 lbC006574:          bclr     #7,OLDJOY
                     tst.b    BIGB_POW
-                    beq.s    lbC0065A6
+                    beq.b    lbC0065A6
                     cmp.w    #10,FIRE_REPT
-                    bmi.s    lbC0065A6
+                    bmi.b    lbC0065A6
                     st       BIG_BOMB
                     clr.w    FIRE_REPT
                     bsr      ZOOL_SHOOTB
                     bra      INIT_SIDEK
 
 lbC0065A6:          clr.w    FIRE_REPT
-                    bra.s    lbC0065B6
+                    bra.b    lbC0065B6
 
 lbC0065B0:          addq.w   #1,FIRE_REPT
 lbC0065B6:          subq.w   #1,ZOOL_ANIM
-                    bmi.s    lbC0065E2
-                    beq.s    lbC0065E0
+                    bmi.b    lbC0065E2
+                    beq.b    lbC0065E0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC0065D8
+                    beq.b    lbC0065D8
                     move.w   #$2F,ZOOL_SPR
                     rts
 
@@ -5208,66 +5202,66 @@ INIT_RUN:           move.w   #ZOOL_RUNNING,ZOOL_MOVE
                     clr.b    INAIR
                     clr.w    ZOOL_ANIM
                     clr.w    ZOOL_SPR
-                    bsr.s    GET_FACE
+                    bsr.b    GET_FACE
                     tst.b    ZOOL_FACE
                     beq      ZOOL_RUN
                     move.w   #8,ZOOL_SPR
                     bra      ZOOL_RUN
 
 GET_FACE:           btst     #2,JOYPOS
-                    beq.s    lbC00663E
+                    beq.b    lbC00663E
                     sf       ZOOL_FACE
                     rts
 
 lbC00663E:          btst     #3,JOYPOS
-                    beq.s    lbC006650
+                    beq.b    lbC006650
                     st       ZOOL_FACE
 lbC006650:          rts
 
 X_LIMIT:            cmp.w    #ZOOL_TUMBLING,ZOOL_MOVE
-                    beq.s    lbC00669E
+                    beq.b    lbC00669E
                     tst.b    INAIR
-                    bne.s    lbC0066A0
+                    bne.b    lbC0066A0
                     tst.w    X_FORCE
-                    beq.s    lbC00669E
-                    bmi.s    lbC00668A
+                    beq.b    lbC00669E
+                    bmi.b    lbC00668A
                     cmp.w    #96,X_FORCE
-                    bmi.s    lbC00669E
+                    bmi.b    lbC00669E
                     sub.w    #16,X_FORCE
 lbC00668A:          cmp.w    #-96,X_FORCE
-                    bgt.s    lbC00669E
+                    bgt.b    lbC00669E
                     add.w    #16,X_FORCE
 lbC00669E:          rts
 
 lbC0066A0:          tst.b    GRAV_WAIT
-                    bne.s    lbC0066E8
+                    bne.b    lbC0066E8
                     cmp.w    #12,ZOOL_MOVE
-                    beq.s    lbC00671A
+                    beq.b    lbC00671A
                     tst.w    X_FORCE
-                    beq.s    lbC00669E
-                    bmi.s    lbC0066D4
+                    beq.b    lbC00669E
+                    bmi.b    lbC0066D4
                     cmp.w    #64,X_FORCE
-                    bmi.s    lbC00669E
+                    bmi.b    lbC00669E
                     sub.w    #28,X_FORCE
 lbC0066D4:          cmp.w    #-64,X_FORCE
-                    bgt.s    lbC00669E
+                    bgt.b    lbC00669E
                     add.w    #28,X_FORCE
                     rts
 
 lbC0066E8:          tst.w    X_FORCE
-                    beq.s    lbC00669E
-                    bmi.s    lbC006706
+                    beq.b    lbC00669E
+                    bmi.b    lbC006706
                     cmp.w    #128,X_FORCE
-                    bmi.s    lbC00669E
+                    bmi.b    lbC00669E
                     sub.w    #28,X_FORCE
 lbC006706:          cmp.w    #-128,X_FORCE
-                    bgt.s    lbC00669E
+                    bgt.b    lbC00669E
                     add.w    #28,X_FORCE
                     rts
 
 lbC00671A:          tst.w    X_FORCE
-                    beq.s    lbC00669E
-                    bmi.s    lbC00673C
+                    beq.b    lbC00669E
+                    bmi.b    lbC00673C
                     cmp.w    #96,X_FORCE
                     bmi      lbC00669E
                     sub.w    #28,X_FORCE
@@ -5288,38 +5282,38 @@ INIT_GRIP:          move.w   #ZOOL_GRIPPING,ZOOL_MOVE
 
 ZOOL_GRIP:          bsr      GRIP_ACT
                     cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE
-                    beq.s    ZOOL_CLIMB
+                    beq.b    ZOOL_CLIMB
                     cmp.w    #10,ZOOL_MOVE
-                    bne.s    lbC0067AC
+                    bne.b    lbC0067AC
                     clr.w    Y_FORCE
 lbC0067AC:          rts
 
 ZOOL_CLIMB:         tst.w    Y_FORCE
-                    beq.s    lbC006832
-                    bpl.s    lbC006834
+                    beq.b    lbC006832
+                    bpl.b    lbC006834
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     subq.w   #2,d0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC0067D6
+                    beq.b    lbC0067D6
                     addq.w   #4,d0
 lbC0067D6:          sub.w    #$24,d1
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #$47,d7
-                    bmi.s    lbC0067F4
+                    bmi.b    lbC0067F4
                     cmp.b    #$4D,d7
-                    ble.s    lbC006832
+                    ble.b    lbC006832
 lbC0067F4:          cmp.b    #11,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #$16,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #12,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     move.w   #$12,ZOOL_SPR
                     tst.b    ZOOL_FACE
-                    beq.s    lbC006826
+                    beq.b    lbC006826
                     move.w   #$1B,ZOOL_SPR
 lbC006826:          sf       SLIP_WALL
                     clr.w    Y_FORCE
@@ -5329,26 +5323,26 @@ lbC006834:          move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     subq.w   #2,d0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC00684E
+                    beq.b    lbC00684E
                     addq.w   #4,d0
 lbC00684E:          add.w    #$12,d1
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #$47,d7
-                    bmi.s    lbC006868
+                    bmi.b    lbC006868
                     cmp.b    #$4D,d7
-                    ble.s    lbC006832
+                    ble.b    lbC006832
 lbC006868:          cmp.b    #11,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #$16,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #12,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #$12,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     cmp.b    #$13,d7
-                    beq.s    lbC006832
+                    beq.b    lbC006832
                     clr.w    Y_FORCE
                     sf       SLIP_WALL
                     bra      NORM_GRND
@@ -5357,7 +5351,7 @@ GRIP_ACT:           move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     sf       GRIP_FIRE
                     btst     #7,JOYPOS
-                    beq.s    lbC0068BC
+                    beq.b    lbC0068BC
                     st       GRIP_FIRE
 lbC0068BC:          tst.b    ZOOL_FACE
                     beq      lbC00695E
@@ -5369,13 +5363,13 @@ lbC0068BC:          tst.b    ZOOL_FACE
                     tst.b    SLIP_WALL
                     beq      lbC006A52
                     subq.w   #1,SLIDE_SND
-                    bpl.s    lbC00690A
+                    bpl.b    lbC00690A
                     move.w   #8,SLIDE_SND
                     lea      SLIDE_FX,a5
                     jsr      ADD_SFX
 lbC00690A:          addq.w   #4,Y_FORCE
                     cmp.w    #96,Y_FORCE
-                    ble.s    lbC006926
+                    ble.b    lbC006926
                     move.w   #96,Y_FORCE
 lbC006926:          add.w    #14,d0
                     bsr      CHECK_TILE2
@@ -5391,63 +5385,63 @@ lbC006944:          sf       SLIP_WALL
                     bra      ZOOL_INAIR
 
 lbC00695E:          btst     #3,JOYPOS
-                    bne.s    lbC0069F2
+                    bne.b    lbC0069F2
                     sf       STOP_OFF
                     tst.b    AGRIP_WALL
                     bne      lbC006A38
                     tst.b    SLIP_WALL
                     beq      lbC006A60
                     subq.w   #1,SLIDE_SND
-                    bpl.s    lbC0069A2
+                    bpl.b    lbC0069A2
                     move.w   #8,SLIDE_SND
                     lea      SLIDE_FX,a5
                     jsr      ADD_SFX
 lbC0069A2:          addq.w   #4,Y_FORCE
                     cmp.w    #96,Y_FORCE
-                    ble.s    lbC0069BE
+                    ble.b    lbC0069BE
                     move.w   #96,Y_FORCE
 lbC0069BE:          sub.w    #15,d0
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    beq.s    lbC0069E0
+                    beq.b    lbC0069E0
                     cmp.b    #13,d7
-                    beq.s    lbC006A1C
+                    beq.b    lbC006A1C
                     cmp.b    #14,d7
-                    beq.s    lbC006A1C
+                    beq.b    lbC006A1C
                     bra      lbC006944
 
 lbC0069E0:          move.w   Y_FORCE,-(sp)
-                    bsr.s    _INIT_JUMP
+                    bsr.b    _INIT_JUMP
                     move.w   (sp)+,Y_FORCE
                     rts
 
 lbC0069F2:          tst.b    STOP_OFF
-                    bne.s    lbC006A1C
+                    bne.b    lbC006A1C
                     tst.b    SLIP_WALL
-                    bne.s    lbC0069E0
+                    bne.b    lbC0069E0
 _INIT_JUMP:         bsr      INIT_JUMP
                     btst     #0,JOYPOS
-                    bne.s    lbC006A1C
+                    bne.b    lbC006A1C
                     add.w    #160,Y_FORCE
 lbC006A1C:          rts
 
-lbC006A1E:          bsr.s    lbC006A52
+lbC006A1E:          bsr.b    lbC006A52
                     tst.b    GRIP_FIRE
-                    beq.s    lbC006A1C
+                    beq.b    lbC006A1C
                     btst     #3,JOYPOS
-                    beq.s    lbC006A1C
+                    beq.b    lbC006A1C
                     bra      INIT_SWAP
 
-lbC006A38:          bsr.s    lbC006A60
+lbC006A38:          bsr.b    lbC006A60
                     tst.b    GRIP_FIRE
-                    beq.s    lbC006A1C
+                    beq.b    lbC006A1C
                     btst     #2,JOYPOS
-                    beq.s    lbC006A1C
+                    beq.b    lbC006A1C
                     bra      INIT_SWAP
 
 lbC006A52:          clr.w    Y_FORCE
                     add.w    #14,d0
-                    bra.s    lbC006A6A
+                    bra.b    lbC006A6A
 
 lbC006A60:          sub.w    #14,d0
                     clr.w    Y_FORCE
@@ -5459,7 +5453,7 @@ lbC006A6A:          btst     #0,JOYPOS
                     tst.b    d7
                     beq      lbC006BDE
                     cmp.b    #4,d7
-                    bne.s    lbC006A98
+                    bne.b    lbC006A98
                     st       AGRIP_WALL
 lbC006A98:          cmp.b    #6,d7
                     beq      lbC006BDE
@@ -5476,12 +5470,12 @@ lbC006AC0:          subq.w   #1,ZOOL_ANIM
                     move.w   #6,ZOOL_ANIM
                     addq.w   #1,ZOOL_SPR
                     cmp.w    #$49,ZOOL_SPR
-                    bne.s    lbC006AEE
+                    bne.b    lbC006AEE
                     move.w   #$45,ZOOL_SPR
                     rts
 
 lbC006AEE:          cmp.w    #$53,ZOOL_SPR
-                    bne.s    lbC006B04
+                    bne.b    lbC006B04
                     move.w   #$4F,ZOOL_SPR
                     rts
 
@@ -5501,24 +5495,24 @@ lbC006B2C:          btst     #1,JOYPOS
                     tst.b    d7
                     beq      lbC006BDE
                     cmp.b    #4,d7
-                    bne.s    lbC006B5A
+                    bne.b    lbC006B5A
                     st       AGRIP_WALL
 lbC006B5A:          cmp.b    #6,d7
-                    beq.s    lbC006BDE
+                    beq.b    lbC006BDE
                     cmp.b    #$1E,d7
-                    beq.s    lbC006BDE
+                    beq.b    lbC006BDE
                     cmp.b    #$1B,d7
-                    beq.s    lbC006BDE
+                    beq.b    lbC006BDE
                     cmp.b    #$15,d7
-                    beq.s    lbC006BFC
+                    beq.b    lbC006BFC
                     cmp.b    #13,d7
-                    beq.s    lbC006BD6
+                    beq.b    lbC006BD6
 lbC006B82:          subq.w   #1,ZOOL_ANIM
                     bpl      lbC006A1C
                     move.w   #5,ZOOL_ANIM
                     subq.w   #1,ZOOL_SPR
                     cmp.w    #$44,ZOOL_SPR
-                    bne.s    lbC006BB0
+                    bne.b    lbC006BB0
                     move.w   #$48,ZOOL_SPR
                     rts
 
@@ -5532,7 +5526,7 @@ lbC006BC6:          clr.w    Y_FORCE
                     bra      lbC006AC0
 
 lbC006BD6:          st       SLIP_WALL
-                    bra.s    lbC006B82
+                    bra.b    lbC006B82
 
 lbC006BDE:          move.w   #$1B,ZOOL_SPR
                     tst.b    ZOOL_FACE
@@ -5550,16 +5544,16 @@ INIT_SWAP:          move.w   #10,ZOOL_MOVE
                     rts
 
 ZOOL_SWGRIP:        tst.b    ZOOL_FACE
-                    beq.s    lbC006C8A
+                    beq.b    lbC006C8A
                     btst     #3,JOYPOS
-                    bne.s    lbC006C3C
+                    bne.b    lbC006C3C
                     sf       STOP_OFF
 lbC006C3C:          lea      GRIPSWR_AN,a0
                     moveq    #0,d7
                     move.b   AGRIP_WALL,d7
                     add.w    d7,d7
                     move.w   0(a0,d7.w),ZOOL_SPR
-                    bmi.s    lbC006C66
+                    bmi.b    lbC006C66
                     addq.b   #1,AGRIP_WALL
                     addq.w   #3,ZOOL_SCRX
                     rts
@@ -5572,14 +5566,14 @@ lbC006C66:          st       AGRIP_WALL
                     bra      INIT_GRIP
 
 lbC006C8A:          btst     #2,JOYPOS
-                    bne.s    lbC006C9C
+                    bne.b    lbC006C9C
                     sf       STOP_OFF
 lbC006C9C:          lea      GRIPSWL_AN,a0
                     moveq    #0,d7
                     move.b   AGRIP_WALL,d7
                     add.w    d7,d7
                     move.w   0(a0,d7.w),ZOOL_SPR
-                    bmi.s    lbC006CC6
+                    bmi.b    lbC006CC6
                     addq.b   #1,AGRIP_WALL
                     subq.w   #3,ZOOL_SCRX
                     rts
@@ -5588,48 +5582,48 @@ lbC006CC6:          st       AGRIP_WALL
                     st       ZOOL_FACE
                     move.w   #$1B,ZOOL_SPR
                     lea      FSTEP_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     bra      INIT_GRIP
 
 ENV_FORCES:         tst.b    INAIR
-                    beq.s    lbC006D2E
+                    beq.b    lbC006D2E
                     cmp.w    #ZOOL_TUMBLING,ZOOL_MOVE
                     beq      lbC006D9C
                     cmp.w    #$36,ZOOL_SPR
-                    bpl.s    lbC006D9E
+                    bpl.b    lbC006D9E
 lbC006D0E:          move.w   GRAVITY,d1
                     add.w    d1,Y_FORCE
                     cmp.w    #128,Y_FORCE
-                    ble.s    lbC006D2E
+                    ble.b    lbC006D2E
                     move.w   #128,Y_FORCE
 lbC006D2E:          move.w   Y_FRICTION,d1
                     tst.w    Y_FORCE
-                    beq.s    lbC006D66
-                    bmi.s    lbC006D56
+                    beq.b    lbC006D66
+                    bmi.b    lbC006D56
                     sub.w    d1,Y_FORCE
-                    bpl.s    lbC006D66
+                    bpl.b    lbC006D66
                     clr.w    Y_FORCE
-                    bra.s    lbC006D66
+                    bra.b    lbC006D66
 
 lbC006D56:          add.w    d1,Y_FORCE
-                    ble.s    lbC006D66
+                    ble.b    lbC006D66
                     clr.w    Y_FORCE
 lbC006D66:          move.w   X_FRICTION,d1
                     tst.w    X_FORCE
-                    beq.s    lbC006D9C
-                    bmi.s    lbC006D8C
+                    beq.b    lbC006D9C
+                    bmi.b    lbC006D8C
                     sub.w    d1,X_FORCE
-                    bpl.s    lbC006D9C
+                    bpl.b    lbC006D9C
                     clr.w    X_FORCE
                     rts
 
 lbC006D8C:          add.w    d1,X_FORCE
-                    ble.s    lbC006D9C
+                    ble.b    lbC006D9C
                     clr.w    X_FORCE
 lbC006D9C:          rts
 
 lbC006D9E:          subq.b   #1,GRAV_WAIT
-                    bpl.s    lbC006D9C
+                    bpl.b    lbC006D9C
                     sf       GRAV_WAIT
                     bra      lbC006D0E
 
@@ -5643,25 +5637,25 @@ DEF_MAPXY:          move.w   MAP_LINE,d0
                     rts
 
 ZOOL_COL:           cmp.w    #ZOOL_TUMBLING,ZOOL_MOVE
-                    beq.s    lbC006E26
+                    beq.b    lbC006E26
                     tst.b    MAINGUY_ON
-                    beq.s    lbC006E26
+                    beq.b    lbC006E26
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     move.w   ZOOL_XDIS,d5
                     move.w   ZOOL_YDIS,d6
                     tst.b    INAIR
-                    bne.s    _HORZ_COLA
+                    bne.b    _HORZ_COLA
                     sf       PAUSE_MOVE
                     bra      HORZ_COLG
 
-_HORZ_COLA:         bsr.s    HORZ_COLA
+_HORZ_COLA:         bsr.b    HORZ_COLA
                     bra      VERT_COLA
 
 lbC006E26:          rts
 
 HORZ_COLA:          move.w   d0,-(sp)
-                    bsr.s    CHK_WALLA
+                    bsr.b    CHK_WALLA
                     move.w   (sp)+,d0
                     add.w    d5,d0
                     rts
@@ -5677,7 +5671,7 @@ CHK_WALLA:          add.w    d6,d1
                     bsr      CHECK_TILE2
                     addq.w   #4,d1
                     tst.b    CUSTOM_ON
-                    bne.s    lbC006EC8
+                    bne.b    lbC006EC8
                     cmp.b    #6,d7
                     beq      lbC006F6C
                     cmp.b    #$1E,d7
@@ -5697,13 +5691,13 @@ CHK_WALLA:          add.w    d6,d1
                     cmp.b    #5,d7
                     beq      lbC006F34
                     cmp.b    #13,d7
-                    beq.s    lbC006EFC
+                    beq.b    lbC006EFC
                     cmp.b    #14,d7
-                    beq.s    lbC006EFC
+                    beq.b    lbC006EFC
                     cmp.b    #$15,d7
                     beq      BAD_WALL_R
                     cmp.b    #$51,d7
-                    bpl.s    lbC006EDC
+                    bpl.b    lbC006EDC
                     rts
 
 lbC006EC8:          move.w   d1,d4
@@ -5727,7 +5721,7 @@ lbC006EDC:          cmp.b    #$65,d7
 
 lbC006EFC:          move.w   Y_FORCE,-(sp)
                     move.w   ZOOL_YDIS,-(sp)
-                    bsr.s    lbC006F34
+                    bsr.b    lbC006F34
                     move.w   (sp)+,ZOOL_YDIS
                     move.w   (sp)+,Y_FORCE
                     st       SLIP_WALL
@@ -5762,37 +5756,37 @@ lbC006F7C:          sub.w    #10,d0
                     tst.b    CUSTOM_ON
                     bne      lbC006EC8
                     cmp.b    #6,d7
-                    beq.s    lbC006F6C
+                    beq.b    lbC006F6C
                     cmp.b    #$1E,d7
-                    beq.s    lbC006F6C
+                    beq.b    lbC006F6C
                     cmp.b    #$4E,d7
-                    beq.s    lbC006F6C
+                    beq.b    lbC006F6C
                     cmp.b    #$4F,d7
-                    beq.s    lbC006F6C
+                    beq.b    lbC006F6C
                     cmp.b    #$1B,d7
-                    beq.s    lbC006F6C
+                    beq.b    lbC006F6C
                     cmp.b    #1,d7
                     beq      lbC007048
                     cmp.b    #4,d7
-                    beq.s    lbC007036
+                    beq.b    lbC007036
                     cmp.b    #8,d7
-                    beq.s    lbC007048
+                    beq.b    lbC007048
                     cmp.b    #5,d7
-                    beq.s    lbC007048
+                    beq.b    lbC007048
                     cmp.b    #13,d7
-                    beq.s    lbC007012
+                    beq.b    lbC007012
                     cmp.b    #14,d7
-                    beq.s    lbC007012
+                    beq.b    lbC007012
                     cmp.b    #$15,d7
                     beq      BAD_WALL_L
                     cmp.b    #$51,d7
-                    bpl.s    lbC006FF2
+                    bpl.b    lbC006FF2
                     rts
 
 lbC006FF2:          cmp.b    #$65,d7
-                    bpl.s    lbC007010
+                    bpl.b    lbC007010
                     cmp.b    #$5B,d7
-                    bmi.s    lbC007010
+                    bmi.b    lbC007010
                     tst.w    d6
                     bpl      SPRING_RIGHT
                     move.w   d5,d4
@@ -5802,7 +5796,7 @@ lbC007010:          rts
 
 lbC007012:          move.w   Y_FORCE,-(sp)
                     move.w   ZOOL_YDIS,-(sp)
-                    bsr.s    lbC007048
+                    bsr.b    lbC007048
                     move.w   (sp)+,ZOOL_YDIS
                     move.w   (sp)+,Y_FORCE
                     st       SLIP_WALL
@@ -5811,7 +5805,7 @@ lbC007012:          move.w   Y_FORCE,-(sp)
 lbC007036:          addq.w   #6,d0
                     bsr      CHECK_TILE2
                     tst.b    d7
-                    bne.s    lbC007010
+                    bne.b    lbC007010
                     subq.w   #6,d0
                     st       AGRIP_WALL
 lbC007048:          move.w   ZOOL_X,d7
@@ -5837,23 +5831,23 @@ CHK_WALLG:          add.w    d5,d0
                     tst.b    CUSTOM_ON
                     bne      lbC0071B8
                     cmp.b    #1,d7
-                    beq.s     lbC0070FA
+                    beq.b     lbC0070FA
                     cmp.b    #13,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #14,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #6,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #$1E,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #$4E,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #$4F,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #$1B,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #8,d7
-                    beq.s    lbC0070FA
+                    beq.b    lbC0070FA
                     cmp.b    #$15,d7
                     beq      BAD_WALL_R
                     rts
@@ -5866,9 +5860,9 @@ lbC0070FA:          move.w   d0,d7
                     sub.w    #16,d7
                     move.w   d7,ZOOL_SCRX
                     cmp.w    #64,X_FORCE
-                    ble.s    lbC007142
+                    ble.b    lbC007142
                     btst     #7,JOYPOS
-                    beq.s    lbC007142
+                    beq.b    lbC007142
                     neg.w    X_FORCE
                     neg.w    ZOOL_XDIS
                     clr.w    d5
@@ -5882,25 +5876,25 @@ lbC007152:          sub.w    #10,d0
                     bsr      CHECK_TILE2
                     add.w    #10,d0
                     tst.b    CUSTOM_ON
-                    bne.s    lbC0071B8
+                    bne.b    lbC0071B8
                     cmp.b    #1,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #6,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #$1E,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #$4E,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #$4F,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #13,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #14,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #$1B,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #8,d7
-                    beq.s    lbC0071BA
+                    beq.b    lbC0071BA
                     cmp.b    #$15,d7
                     beq      BAD_WALL_L
 lbC0071B8:          rts
@@ -5919,7 +5913,7 @@ lbC0071BA:          move.w   d0,d7
                     neg.w    X_FORCE
                     neg.w    ZOOL_XDIS
                     clr.w    d5
-                    bsr.s    INIT_FLIP
+                    bsr.b    INIT_FLIP
                     bra      lbC007142
 
 INIT_FLIP:          move.w   #12,ZOOL_MOVE
@@ -5928,7 +5922,7 @@ INIT_FLIP:          move.w   #12,ZOOL_MOVE
                     move.w   #1,X_FRICTION
                     addq.w   #6,ZOOL_SCRX
                     tst.b    ZOOL_FACE
-                    beq.s    lbC007246
+                    beq.b    lbC007246
                     sub.w    #12,ZOOL_SCRX
                     move.w   #$53,ZOOL_SPR
 lbC007246:          rts
@@ -5936,25 +5930,25 @@ lbC007246:          rts
 BAD_WALL_R:         move.w   #-96,X_FORCE
                     move.w   #-6,ZOOL_XDIS
                     move.b   #20,PAUSE_MOVE
-                    bra.s    ZOOL_SHOCK
+                    bra.b    ZOOL_SHOCK
 
 BAD_WALL_L:         move.w   #96,X_FORCE
                     move.w   #6,ZOOL_XDIS
                     move.b   #236,PAUSE_MOVE
 
 ZOOL_SHOCK:         tst.w    SHIELD_ON
-                    bne.s    lbC0072C0
-                    ifeq TRAINER
+                    bne.b    lbC0072C0
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     move.b   #80,ZOOL_HIT
                     bsr      INIT_JUMP
                     move.w   #-112,Y_FORCE
                     lea      ZLDAMA_FX,a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX1
+                    bne.b    _ADD_SFX1
                     lea      ZZDAMA_FX,a5
-_ADD_SFX1:          jmp      ADD_SFX
+_ADD_SFX1:          bra      ADD_SFX
 
 lbC0072C0:          rts
 
@@ -5974,137 +5968,137 @@ TOKEN_COL:          move.w   ZOOL_X,d0
                     add.w    d7,d2
                     lea      0(a0,d2.w),a0
                     move.b   (a0),d7
-                    bmi.s    lbC007342
+                    bmi.b    lbC007342
                     cmp.b    #$22,d7
-                    bne.s    lbC007326
+                    bne.b    lbC007326
                     tst.b    ZOOL_HIT
-                    bne.s    lbC007326
+                    bne.b    lbC007326
                     tst.b    SHADE_ON
-                    bne.s    lbC007326
+                    bne.b    lbC007326
                     tst.w    SHIELD_ON
-                    bne.s    lbC007326
+                    bne.b    lbC007326
                     bsr      lbC0074D0
 lbC007326:          cmp.b    #$16,d7
-                    beq.s    _COLLECT_TOK
+                    beq.b    _COLLECT_TOK
                     cmp.b    #12,d7
-                    beq.s    _COLLECT_TOK
+                    beq.b    _COLLECT_TOK
                     cmp.b    #11,d7
-                    bne.s    lbC007342
+                    bne.b    lbC007342
 _COLLECT_TOK:       bsr      COLLECT_TOK
 lbC007342:          sub.l    d3,a0
                     move.b   (a0),d7
-                    bmi.s    lbC0073A2
+                    bmi.b    lbC0073A2
                     cmp.w    #2,ZOOL_MOVE
-                    bne.s    lbC00737A
+                    bne.b    lbC00737A
                     cmp.w    #$2B,ZOOL_SPR
-                    bmi.s    lbC00737A
+                    bmi.b    lbC00737A
                     cmp.b    #$12,d7
-                    bne.s    lbC00737A
+                    bne.b    lbC00737A
                     bsr      lbC007510
                     cmp.b    #$13,d7
-                    bne.s    lbC00737A
+                    bne.b    lbC00737A
                     bsr      lbC007510
 lbC00737A:          cmp.b    #$22,d7
-                    bne.s    lbC007386
+                    bne.b    lbC007386
                     bsr      lbC0074D0
 lbC007386:          cmp.b    #$16,d7
-                    beq.s    _COLLECT_TOK0
+                    beq.b    _COLLECT_TOK0
                     cmp.b    #12,d7
-                    beq.s    _COLLECT_TOK0
+                    beq.b    _COLLECT_TOK0
                     cmp.b    #11,d7
-                    bne.s    lbC0073A2
+                    bne.b    lbC0073A2
 _COLLECT_TOK0:      bsr      COLLECT_TOK
 lbC0073A2:          sub.l    d3,a0
                     move.b   (a0),d7
-                    bmi.s    lbC0073F0
+                    bmi.b    lbC0073F0
                     tst.w    Y_FORCE
-                    bpl.s    lbC0073C8
+                    bpl.b    lbC0073C8
                     cmp.b    #$47,d7
-                    bmi.s    lbC0073C8
+                    bmi.b    lbC0073C8
                     cmp.b    #$4D,d7
-                    bgt.s    lbC0073C8
+                    bgt.b    lbC0073C8
                     bsr      lbC007522
 lbC0073C8:          cmp.b    #$22,d7
-                    bne.s    lbC0073D4
+                    bne.b    lbC0073D4
                     bsr      lbC0074D0
 lbC0073D4:          cmp.b    #$16,d7
-                    beq.s    _COLLECT_TOK1
+                    beq.b    _COLLECT_TOK1
                     cmp.b    #12,d7
-                    beq.s    _COLLECT_TOK1
+                    beq.b    _COLLECT_TOK1
                     cmp.b    #11,d7
-                    bne.s    lbC0073F0
+                    bne.b    lbC0073F0
 _COLLECT_TOK1:      bsr      COLLECT_TOK
 lbC0073F0:          subq.l   #1,a0
                     move.b   (a0),d7
-                    bmi.s    lbC00743E
+                    bmi.b    lbC00743E
                     tst.w    Y_FORCE
-                    bpl.s    lbC007416
+                    bpl.b    lbC007416
                     cmp.b    #$47,d7
-                    bmi.s    lbC007416
+                    bmi.b    lbC007416
                     cmp.b    #$4D,d7
-                    bgt.s    lbC007416
+                    bgt.b    lbC007416
                     bsr      lbC007522
 lbC007416:          cmp.b    #$22,d7
-                    bne.s    lbC007422
+                    bne.b    lbC007422
                     bsr      lbC0074D0
 lbC007422:          cmp.b    #$16,d7
-                    beq.s    _COLLECT_TOK2
+                    beq.b    _COLLECT_TOK2
                     cmp.b    #12,d7
-                    beq.s    _COLLECT_TOK2
+                    beq.b    _COLLECT_TOK2
                     cmp.b    #11,d7
-                    bne.s    lbC00743E
+                    bne.b    lbC00743E
 _COLLECT_TOK2:      bsr      COLLECT_TOK
 lbC00743E:          add.l    d3,a0
                     move.b   (a0),d7
-                    bmi.s    lbC00749E
+                    bmi.b    lbC00749E
                     cmp.w    #2,ZOOL_MOVE
-                    bne.s    lbC007476
+                    bne.b    lbC007476
                     cmp.w    #$2B,ZOOL_SPR
-                    bmi.s    lbC007476
+                    bmi.b    lbC007476
                     cmp.b    #$12,d7
-                    bne.s    lbC007476
+                    bne.b    lbC007476
                     bsr      lbC007510
                     cmp.b    #$13,d7
-                    bne.s    lbC007476
-                    bsr.s    lbC007510
+                    bne.b    lbC007476
+                    bsr.b    lbC007510
 lbC007476:          cmp.b    #$22,d7
-                    bne.s    lbC007482
-                    bsr.s    lbC0074D0
+                    bne.b    lbC007482
+                    bsr.b    lbC0074D0
 lbC007482:          cmp.b    #$16,d7
-                    beq.s    _COLLECT_TOK3
+                    beq.b    _COLLECT_TOK3
                     cmp.b    #12,d7
-                    beq.s    _COLLECT_TOK3
+                    beq.b    _COLLECT_TOK3
                     cmp.b    #11,d7
-                    bne.s    lbC00749E
+                    bne.b    lbC00749E
 _COLLECT_TOK3:      bsr      COLLECT_TOK
 lbC00749E:          add.l    d3,a0
                     move.b   (a0),d7
-                    bmi.s    lbC0074CE
+                    bmi.b    lbC0074CE
                     cmp.b    #$22,d7
-                    bne.s    lbC0074B2
-                    bsr.s    lbC0074D0
+                    bne.b    lbC0074B2
+                    bsr.b    lbC0074D0
 lbC0074B2:          cmp.b    #$16,d7
-                    beq.s    _COLLECT_TOK4
+                    beq.b    _COLLECT_TOK4
                     cmp.b    #12,d7
-                    beq.s    _COLLECT_TOK4
+                    beq.b    _COLLECT_TOK4
                     cmp.b    #11,d7
-                    bne.s    lbC0074CE
-_COLLECT_TOK4:      bra.s    COLLECT_TOK
+                    bne.b    lbC0074CE
+_COLLECT_TOK4:      bra.b    COLLECT_TOK
 lbC0074CE:          rts
 
 lbC0074D0:          tst.b    ZOOL_HIT
-                    bne.s    lbC00750E
+                    bne.b    lbC00750E
                     tst.w    SHIELD_ON
-                    bne.s    lbC00750E
-                    ifeq TRAINER
+                    bne.b    lbC00750E
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     move.b   #$50,ZOOL_HIT
                     lea      ZLDAMA_FX,a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX2
+                    bne.b    _ADD_SFX2
                     lea      ZZDAMA_FX,a5
-_ADD_SFX2:          jmp      ADD_SFX
+_ADD_SFX2:          bra      ADD_SFX
 
 lbC00750E:          rts
 
@@ -6129,7 +6123,7 @@ lbC007522:          move.l   a0,-(sp)
 COLLECT_TOK:        cmp.b    #12,d7
                     beq      lbC0075E0
                     lea      COLLECT_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
 lbC007548:          move.l   a0,-(sp)
                     move.w   d7,-(sp)
                     sf       (a0)
@@ -6142,7 +6136,7 @@ lbC007548:          move.l   a0,-(sp)
                     add.l    d5,a1
                     move.w   FILL_TILE1,(a1)
                     cmp.b    #$16,d7
-                    bne.s    lbC007578
+                    bne.b    lbC007578
                     move.w   FILL_TILE2,(a1)
 lbC007578:          divu     d3,d6
                     move.w   d6,d1
@@ -6152,9 +6146,9 @@ lbC007578:          divu     d3,d6
                     lsl.w    #4,d0
                     lsl.w    #4,d1
                     cmp.b    #$16,d7
-                    bne.s    lbC007598
+                    bne.b    lbC007598
                     move.w   FILLTILE_SP2,d7
-                    bra.s    _ADD_PERM
+                    bra.b    _ADD_PERM
 
 lbC007598:          move.w   FILLTILE_SPR,d7
 _ADD_PERM:          bsr      ADD_PERM
@@ -6174,7 +6168,7 @@ _ADD_PERM:          bsr      ADD_PERM
                     rts
 
 lbC0075E0:          lea      CHUPPA_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     bsr      lbC007548
                     add.l    d3,a0
                     bsr      lbC007548
@@ -6194,27 +6188,27 @@ lbC007604:          sf       DRAGGED
                     tst.b    d7
                     beq      lbC0076C8
                     cmp.b    #$1C,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$23,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #11,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #12,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$16,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$12,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$13,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$11,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$20,d7
-                    beq.s    lbC00768C
+                    beq.b    lbC00768C
                     cmp.b    #$22,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     cmp.b    #$21,d7
-                    beq.s    lbC0076C8
+                    beq.b    lbC0076C8
                     bra      NORM_GRND2
 
                     rts
@@ -6239,9 +6233,9 @@ lbC00768C:          move.b   #2,(a0)
 lbC0076C8:          add.w    #$10,d1
                     bsr      CHECK_TILET
                     tst.b    CUSTOM_ON
-                    beq.s    lbC0076E2
+                    beq.b    lbC0076E2
                     add.b    #$10,d7
-                    bra.s    lbC007758
+                    bra.b    lbC007758
 
 lbC0076E2:          tst.b    d7
                     beq      INIT_FALL
@@ -6275,19 +6269,19 @@ lbC007758:          add.b    d7,ZOOL_SCRY+1
                     bmi      lbC007856
                     beq      lbC00784C
                     cmp.b    #4,d6
-                    bmi.s    lbC0077D4
-                    beq.s    lbC0077C2
+                    bmi.b    lbC0077D4
+                    beq.b    lbC0077C2
                     cmp.b    #6,d6
-                    bmi.s    lbC0077B2
+                    bmi.b    lbC0077B2
                     btst     #1,JOYPOS
-                    beq.s    lbC0077C2
+                    beq.b    lbC0077C2
                     sub.b    d7,ZOOL_SCRY+1
                     add.w    #16,ZOOL_SCRY
                     add.w    #16,d1
                     bsr      CHECK_TILE2
                     ext.w    d7
                     add.w    d7,ZOOL_SCRY
-                    bra.s    lbC0077C2
+                    bra.b    lbC0077C2
 
 lbC0077B2:          st       DRAGGED
                     sf       ZOOL_FACE
@@ -6295,10 +6289,10 @@ lbC0077B2:          st       DRAGGED
 
 lbC0077C2:          move.b   #1,DRAGGED
                     st       ZOOL_FACE
-                    bra.s    lbC007856
+                    bra.b    lbC007856
 
 lbC0077D4:          tst.w    X_FORCE
-                    bmi.s    lbC007818
+                    bmi.b    lbC007818
                     move.b   #$9C,PAUSE_MOVE
                     bsr      INIT_JUMP
                     move.w   X_FORCE,Y_FORCE
@@ -6319,11 +6313,11 @@ lbC007818:          move.b   #$64,PAUSE_MOVE
                     rts
 
 lbC00784C:          clr.w    X_FRICTION
-                    bra.s    lbC00786C
+                    bra.b    lbC00786C
 
 lbC007856:          st       SLIPPY_SLP
                     cmp.w    #5,ZOOL_MOVE
-                    beq.s    lbC007872
+                    beq.b    lbC007872
                     bra      INIT_SLIDE
 
 lbC00786C:          sf       SLIPPY_SLP
@@ -6332,43 +6326,43 @@ lbC007872:          rts
 lbC007874:          cmp.w    #5,ZOOL_MOVE
                     beq      lbC007604
                     cmp.w    #10,ZOOL_MOVE
-                    beq.s    lbC007872
+                    beq.b    lbC007872
                     cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE
-                    beq.s    lbC007872
+                    beq.b    lbC007872
                     tst.b    FEET_CHECK
                     bne      lbC007604
                     add.w    #16,d1
                     bsr      CHECK_TILE2
                     tst.b    CUSTOM_ON
-                    bne.s    lbC007872
+                    bne.b    lbC007872
                     tst.b    d7
                     beq      lbC0076C8
                     rts
 
 GET_GRADIENT:       tst.b    INAIR
-                    bne.s    lbC00796A
+                    bne.b    lbC00796A
                     move.w   ZOOL_X,d0
                     move.w   ZOOL_Y,d1
                     add.w    #$10,d1
                     addq.w   #2,d0
                     bsr      CHECK_TILET
                     tst.b    CUSTOM_ON
-                    bne.s    lbC00793C
+                    bne.b    lbC00793C
                     tst.b    d7
-                    bne.s    lbC00793A
-                    bsr.s    lbC007972
-                    bra.s    lbC00793C
+                    bne.b    lbC00793A
+                    bsr.b    lbC007972
+                    bra.b    lbC00793C
 
 lbC00793A:          clr.b    d7
 lbC00793C:          move.b   d7,GRADIENT
                     subq.w   #4,d0
                     bsr      CHECK_TILET
                     tst.b    CUSTOM_ON
-                    bne.s    lbC007962
+                    bne.b    lbC007962
                     tst.b    d7
-                    bne.s    lbC007960
-                    bsr.s    lbC007972
-                    bra.s    lbC007962
+                    bne.b    lbC007960
+                    bsr.b    lbC007972
+                    bra.b    lbC007962
 
 lbC007960:          clr.b    d7
 lbC007962:          sub.b    d7,GRADIENT
@@ -6381,12 +6375,12 @@ lbC007972:          add.w    #16,d1
                     bsr      CHECK_TILET
                     sub.w    #16,d1
                     tst.b    CUSTOM_ON
-                    beq.s    lbC00798E
+                    beq.b    lbC00798E
                     add.b    #16,d7
                     rts
 
 lbC00798E:          tst.b    d7
-                    beq.s    lbC007998
+                    beq.b    lbC007998
                     clr.b    d7
                     rts
 
@@ -6394,29 +6388,29 @@ lbC007998:          move.b   #16,d7
                     rts
 
 GRADIENT_FX:        move.b   GRADIENT,d7
-                    beq.s    lbC0079C6
+                    beq.b    lbC0079C6
                     ext.w    d7
                     tst.b    SLIPPY_SLP
-                    beq.s    lbC0079C8
+                    beq.b    lbC0079C8
                     tst.b    DRAGGED
-                    bne.s    lbC0079C6
+                    bne.b    lbC0079C6
                     asl.w    #1,d7
                     add.w    d7,X_FORCE
 lbC0079C6:          rts
 
 lbC0079C8:          cmp.w    #1,ZOOL_MOVE
-                    bne.s    lbC0079C6
+                    bne.b    lbC0079C6
                     btst     #2,JOYPOS
-                    beq.s    lbC0079F0
+                    beq.b    lbC0079F0
                     add.w    d7,X_FORCE
-                    bmi.s    lbC0079C6
+                    bmi.b    lbC0079C6
                     move.w   #-2,X_FORCE
                     rts
 
 lbC0079F0:          btst     #3,JOYPOS
-                    beq.s    lbC0079C6
+                    beq.b    lbC0079C6
                     add.w    d7,X_FORCE
-                    bgt.s    lbC0079C6
+                    bgt.b    lbC0079C6
                     move.w   #2,X_FORCE
                     rts
 
@@ -6428,8 +6422,8 @@ INIT_FALL:          move.w   GRAVITY,d7
                     move.w   d5,Y_FORCE
                     move.w   X_FORCE,d7
                     tst.b    GRADIENT
-                    beq.s    lbC007A52
-                    bmi.s    lbC007A4A
+                    beq.b    lbC007A52
+                    bmi.b    lbC007A4A
                     move.w   d7,Y_FORCE
                     rts
 
@@ -6444,13 +6438,13 @@ VERT_COLA:          tst.w    Y_FORCE
                     tst.b    CUSTOM_ON
                     bne      lbC007C5A
                     cmp.b    #$47,d7
-                    bmi.s    lbC007A90
+                    bmi.b    lbC007A90
                     cmp.b    #$4D,d7
-                    ble.s    lbC007A90
+                    ble.b    lbC007A90
                     cmp.b    #$4E,d7
-                    beq.s    lbC007ADA
+                    beq.b    lbC007ADA
                     cmp.b    #$4F,d7
-                    beq.s    lbC007ADA
+                    beq.b    lbC007ADA
 lbC007A90:          cmp.b    #1,d7
                     beq      NORM_ROOF
                     cmp.b    #6,d7
@@ -6496,7 +6490,7 @@ lbC007B2A:          add.w    #$10,d1
                     cmp.b    #$16,d7
                     beq      lbC007C5A
                     cmp.b    #$47,d7
-                    bmi.s    lbC007B72
+                    bmi.b    lbC007B72
                     cmp.b    #$4D,d7
                     ble      lbC007C5A
 lbC007B72:          cmp.b    #11,d7
@@ -6518,13 +6512,13 @@ lbC007B72:          cmp.b    #11,d7
                     cmp.b    #$13,d7
                     beq      LOB_OFF
                     cmp.b    #$51,d7
-                    bpl.s    lbC007BDE
+                    bpl.b    lbC007BDE
                     cmp.b    #$4E,d7
                     beq      NORM_GRND
                     cmp.b    #$4F,d7
                     beq      NORM_GRND
                     cmp.b    #$24,d7
-                    bpl.s    lbC007C5A
+                    bpl.b    lbC007C5A
                     bra      NORM_GRND
 
 lbC007BDE:          cmp.b    #$65,d7
@@ -6534,10 +6528,10 @@ lbC007BDE:          cmp.b    #$65,d7
                     bra      SPRING_LEFT
 
 lbC007BF2:          tst.b    d7
-                    bgt.s    lbC007C5A
+                    bgt.b    lbC007C5A
                     sf       SLIPPY_SLP
                     tst.b    (a2)
-                    beq.s    lbC007C12
+                    beq.b    lbC007C12
                     st       SLIPPY_SLP
                     move.b   #12,SLIPPY_CNT
 lbC007C12:          add.b    d6,d7
@@ -6570,14 +6564,14 @@ MAP_ERROR:          clr.b    d7
 LOB_OFF:            cmp.w    #$2B,ZOOL_SPR
                     bmi      lbC007D5A
                     lea      BREAK_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     add.l    #15,SCORE
                     move.w   d0,-(sp)
                     move.w   d1,-(sp)
                     move.w   d5,-(sp)
                     move.w   d6,-(sp)
                     cmp.b    -1(a0),d7
-                    bne.s    lbC007C9A
+                    bne.b    lbC007C9A
                     subq.l   #1,a0
 lbC007C9A:          move.l   a0,d6
                     sf       (a0)+
@@ -6598,7 +6592,7 @@ lbC007C9A:          move.l   a0,d6
                     add.w    SMASH_XOFF,d0
                     add.w    SMASH_YOFF,d1
                     cmp.b    #$12,d7
-                    beq.s    lbC007D00
+                    beq.b    lbC007D00
                     move.w   SMASH2_SPR,d7
                     bsr      ADD_PERM
                     cmp.b    #4,LEVEL_NUM
@@ -6606,14 +6600,14 @@ lbC007C9A:          move.l   a0,d6
                     move.w   SMASH2L,(a1)+
                     move.w   SMASH2R,(a1)+
                     sf.b     d2
-                    bra.s    lbC007D4A
+                    bra.b    lbC007D4A
 
 lbC007D00:          move.w   END_PERMS,d7
                     bsr      ADD_PERM
                     cmp.b    #1,LEVEL_NUM
-                    beq.s    lbC007D5C
+                    beq.b    lbC007D5C
                     cmp.b    #2,LEVEL_NUM
-                    beq.s    lbC007D9A
+                    beq.b    lbC007D9A
                     cmp.b    #4,LEVEL_NUM
                     beq      lbC007DC0
                     cmp.b    #5,LEVEL_NUM
@@ -6649,7 +6643,7 @@ lbC007D5C:          moveq    #0,d7
                     move.w   (a2)+,4(a1)
                     move.b   #3,d2
                     subq.w   #4,d0
-                    bra.s    lbC007D4A
+                    bra.b    lbC007D4A
 
 lbC007D9A:          moveq    #0,d7
                     move.w   MAP_WIDTH,d7
@@ -6662,7 +6656,7 @@ lbC007D9A:          moveq    #0,d7
                     move.w   (a2)+,(a1)
                     move.w   (a2)+,2(a1)
                     move.b   #3,d2
-                    bra.s    lbC007D4A
+                    bra.b    lbC007D4A
 
 lbC007DC0:          moveq    #0,d7
                     move.w   MAP_WIDTH,d7
@@ -6670,7 +6664,7 @@ lbC007DC0:          moveq    #0,d7
                     sub.l    d7,a1
                     lea      ICE_SMASH1,a2
                     cmp.b    #4,LEVEL_NUM
-                    beq.s    lbC007DE4
+                    beq.b    lbC007DE4
                     lea      LAST_SMASH1,a2
 lbC007DE4:          move.w   (a2)+,(a1)
                     move.w   (a2)+,2(a1)
@@ -6686,7 +6680,7 @@ lbC007DFA:          moveq    #0,d7
                     sub.l    d7,a1
                     lea      ICE_SMASH2,a2
                     cmp.b    #4,LEVEL_NUM
-                    beq.s    lbC007E1E
+                    beq.b    lbC007E1E
                     lea      LAST_SMASH2,a2
 lbC007E1E:          move.w   (a2)+,(a1)
                     move.w   (a2)+,2(a1)
@@ -6708,7 +6702,7 @@ CHECK_TILE2:        sf       CUSTOM_ON
                     add.w    d7,d2
                     lea      0(a0,d2.w),a0
                     move.b   (a0),d7
-                    bmi.s    lbC007E66
+                    bmi.b    lbC007E66
                     rts
 
 lbC007E66:          st       CUSTOM_ON
@@ -6734,25 +6728,25 @@ CHECK_TILET:        sf       CUSTOM_ON
                     move.l   REF_MAP,a0
                     move.w   MAP_WIDTH,d2
                     move.w   d1,d7
-                    bmi.s    lbC007F02
+                    bmi.b    lbC007F02
                     lsr.w    #4,d7
                     mulu     d7,d2
                     move.w   d0,d7
-                    bmi.s    lbC007F02
+                    bmi.b    lbC007F02
                     lsr.w    #4,d7
                     add.w    d7,d2
                     lea      0(a0,d2.w),a0
                     move.b   #15,d4
                     move.b   (a0),d7
-                    bmi.s    lbC007F06
+                    bmi.b    lbC007F06
                     cmp.b    #3,d7
-                    beq.s    lbC007F50
+                    beq.b    lbC007F50
                     cmp.b    #5,d7
-                    beq.s    lbC007F50
+                    beq.b    lbC007F50
                     cmp.b    #$1B,d7
-                    beq.s    lbC007F50
+                    beq.b    lbC007F50
                     cmp.b    #14,d7
-                    beq.s    lbC007F50
+                    beq.b    lbC007F50
                     rts
 
 lbC007F02:          sf       d7
@@ -6771,9 +6765,9 @@ lbC007F0C:          move.w   d0,d2
                     lsl.w    #4,d7
                     lea      0(a1,d7.w),a1
                     move.b   0(a1,d2.w),d2
-                    beq.s    lbC007F72
+                    beq.b    lbC007F72
                     btst     #5,d2
-                    bne.s    lbC007F50
+                    bne.b    lbC007F50
                     move.b   d4,d7
                     sub.b    d2,d7
                     sub.b    d3,d7
@@ -6784,29 +6778,29 @@ lbC007F50:          st       CUSTOM_ON
                     neg.w    d2
                     lea      0(a0,d2.w),a0
                     move.b   (a0),d7
-                    bgt.s    lbC007F9A
-                    beq.s    lbC007F94
+                    bgt.b    lbC007F9A
+                    beq.b    lbC007F94
                     sub.b    #$10,d4
-                    bra.s    lbC007F0C
+                    bra.b    lbC007F0C
 
 lbC007F72:          st       CUSTOM_ON
                     move.w   MAP_WIDTH,d2
                     lea      0(a0,d2.w),a0
                     move.b   (a0),d7
-                    beq.s    lbC007FB8
+                    beq.b    lbC007FB8
                     bpl      MAP_ERROR
                     add.b    #$10,d4
-                    bra.s    lbC007F0C
+                    bra.b    lbC007F0C
 
 lbC007F94:          move.b   #$F1,d7
                     rts
 
 lbC007F9A:          cmp.b    #$1E,d7
-                    beq.s    lbC007FB0
+                    beq.b    lbC007FB0
                     cmp.b    #$1B,d7
                     bne      MAP_ERROR
                     sub.b    #$10,d4
-                    bra.s    lbC007F50
+                    bra.b    lbC007F50
 
 lbC007FB0:          sf       CUSTOM_ON
                     rts
@@ -6846,7 +6840,7 @@ NORM_ROOF:          and.w    #$FFF0,d1
                     rts
 
 POWER_HIT:          lea      BREAK_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.w   ZOOL_Y,d1
                     and.w    #$FFF0,d1
                     sub.w    MAP_LINE,d1
@@ -6858,9 +6852,9 @@ POWER_HIT:          lea      BREAK_FX,a5
                     bsr      GETXY_A0
                     move.b   (a0),d6
                     cmp.b    #$47,-1(a0)
-                    bmi.s    lbC0080A0
+                    bmi.b    lbC0080A0
                     cmp.b    #$4D,-1(a0)
-                    ble.s    lbC0080A6
+                    ble.b    lbC0080A6
 lbC0080A0:          add.w    #$10,d0
                     addq.l   #1,a0
 lbC0080A6:          sf       (a0)
@@ -6871,15 +6865,15 @@ lbC0080A6:          sf       (a0)
                     sf       -1(a0,d7.w)
                     move.l   a0,d2
                     sub.l    REF_MAP,d2
-                    lsl.l    #1,d2
+                    add.l    d2,d2
                     move.l   CURRENT_MAP,a0
                     addq.l   #8,a0
                     add.l    d2,a0
-                    clr.w    (a0)
-                    clr.w    -2(a0)
+                    ;clr.w    (a0)
+                    clr.l    -2(a0)
                     asl.w    #1,d7
-                    clr.w    0(a0,d7.w)
-                    clr.w    -2(a0,d7.w)
+                    ;clr.w    0(a0,d7.w)
+                    clr.l    -2(a0,d7.w)
                     and.w    #$FF,d6
                     addq.w   #1,d6
                     move.w   d6,d7
@@ -6901,13 +6895,13 @@ SPIKED:             move.w   #0,Y_FORCE
                     bne      INIT_JUMP
                     tst.w    END_OF_STG
                     bne      INIT_JUMP
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     move.b   #$50,ZOOL_HIT
                     lea      ZLDAMA_FX,a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX3
+                    bne.b    _ADD_SFX3
                     lea      ZZDAMA_FX,a5
 _ADD_SFX3:          jsr      ADD_SFX
                     bra      INIT_JUMP
@@ -6923,13 +6917,13 @@ INIT_BOUNCE:        move.w   #2,ZOOL_MOVE
                     clr.w    ZOOL_YDIS
                     bsr      GETXY_A0
                     cmp.b    #$65,-(a0)
-                    bmi.s    lbC00821C
+                    bmi.b    lbC00821C
                     sub.w    #$10,d0
                     cmp.b    #$65,-(a0)
-                    bmi.s    lbC00821C
+                    bmi.b    lbC00821C
                     sub.w    #$10,d0
                     cmp.b    #$65,-(a0)
-                    bmi.s    lbC00821C
+                    bmi.b    lbC00821C
                     sub.w    #$10,d0
 lbC00821C:          move.w   #$36,ZOOL_SPR
                     move.w   #2,ZOOL_ANIM
@@ -6937,7 +6931,7 @@ lbC00821C:          move.w   #$36,ZOOL_SPR
                     clr.w    d2
                     move.b   #2,d3
                     cmp.b    #7,LEVEL_NUM
-                    bne.s    lbC00824A
+                    bne.b    lbC00824A
                     sub.w    #32,d1
                     move.b   #16,d3
 lbC00824A:          cmp.b    #2,LEVEL_NUM
@@ -6951,7 +6945,7 @@ SPRING_LEFT:        move.w   #2,ZOOL_MOVE
                     move.b   d7,GRAV_WAIT
                     st       FORCE_LR
                     lea      SPRING_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.w   #-192,Y_FORCE
                     move.w   #-192,X_FORCE
                     clr.w    ZOOL_XDIS
@@ -6960,17 +6954,17 @@ SPRING_LEFT:        move.w   #2,ZOOL_MOVE
                     move.w   MAP_WIDTH,d3
                     lea      0(a0,d3.w),a0
                     tst.b    -(a0)
-                    beq.s    lbC0082E0
+                    beq.b    lbC0082E0
                     lea      0(a0,d3.w),a0
                     add.w    #$10,d1
                     sub.w    #$10,d0
                     tst.b    -(a0)
-                    beq.s    lbC0082E0
+                    beq.b    lbC0082E0
                     lea      0(a0,d3.w),a0
                     sub.w    #$10,d0
                     add.w    #$10,d1
                     tst.b    -(a0)
-                    beq.s    lbC0082E0
+                    beq.b    lbC0082E0
                     add.w    #$10,d1
                     sub.w    #$10,d0
 lbC0082E0:          sub.w    #$1D,d1
@@ -6989,26 +6983,26 @@ SPRING_RIGHT:       move.w   #2,ZOOL_MOVE
                     move.b   d7,GRAV_WAIT
                     move.b   #1,FORCE_LR
                     lea      SPRING_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.w   #-192,Y_FORCE
                     move.w   #192,X_FORCE
                     clr.w    ZOOL_YDIS
                     clr.w    ZOOL_XDIS
-                    bsr.s    GETXY_A0
+                    bsr.b    GETXY_A0
                     move.w   MAP_WIDTH,d3
                     lea      1(a0,d3.w),a0
                     tst.b    (a0)
-                    beq.s    lbC00838E
+                    beq.b    lbC00838E
                     lea      1(a0,d3.w),a0
                     add.w    #$10,d1
                     add.w    #$10,d0
                     tst.b    (a0)
-                    beq.s    lbC00838E
+                    beq.b    lbC00838E
                     lea      1(a0,d3.w),a0
                     add.w    #$10,d0
                     add.w    #$10,d1
                     tst.b    (a0)
-                    beq.s    lbC00838E
+                    beq.b    lbC00838E
                     add.w    #$10,d1
                     add.w    #$10,d0
 lbC00838E:          sub.w    #$1D,d1
@@ -7053,23 +7047,23 @@ ROOF_EXPL:          cmp.w    #-160,Y_FORCE
                     bgt      NORM_ROOF
 ROOF_BURST:         add.l    #$19,SCORE
                     cmp.b    #9,-(a0)
-                    bne.s    lbC00844C
+                    bne.b    lbC00844C
                     cmp.b    #9,-(a0)
-                    bne.s    lbC00844C
+                    bne.b    lbC00844C
                     cmp.b    #9,-(a0)
-                    bne.s    lbC00844C
+                    bne.b    lbC00844C
                     cmp.b    #9,-(a0)
-                    bne.s    lbC00844C
+                    bne.b    lbC00844C
                     subq.l   #1,a0
 lbC00844C:          addq.l   #1,a0
                     cmp.b    #9,3(a0)
-                    bne.s    _REMEMBER
+                    bne.b    _REMEMBER
                     tst.b    ITS_ZOOL
                     beq      NORM_ROOF
                     cmp.b    #3,LEVEL_NUM
-                    beq.s    lbC0084B4
+                    beq.b    lbC0084B4
                     cmp.b    #4,LEVEL_NUM
-                    beq.s    lbC0084B4
+                    beq.b    lbC0084B4
                     move.l   a0,d7
                     sf       (a0)+
                     sf       (a0)+
@@ -7096,16 +7090,16 @@ lbC0084B4:          move.l   a0,d7
                     sf       (a0)+
                     sf       (a0)+
                     moveq    #3,d2
-                    bra.s    lbC008488
+                    bra.b    lbC008488
 
-_REMEMBER:          jsr      REMEMBER
+_REMEMBER:          bsr      REMEMBER
                     move.l   a0,d7
                     sf       (a0)+
                     sf       (a0)+
                     sf       (a0)+
                     moveq    #2,d2
                     move.l   a0,-(sp)
-                    bsr.s    lbC008488
+                    bsr.b    lbC008488
                     move.l   (sp)+,a0
                     sub.l    REF_MAP,a0
                     subq.l   #3,a0
@@ -7125,12 +7119,12 @@ _REMEMBER:          jsr      REMEMBER
 
 SECRET_ON:          move.w   MAP_WIDTH,d7
                     cmp.b    #$1C,0(a1,d7.w)
-                    beq.s    lbC00852C
+                    beq.b    lbC00852C
                     subq.w   #1,d1
                     neg.w    d7
                     lea      0(a1,d7.w),a1
 lbC00852C:          tst.b    HINT_ONLY
-                    bne.s    lbC0085A8
+                    bne.b    lbC0085A8
                     move.w   MAP_WIDTH,d7
                     move.b   #6,(a1)
                     move.b   #6,1(a1)
@@ -7155,12 +7149,12 @@ lbC00852C:          tst.b    HINT_ONLY
                     move.w   d6,(a1)
                     lsl.w    #4,d0
                     lsl.w    #4,d1
-                    bsr.s    GO_SECTILE
+                    bsr.b    GO_SECTILE
                     move.w   SECRET_SPR,d7
                     sub.w    #16,d0
                     bsr      ADD_PERM
                     lea      PLATF_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 lbC0085A8:          lsl.w    #4,d0
                     lsl.w    #4,d1
@@ -7172,7 +7166,7 @@ GO_SECTILE:         move.w   d0,SECTL_X
                     rts
 
 PRO_SECTL:          tst.w    SECTL_AN
-                    bne.s    lbC008628
+                    bne.b    lbC008628
                     st       HINT_ONLY
                     bsr      RANDOM
                     move.w   SEED,d7
@@ -7197,12 +7191,12 @@ PRO_SECTL:          tst.w    SECTL_AN
 lbC008628:          rts
 
 DRAW_SECTL:         tst.w    SECTL_AN
-                    beq.s    lbC008690
+                    beq.b    lbC008690
                     lea      SECTL_TAB,a0
                     addq.w   #1,SECTL_AN
                     move.w   SECTL_AN,d7
                     move.b   -1(a0,d7.w),d7
-                    bmi.s    lbC00868A
+                    bmi.b    lbC00868A
                     add.w    SECHINT_SPR,d7
                     add.w    #13,d7
                     move.w   d7,SPRITE
@@ -7235,21 +7229,21 @@ FLOOR_EXPL:         tst.b    ITS_ZOOL
                     add.l    #$19,SCORE
                     move.w   #-64,Y_FORCE
                     cmp.b    #$10,-(a0)
-                    bne.s    lbC008720
+                    bne.b    lbC008720
                     cmp.b    #$10,-(a0)
-                    bne.s    lbC008720
+                    bne.b    lbC008720
                     cmp.b    #$10,-(a0)
-                    bne.s    lbC008720
+                    bne.b    lbC008720
                     cmp.b    #$10,-(a0)
-                    bne.s    lbC008720
+                    bne.b    lbC008720
                     cmp.b    #$10,-(a0)
-                    bne.s    lbC008720
+                    bne.b    lbC008720
                     subq.l   #1,a0
 lbC008720:          addq.l   #1,a0
                     cmp.b    #3,LEVEL_NUM
-                    beq.s    lbC00877C
+                    beq.b    lbC00877C
                     cmp.b    #4,LEVEL_NUM
-                    beq.s    lbC00877C
+                    beq.b    lbC00877C
                     move.l   a0,d7
                     sf       (a0)
                     sf       1(a0)
@@ -7276,7 +7270,7 @@ lbC00877C:          move.l   a0,d7
                     sf       2(a0)
                     sf       3(a0)
                     moveq    #3,d2
-                    bra.s    lbC008750
+                    bra.b    lbC008750
 
 NORM_GRND2:         and.w    #$FFF0,d1
                     sub.w    MAP_LINE,d1
@@ -7286,7 +7280,7 @@ NORM_GRND2:         and.w    #$FFF0,d1
                     clr.w    Y_FORCE
                     clr.w    ZOOL_YDIS
                     clr.b    INAIR
-                    bra.s    SPECIAL_TL
+                    bra.b    SPECIAL_TL
 
 NORM_WALL:          clr.w    ZOOL_XDIS
                     clr.w    X_FORCE
@@ -7298,9 +7292,9 @@ SPECIAL_TL:         cmp.b    #7,d7
                     cmp.b    #15,d7
                     beq      INIT_SLIDE
                     cmp.b    #30,d7
-                    beq.s    UPZOOL
+                    beq.b    UPZOOL
                     cmp.w    #5,ZOOL_MOVE
-                    bne.s    lbC008802
+                    bne.b    lbC008802
                     cmp.b    #15,d7
                     bne      INIT_RUN
 lbC008802:          rts
@@ -7316,40 +7310,40 @@ CONV_FORCE:         move.w   X_FORCE,d5
                     move.w   d6,Y_SPEED
                     rts
 
-DEF_MOVE:           bsr.s    CONV_FORCE
+DEF_MOVE:           bsr.b    CONV_FORCE
                     move.w   Y_SPEED,d0
                     move.b   d0,d1
-                    tst.b    d1
-                    bmi.s    lbC00886A
+                    ;tst.b    d1
+                    bmi.b    lbC00886A
                     asr.w    #4,d0
                     and.b    #$F,d1
                     add.b    d1,YSPD_REM
                     cmp.b    #16,YSPD_REM
-                    bmi.s    lbC008860
+                    bmi.b    lbC008860
                     sub.b    #16,YSPD_REM
                     addq.w   #1,d0
 lbC008860:          move.w   d0,ZOOL_YDIS
-                    bra.s    lbC00889A
+                    bra.b    lbC00889A
 
 lbC00886A:          add.w    #15,d0
-                    and.b    #15,d1
+                    and.b    #$0F,d1
                     or.b     #$F0,d1
                     asr.w    #4,d0
                     add.b    d1,YSPD_REM
                     cmp.b    #240,YSPD_REM
-                    bpl.s    lbC008894
+                    bpl.b    lbC008894
                     add.b    #16,YSPD_REM
                     subq.w   #1,d0
 lbC008894:          move.w   d0,ZOOL_YDIS
 lbC00889A:          move.w   X_SPEED,d0
                     move.b   d0,d1
-                    tst.b    d1
-                    bmi.s    lbC0088D2
+                    ;tst.b    d1
+                    bmi.b    lbC0088D2
                     asr.w    #4,d0
                     and.b    #$F,d1
                     add.b    d1,XSPD_REM
                     cmp.b    #16,XSPD_REM
-                    bmi.s    lbC0088CA
+                    bmi.b    lbC0088CA
                     sub.b    #16,XSPD_REM
                     addq.w   #1,d0
 lbC0088CA:          move.w   d0,ZOOL_XDIS
@@ -7361,7 +7355,7 @@ lbC0088D2:          add.w    #$F,d0
                     asr.w    #4,d0
                     add.b    d1,XSPD_REM
                     cmp.b    #240,XSPD_REM
-                    bpl.s    lbC0088FC
+                    bpl.b    lbC0088FC
                     add.b    #16,XSPD_REM
                     subq.w   #1,d0
 lbC0088FC:          move.w   d0,ZOOL_XDIS
@@ -7372,15 +7366,15 @@ CALC_PRLX:          lea      CPRLX_TAB(pc),a0
                     move.w   YSCROLL,-(sp)
                     move.w   XSCROLL,-(sp)
                     move.b   LEVEL_NUM,d7
-                    lsl.w    #2,d7
-                    move.l   0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    move.l   0(a0,d7.w*4),a0
                     move.w   XBEGSCROLL,d0
-                    beq.s    lbC008940
+                    beq.b    lbC008940
                     add.w    XSCROLL,d0
                     clr.w    XBEGSCROLL
                     move.w   d0,XSCROLL
 lbC008940:          move.w   YBEGSCROLL,d0
-                    beq.s    lbC00895C
+                    beq.b    lbC00895C
                     add.w    YSCROLL,d0
                     clr.w    YBEGSCROLL
                     move.w   d0,YSCROLL
@@ -7402,17 +7396,17 @@ CALC_PRLX0:         clr.w    XSCROLL
                     clr.w    YSCROLL
                     rts
 
-CALC_PRLX1:         bsr.s    CALC_XPAR1
-                    bra.s    CALC_YPAR1
+CALC_PRLX1:         bsr.b    CALC_XPAR1
+                    bra.b    CALC_YPAR1
 
-CALC_PRLX2:         bsr.s    CALC_XPAR2
+CALC_PRLX2:         bsr.b    CALC_XPAR2
                     bra      CALC_YPAR2
 
 CALC_PRLX3:         clr.w    YSCROLL
-                    bra.s    CALC_XPAR1
+                    bra.b    CALC_XPAR1
 
-CALC_PRLX4:         bsr.s    CALC_XPAR1
-                    bra.s    CALC_YPAR2
+CALC_PRLX4:         bsr.b    CALC_XPAR1
+                    bra.b    CALC_YPAR2
 
 CALC_PRLX7:         bsr      CALC_XPAR3
                     bra      CALC_YPAR3
@@ -7483,19 +7477,19 @@ DEF_SCROLL:         clr.w    XSCROLL
                     add.w    d0,ZOOL_SCRX
                     move.w   ZOOL_SCRX,d0
                     cmp.w    #16,d0
-                    bpl.s    lbC008AF0
+                    bpl.b    lbC008AF0
                     move.w   #16,d0
                     move.w   d0,ZOOL_SCRX
-                    bra.s    lbC008B02
+                    bra.b    lbC008B02
 
 lbC008AF0:          cmp.w    #304,d0
-                    ble.s    lbC008B02
+                    ble.b    lbC008B02
                     move.w   #304,d0
                     move.w   d0,ZOOL_SCRX
 lbC008B02:          tst.w    X_FORCE
-                    ble.s    lbC008B16
+                    ble.b    lbC008B16
                     tst.b    DRAGGED
-                    bne.s    lbC008B94
+                    bne.b    lbC008B94
 lbC008B16:          tst.b    AFTER_DRAG
                     bne      lbC008BC0
 lbC008B20:          sub.w    #160,d0
@@ -7505,20 +7499,20 @@ lbC008B32:          move.w   ZOOL_YDIS,d0
                     add.w    d0,ZOOL_SCRY
                     move.w   ZOOL_SCRY,d0
                     cmp.w    #16,d0
-                    bpl.s    lbC008B5A
+                    bpl.b    lbC008B5A
                     move.w   #16,d0
                     move.w   d0,ZOOL_SCRY
-                    bra.s    lbC008B6C
+                    bra.b    lbC008B6C
 
 lbC008B5A:          cmp.w    #240,d0
-                    ble.s    lbC008B6C
+                    ble.b    lbC008B6C
                     move.w   #240,d0
                     move.w   d0,ZOOL_SCRY
 lbC008B6C:          sub.w    Y_CENTRE,d0
                     beq      lbC008C1C
-                    bmi.s    lbC008BF2
+                    bmi.b    lbC008BF2
                     cmp.w    #128,d0
-                    bgt.s    lbC008BDE
+                    bgt.b    lbC008BDE
                     asr.w    #3,d0
                     addq.w   #1,d0
                     sub.w    d0,ZOOL_SCRY
@@ -7526,17 +7520,17 @@ lbC008B6C:          sub.w    Y_CENTRE,d0
                     rts
 
 lbC008B94:          cmp.w    #80,PULLBACK
-                    beq.s    lbC008BA6
+                    beq.b    lbC008BA6
                     subq.w   #2,PULLBACK
 lbC008BA6:          sub.w    PULLBACK,d0
                     move.w   d0,XSCROLL
                     move.w   PULLBACK,ZOOL_SCRX
-                    bra.s    lbC008B32
+                    bra.b    lbC008B32
 
 lbC008BC0:          cmp.w    #160,PULLBACK
-                    beq.s    lbC008BD4
+                    beq.b    lbC008BD4
                     addq.w   #2,PULLBACK
-                    bra.s    lbC008BA6
+                    bra.b    lbC008BA6
 
 lbC008BD4:          sf       AFTER_DRAG
                     bra      lbC008B20
@@ -7547,7 +7541,7 @@ lbC008BDE:          sub.w    #128,d0
                     rts
 
 lbC008BF2:          cmp.w    #-128,d0
-                    bmi.s    lbC008C0A
+                    bmi.b    lbC008C0A
                     asr.w    #3,d0
                     sub.w    d0,ZOOL_SCRY
                     move.w   d0,YSCROLL
@@ -7559,16 +7553,16 @@ lbC008C0A:          add.w    #128,d0
 lbC008C1C:          rts
 
 TESTMODE:           btst     #0,JOYPOS
-                    beq.s    lbC008C32
+                    beq.b    lbC008C32
                     move.w   #-4,YSCROLL
 lbC008C32:          btst     #1,JOYPOS
-                    beq.s    lbC008C46
+                    beq.b    lbC008C46
                     move.w   #4,YSCROLL
 lbC008C46:          btst     #2,JOYPOS
-                    beq.s    lbC008C5A
+                    beq.b    lbC008C5A
                     move.w   #-4,XSCROLL
 lbC008C5A:          btst     #3,JOYPOS
-                    beq.s    lbC008C6E
+                    beq.b    lbC008C6E
                     move.w   #4,XSCROLL
 lbC008C6E:          rts
 
@@ -7591,35 +7585,35 @@ MAP_LIMITS:         tst.b    SCROLL_OFF
                     move.w   XSCROLL,d0
                     move.w   YSCROLL,d1
                     add.w    XPOS,d0
-                    bmi.s    lbC008CF2
+                    bmi.b    lbC008CF2
                     sub.w    RIGHT_MARG,d0
-                    ble.s    lbC008D12
+                    ble.b    lbC008D12
                     sub.w    d0,XSCROLL
                     add.w    d0,ZOOL_SCRX
                     cmp.w    #312,ZOOL_SCRX
-                    bmi.s    lbC008D12
+                    bmi.b    lbC008D12
                     move.w   #312,ZOOL_SCRX
-                    bra.s    lbC008D12
+                    bra.b    lbC008D12
 
 lbC008CF2:          sub.w    d0,XSCROLL
                     add.w    d0,ZOOL_SCRX
                     cmp.w    #8,ZOOL_SCRX
-                    bpl.s    lbC008D12
+                    bpl.b    lbC008D12
                     move.w   #8,ZOOL_SCRX
 lbC008D12:          add.w    MAP_LINE,d1
-                    bmi.s    lbC008D48
+                    bmi.b    lbC008D48
                     sub.w    BOT_MARG,d1
-                    ble.s    lbC008D60
+                    ble.b    lbC008D60
                     sub.w    d1,YSCROLL
                     add.w    d1,ZOOL_SCRY
                     cmp.w    #256,ZOOL_SCRY
-                    ble.s    lbC008D60
+                    ble.b    lbC008D60
                     move.w   #256,ZOOL_SCRY
                     rts
 
 lbC008D48:          sub.w    d1,YSCROLL
                     add.w    d1,ZOOL_SCRY
-                    bpl.s    lbC008D60
+                    bpl.b    lbC008D60
                     clr.w    ZOOL_SCRY
 lbC008D60:          rts
 
@@ -7628,24 +7622,24 @@ lbC008D62:          clr.w    XSCROLL
                     move.w   ZOOL_XDIS,d0
                     move.w   ZOOL_YDIS,d1
                     tst.w    d0
-                    bmi.s    lbC008DA2
-                    beq.s    lbC008DBC
+                    bmi.b    lbC008DA2
+                    beq.b    lbC008DBC
                     add.w    d0,ZOOL_SCRX
                     cmp.w    #304,ZOOL_SCRX
-                    bmi.s    lbC008DBC
+                    bmi.b    lbC008DBC
                     move.w   #304,ZOOL_SCRX
-                    bra.s    lbC008DBC
+                    bra.b    lbC008DBC
 
 lbC008DA2:          add.w    d0,ZOOL_SCRX
                     cmp.w    #10,ZOOL_SCRX
-                    bpl.s    lbC008DBC
+                    bpl.b    lbC008DBC
                     move.w   #10,ZOOL_SCRX
 lbC008DBC:          add.w    d1,ZOOL_SCRY
                     move.w   END_YB,d0
                     sub.w    #96,d0
                     cmp.w    MAP_LINE,d0
-                    beq.s    lbC008D60
-                    bpl.s    lbC008DE8
+                    beq.b    lbC008D60
+                    bpl.b    lbC008DE8
                     addq.w   #1,ZOOL_SCRY
                     move.w   #-1,YSCROLL
                     rts
@@ -7657,16 +7651,16 @@ lbC008DE8:          subq.w   #1,ZOOL_SCRY
 GET_SCROLLS:        clr.w    YSCROLL
                     clr.w    XSCROLL
                     btst     #0,JOYPOS
-                    beq.s    lbC008E18
+                    beq.b    lbC008E18
                     move.w   #-4,YSCROLL
 lbC008E18:          btst     #1,JOYPOS
-                    beq.s    lbC008E2C
+                    beq.b    lbC008E2C
                     move.w   #4,YSCROLL
 lbC008E2C:          btst     #3,JOYPOS
-                    beq.s    lbC008E40
+                    beq.b    lbC008E40
                     move.w   #4,XSCROLL
 lbC008E40:          btst     #2,JOYPOS
-                    beq.s    lbC008E54
+                    beq.b    lbC008E54
                     move.w   #-4,XSCROLL
 lbC008E54:          rts
 
@@ -7676,23 +7670,23 @@ DRAW_ZOONB:         move.w   ZOONB_X,d0
                     add.w    ZOONB_YDIS,d1
                     move.w   d1,ZOONB_Y
                     tst.b    ANDYFRAME
-                    beq.s    lbC008E96
+                    beq.b    lbC008E96
                     addq.w   #1,ZOONB_YDIS
                     cmp.w    #7,ZOONB_YDIS
-                    bne.s    lbC008E96
+                    bne.b    lbC008E96
                     move.w   #-6,ZOONB_YDIS
 lbC008E96:          move.w   ZOOL_X,d2
                     addq.w   #8,d2
                     sub.w    d0,d2
-                    bmi.s    lbC008F04
+                    bmi.b    lbC008F04
                     cmp.w    #48,d2
-                    bpl.s    lbC008F04
+                    bpl.b    lbC008F04
                     move.w   ZOOL_Y,d3
                     subq.w   #8,d3
                     sub.w    d1,d3
-                    bmi.s    lbC008F04
+                    bmi.b    lbC008F04
                     cmp.w    #48,d3
-                    bpl.s    lbC008F04
+                    bpl.b    lbC008F04
                     addq.w   #1,ZOONB_GOT
                     move.w   #-1,ZOONB_X
                     move.w   #1,d2
@@ -7704,7 +7698,7 @@ lbC008E96:          move.w   ZOOL_X,d2
                     bsr      ADD_TILEFX
                     add.l    #40,SCORE
                     lea      BARK_FX,a5
-                    jmp      ADD_SFX
+                    bra      ADD_SFX
 
 lbC008F04:          sub.w    XPOS,d0
                     sub.w    MAP_LINE,d1
@@ -7719,11 +7713,11 @@ DRAW_BEACS:         lea      BEACONS_TAB,a0
 lbC008F30:          tst.b    (a0)
                     beq      lbC009010
                     tst.b    1(a0)
-                    bpl.s    lbC008F6C
+                    bpl.b    lbC008F6C
                     addq.w   #1,6(a0)
                     move.w   6(a0),d1
                     cmp.w    #17,d1
-                    bne.s    lbC008F56
+                    bne.b    lbC008F56
                     move.w   #-16,d1
                     move.w   d1,6(a0)
 lbC008F56:          add.w    4(a0),d1
@@ -7731,29 +7725,29 @@ lbC008F56:          add.w    4(a0),d1
                     asr.w    #2,d1
                     move.w   2(a0),d0
                     move.w   #$78,d7
-                    bra.s    lbC008FEA
+                    bra.b    lbC008FEA
 
 lbC008F6C:          move.w   2(a0),d0
                     move.w   4(a0),d1
                     subq.w   #1,6(a0)
-                    bpl.s    lbC008F88
+                    bpl.b    lbC008F88
                     eor.b    #1,1(a0)
                     move.w   #6,6(a0)
 lbC008F88:          move.w   #$76,d7
                     add.b    1(a0),d7
                     tst.b    INAIR
-                    bne.s    lbC008FEA
+                    bne.b    lbC008FEA
                     move.w   ZOOL_X,d2
                     sub.w    d0,d2
-                    bmi.s    lbC008FEA
+                    bmi.b    lbC008FEA
                     cmp.w    #48,d2
-                    bpl.s    lbC008FEA
+                    bpl.b    lbC008FEA
                     move.w   ZOOL_Y,d3
                     addq.w   #8,d3
                     sub.w    d1,d3
-                    bmi.s    lbC008FEA
+                    bmi.b    lbC008FEA
                     cmp.w    #32,d3
-                    bpl.s    lbC008FEA
+                    bpl.b    lbC008FEA
                     subq.w   #4,d1
                     move.w   d1,d6
                     lsl.w    #2,d6
@@ -7762,7 +7756,7 @@ lbC008F88:          move.w   #$76,d7
                     st       1(a0)
                     jsr      REMEMBER
                     lea      RESTART_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
 lbC008FEA:          sub.w    XPOS,d0
                     sub.w    MAP_LINE,d1
                     move.w   d0,XCOORD
@@ -7779,7 +7773,7 @@ lbC009010:          addq.l   #8,a0
 DRAW_ZOOL:          tst.b    MAINGUY_ON
                     beq      lbC009112
                     tst.b    SHADE_ON
-                    beq.s    lbC00903C
+                    beq.b    lbC00903C
                     tst.b    ANDYFRAME
                     bne      lbC009112
 lbC00903C:          move.w   ZOOL_SCRY,YCOORD
@@ -7787,7 +7781,7 @@ lbC00903C:          move.w   ZOOL_SCRY,YCOORD
                     sub.w    #47,YCOORD
                     sub.w    #28,XCOORD
                     tst.b    ZOOL_FACE
-                    beq.s    lbC009072
+                    beq.b    lbC009072
                     add.w    #10,XCOORD
 lbC009072:          move.w   ZOOL_SPR,d7
                     lea      ZOOL_XYOFFS(pc),a0
@@ -7796,22 +7790,22 @@ lbC009072:          move.w   ZOOL_SPR,d7
                     move.w   2(a0,d7.w),d1
                     add.w    d1,YCOORD
                     add.w    d0,XCOORD
-                    bsr.s    lbC009114
+                    bsr.b    lbC009114
                     move.w   ZOOL_SPR,SPRITE
                     tst.b    SHADE_ON
                     bne      DUMPSPRITE
                     btst     #0,ZOOL_HIT
-                    bne.s    lbC009112
+                    bne.b    lbC009112
                     bsr      DUMPSPRITE
                     tst.w    ZOOL_MOVE
-                    bne.s    lbC009112
+                    bne.b    lbC009112
                     tst.w    BLINK_WAIT
-                    bpl.s    lbC009112
+                    bpl.b    lbC009112
                     add.w    #16,XCOORD
                     add.w    #24,YCOORD
                     move.w   #$7B,SPRITE
                     tst.b    ZOOL_FACE
-                    beq.s    lbC0090FE
+                    beq.b    lbC0090FE
                     addq.w   #2,XCOORD
                     addq.w   #1,SPRITE
 lbC0090FE:          tst.b    ITS_ZOOL
@@ -7822,15 +7816,15 @@ lbC0090FE:          tst.b    ITS_ZOOL
 lbC009112:          rts
 
 lbC009114:          tst.b    ITS_ZOOL
-                    bne.s    lbC009112
+                    bne.b    lbC009112
                     move.w   ZOOL_SPR,d7
                     tst.b    ZOOL_FACE
                     beq      lbC0091C6
                     cmp.w    #28,d7
-                    beq.s    lbC009198
-                    bmi.s    lbC009112
+                    beq.b    lbC009198
+                    bmi.b    lbC009112
                     cmp.w    #29,d7
-                    bne.s    lbC009112
+                    bne.b    lbC009112
                     st       WHIP_ON
                     lea      WHIP_FX,a5
                     jsr      ADD_SFX
@@ -7855,13 +7849,13 @@ lbC009198:          sub.w    #24,XCOORD
 lbC0091C4:          rts
 
 lbC0091C6:          cmp.w    #19,d7
-                    beq.s    lbC009236
-                    bmi.s    lbC0091C4
+                    beq.b    lbC009236
+                    bmi.b    lbC0091C4
                     cmp.w    #20,d7
-                    bne.s    lbC0091C4
+                    bne.b    lbC0091C4
                     st       WHIP_ON
                     lea      WHIP_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.w   ZOOL_X,WHIP_X
                     move.w   ZOOL_Y,WHIP_Y
                     sub.w    #68,WHIP_X
@@ -7882,17 +7876,17 @@ lbC009236:          add.w    #42,XCOORD
 lbC009262:          rts
 
 DRAW_SHIELD:        tst.w    SHIELD_ON
-                    beq.s    lbC009262
+                    beq.b    lbC009262
                     subq.w   #1,SHIELD_ON
                     clr.w    d5
                     clr.w    d6
                     subq.w   #8,SHIELD_PTR
-                    bpl.s    lbC00928A
+                    bpl.b    lbC00928A
                     add.w    #360,SHIELD_PTR
 lbC00928A:          cmp.w    #60,SHIELD_ON
-                    bpl.s    lbC0092A0
+                    bpl.b    lbC0092A0
                     tst.b    ANDYFRAME
-                    beq.s    lbC009262
+                    beq.b    lbC009262
 lbC0092A0:          move.w   SHIELD_PTR,d7
                     move.w   d7,-(sp)
                     bsr      GET_XY
@@ -7901,9 +7895,9 @@ lbC0092A0:          move.w   SHIELD_PTR,d7
                     lea      SHIELD_AN(pc),a0
                     addq.w   #1,SHIELD_SPR
                     move.w   SHIELD_SPR,d7
-                    add.w    d7,d7
-                    move.w   0(a0,d7.w),SPRITE
-                    bpl.s    lbC0092E4
+                    ;add.w    d7,d7
+                    move.w   0(a0,d7.w*2),SPRITE
+                    bpl.b    lbC0092E4
                     move.w   (a0),SPRITE
                     clr.w    SHIELD_SPR
 lbC0092E4:          subq.w   #8,d0
@@ -7913,7 +7907,7 @@ lbC0092E4:          subq.w   #8,d0
                     bsr      DUMPSPRITE
                     move.w   (sp)+,d7
                     sub.w    #180,d7
-                    bpl.s    lbC009306
+                    bpl.b    lbC009306
                     add.w    #360,d7
 lbC009306:          clr.w    d5
                     clr.w    d6
@@ -7935,14 +7929,14 @@ SHIELD_AN:          dc.w     $7F,$7F,$7F,$7F
 lbC009388:          rts
 
 DRAW_SHADE:         tst.b    SHADE_ON
-                    beq.s    lbC009388
+                    beq.b    lbC009388
                     tst.b    SHADE_WAIT
                     bne      lbC009434
                     move.l   END_SHADE,a0
                     addq.l   #8,a0
                     move.l   a0,END_SHADE
                     cmp.l    #END_SHADE,a0
-                    bne.s    lbC0093C4
+                    bne.b    lbC0093C4
                     move.l   #SHADE_BUFF,END_SHADE
                     lea      SHADE_BUFF,a0
 lbC0093C4:          move.w   (a0)+,d0
@@ -7950,7 +7944,7 @@ lbC0093C4:          move.w   (a0)+,d0
                     move.w   (a0)+,d7
                     move.w   (a0)+,SHADE_FACE
 lbC0093D0:          tst.b    ANDYFRAME
-                    beq.s    lbC009388
+                    beq.b    lbC009388
                     sub.w    XPOS,d0
                     sub.w    MAP_LINE,d1
                     sub.w    #44,d0
@@ -7958,7 +7952,7 @@ lbC0093D0:          tst.b    ANDYFRAME
                     move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     tst.b    SHADE_FACE
-                    beq.s    lbC00940C
+                    beq.b    lbC00940C
                     add.w    #10,XCOORD
 lbC00940C:          move.w   d7,SPRITE
                     lea      ZOOL_XYOFFS(pc),a0
@@ -7993,35 +7987,35 @@ ZOOL_XYOFFS:        dc.w     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
                     dc.w     0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 
 DRAW_PBOMB:         tst.b    BIGB_POW
-                    beq.s    lbC009616
+                    beq.b    lbC009616
                     cmp.w    #10,FIRE_REPT
-                    bmi.s    lbC009616
+                    bmi.b    lbC009616
                     move.w   ZOOL_SCRX,d0
                     move.w   ZOOL_SCRY,d1
                     tst.w    ZOOL_MOVE
-                    beq.s    lbC009618
+                    beq.b    lbC009618
                     cmp.w    #ZOOL_CROUCHING,ZOOL_MOVE
-                    beq.s    lbC009638
+                    beq.b    lbC009638
                     clr.w    FIRE_REPT
 lbC009616:          rts
 
 lbC009618:          tst.b    ITS_ZOOL
-                    beq.s    lbC009686
+                    beq.b    lbC009686
                     subq.w   #2,d0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC009630
+                    beq.b    lbC009630
                     subq.w   #7,d0
 lbC009630:          sub.w    #10,d1
-                    bra.s    lbC00964C
+                    bra.b    lbC00964C
 
 lbC009638:          addq.w   #6,d1
                     sub.w    #11,d0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC00964C
+                    beq.b    lbC00964C
                     add.w    #10,d0
 lbC00964C:          addq.w   #1,BIGB_SPR
                     cmp.w    #16,BIGB_SPR
-                    bne.s    lbC009664
+                    bne.b    lbC009664
                     clr.w    BIGB_SPR
 lbC009664:          move.w   BIGB_SPR,d7
                     lsr.w    #1,d7
@@ -8033,17 +8027,17 @@ lbC009664:          move.w   BIGB_SPR,d7
 
 lbC009686:          sub.w    #12,d0
                     tst.b    ZOOL_FACE
-                    beq.s    lbC009698
+                    beq.b    lbC009698
                     add.w    #13,d0
 lbC009698:          sub.w    #10,d1
-                    bra.s    lbC00964C
+                    bra.b    lbC00964C
 
 LOAD_SPRS:          lea      SPR_DATA,a1
                     move.l   STAGE_SPRS,a0
                     move.w   SPR_CNT,d5
                     add.w    FIXED_SPRS,d5
                     subq.w   #1,d5
-                    bmi.s    lbC0096CE
+                    bmi.b    lbC0096CE
 lbC0096BC:          move.l   24(a0),d7
                     lsr.w    #1,d7
                     subq.w   #1,d7
@@ -8064,22 +8058,22 @@ DRAW_SPRS:          tst.b    END_FIGHT
                     bne      END_RTN
                     move.l   SPRITE_BANK,a0
                     move.w   SPR_CNT,TEMPW3
-                    bsr.s    NEXT_SPD
+                    bsr.b    NEXT_SPD
 DRAW_FSPRS:         move.l   FIXED_BANK,a0
                     move.w   FIXED_SPRS,TEMPW3
 NEXT_SPD:           subq.w   #1,TEMPW3
-                    bmi.s    lbC00979A
+                    bmi.b    lbC00979A
                     tst.b    (a0)
-                    beq.s    lbC009794
+                    beq.b    lbC009794
                     move.b   19(a0),d7
-                    bmi.s    lbC00979C
+                    bmi.b    lbC00979C
                     btst     #0,d7
-                    beq.s    lbC00974C
+                    beq.b    lbC00974C
                     btst     #1,d7
-                    beq.s    lbC009794
+                    beq.b    lbC009794
 lbC00974C:          move.w   30(a0),d7
                     cmp.w    #1000,d7
-                    bpl.s    lbC009794
+                    bpl.b    lbC009794
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     sub.w    XPOS,d0
@@ -8094,17 +8088,17 @@ lbC00974C:          move.w   30(a0),d7
                     bsr      DUMPSPRITE
                     move.l   (sp)+,a0
 lbC009794:          add.l    24(a0),a0
-                    bra.s    NEXT_SPD
+                    bra.b    NEXT_SPD
 
 lbC00979A:          rts
 
 lbC00979C:          btst     #0,d7
-                    beq.s    lbC0097AA
+                    beq.b    lbC0097AA
                     btst     #1,d7
-                    beq.s    lbC009794
+                    beq.b    lbC009794
 lbC0097AA:          move.w   30(a0),d7
                     cmp.w    #1000,d7
-                    bpl.s    lbC009794
+                    bpl.b    lbC009794
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     sub.w    XPOS,d0
@@ -8120,7 +8114,7 @@ lbC0097AA:          move.w   30(a0),d7
                     bsr      DUMPSPRITE
                     move.l   (sp)+,a0
                     sf       lbB01F0F7
-                    bra.s    lbC009794
+                    bra.b    lbC009794
 
 END_RTN:            rts
 
@@ -8133,17 +8127,17 @@ GET_VBEAM:          move.w   $DFF004,d0
                     rts
 
 PRO_SPRITES:        tst.b    END_FIGHT
-                    bne.s    _PRO_FSPRS
-                    jsr      PRO_ZONES
+                    bne.b    _PRO_FSPRS
+                    bsr      PRO_ZONES
                     bclr     #0,HOLD_SPRS
                     move.l   SPRITE_BANK,a5
                     move.w   SPR_CNT,d5
                     subq.w   #1,d5
-                    bmi.s    _PRO_FSPRS
+                    bmi.b    _PRO_FSPRS
 lbC009848:          tst.b    (a5)
-                    beq.s    lbC009888
+                    beq.b    lbC009888
                     btst     #0,19(a5)
-                    bne.s    lbC009878
+                    bne.b    lbC009878
 _SPRITE_HIT:        bsr      SPRITE_HIT
                     bsr      SPRITE_ZHIT
                     move.l   20(a5),a6
@@ -8152,23 +8146,23 @@ _SPRITE_HIT:        bsr      SPRITE_HIT
                     jsr      (a6)
 lbC00986C:          add.l    24(a5),a5
                     dbra     d5,lbC009848
-_PRO_FSPRS:         bra.s    PRO_FSPRS
+_PRO_FSPRS:         bra.b    PRO_FSPRS
 
 lbC009878:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00986C
-                    bra.s    _SPRITE_HIT
+                    beq.b    lbC00986C
+                    bra.b    _SPRITE_HIT
 
 lbC009888:          tst.b    39(a5)
-                    beq.s    lbC00986C
-                    bmi.s    _DIRRESET
+                    beq.b    lbC00986C
+                    bmi.b    _DIRRESET
                     tst.b    55(a5)
-                    beq.s    lbC0098AE
+                    beq.b    lbC0098AE
                     tst.b    ANDYFRAME
-                    beq.s    lbC00986C
+                    beq.b    lbC00986C
                     subq.b   #1,54(a5)
-                    bne.s    lbC00986C
+                    bne.b    lbC00986C
                     move.b   #1,54(a5)
 lbC0098AE:          lea      (a5),a4
                     lea      (a5),a6
@@ -8178,27 +8172,27 @@ lbC0098AE:          lea      (a5),a4
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    bne.s    lbC0098DE
+                    bne.b    lbC0098DE
                     lea      (a4),a5
                     bsr      RESET_SPR
                     move.b   55(a5),54(a5)
-                    bra.s    lbC00986C
+                    bra.b    lbC00986C
 
 lbC0098DE:          lea      (a4),a5
-                    bra.s    lbC00986C
+                    bra.b    lbC00986C
 
 _DIRRESET:          bsr      DIRRESET
-                    bra.s    lbC00986C
+                    bra.b    lbC00986C
 
 PRO_FSPRS:          bclr     #0,HOLD_SPRS
                     move.l   FIXED_BANK,a5
                     move.w   FIXED_SPRS,d5
                     subq.w   #1,d5
-                    bmi.s    lbC009930
+                    bmi.b    lbC009930
 lbC009904:          tst.b    (a5)
-                    beq.s    lbC009958
+                    beq.b    lbC009958
                     btst     #0,19(a5)
-                    bne.s    lbC009948
+                    bne.b    lbC009948
 _SPRITE_HIT0:       bsr      SPRITE_HIT
                     bsr      SPRITE_ZHIT
                     move.l   20(a5),a6
@@ -8208,7 +8202,7 @@ _SPRITE_HIT0:       bsr      SPRITE_HIT
 lbC009928:          add.l    24(a5),a5
                     dbra     d5,lbC009904
 lbC009930:          tst.b    SMART_BOMB
-                    bpl.s    lbC009946
+                    bpl.b    lbC009946
                     move.b   #4,SMART_BOMB
                     bra      SMART_KILL
 
@@ -8217,18 +8211,18 @@ lbC009946:          rts
 lbC009948:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC009928
-                    bra.s    _SPRITE_HIT0
+                    beq.b    lbC009928
+                    bra.b    _SPRITE_HIT0
 
 lbC009958:          tst.b    39(a5)
-                    beq.s    lbC009928
-                    bmi.s    _DIRRESET0
+                    beq.b    lbC009928
+                    bmi.b    _DIRRESET0
                     tst.b    55(a5)
-                    beq.s    lbC00997E
+                    beq.b    lbC00997E
                     tst.b    ANDYFRAME
-                    bne.s    lbC009928
+                    bne.b    lbC009928
                     subq.b   #1,54(a5)
-                    bne.s    lbC009928
+                    bne.b    lbC009928
                     move.b   #1,54(a5)
 lbC00997E:          lea      (a5),a4
                     lea      (a5),a6
@@ -8238,16 +8232,16 @@ lbC00997E:          lea      (a5),a4
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    bne.s    lbC0099B0
+                    bne.b    lbC0099B0
                     lea      (a4),a5
-                    bsr.s    RESET_SPR
+                    bsr.b    RESET_SPR
                     move.b   55(a5),54(a5)
-                    bra.s    lbC009928
+                    bra.b    lbC009928
 
 lbC0099B0:          lea      (a4),a5
-                    bra.s    lbC009928
+                    bra.b    lbC009928
 
-_DIRRESET0:         bsr.s    DIRRESET
+_DIRRESET0:         bsr.b    DIRRESET
                     bra      lbC009928
 
 RESET_SPR:          move.l   24(a6),d7
@@ -8258,22 +8252,22 @@ lbC0099C6:          move.w   (a6)+,(a4)+
                     rts
 
 DIRRESET:           tst.b    55(a5)
-                    beq.s    lbC0099E4
+                    beq.b    lbC0099E4
                     subq.b   #1,54(a5)
-                    bne.s    lbC009A44
+                    bne.b    lbC009A44
                     move.b   #1,54(a5)
 lbC0099E4:          move.w   56(a5),d0
                     move.w   58(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC009A44
+                    beq.b    lbC009A44
                     move.b   55(a5),54(a5)
                     cmp.b    #4,LEVEL_NUM
-                    beq.s    lbC009A6A
+                    beq.b    lbC009A6A
                     tst.w    X_FORCE
-                    bmi.s    lbC009A46
-                    bgt.s    lbC009A20
+                    bmi.b    lbC009A46
+                    bgt.b    lbC009A20
                     bchg     #7,SEED+3
-                    beq.s    lbC009A46
+                    beq.b    lbC009A46
 lbC009A20:          moveq    #0,d0
                     move.w   XPOS,d0
                     add.w    #368,d0
@@ -8282,7 +8276,7 @@ lbC009A20:          moveq    #0,d0
                     move.l   d0,48(a5)
                     st       (a5)
                     tst.w    6(a5)
-                    bmi.s    lbC009A44
+                    bmi.b    lbC009A44
                     neg.w    6(a5)
 lbC009A44:          rts
 
@@ -8294,7 +8288,7 @@ lbC009A46:          moveq    #0,d0
                     move.l   d0,48(a5)
                     st       (a5)
                     tst.w    6(a5)
-                    bpl.s    lbC009A44
+                    bpl.b    lbC009A44
                     neg.w    6(a5)
                     rts
 
@@ -8321,20 +8315,20 @@ lbC009A6A:          move.w   SEED,d0
 SMART_KILL:         move.l   SPRITE_BANK,a5
                     move.w   SPR_CNT,d5
                     subq.w   #1,d5
-                    bmi.s    KILL_FSPRS
+                    bmi.b    KILL_FSPRS
 lbC009AC6:          move.w   d5,-(sp)
                     move.l   a5,-(sp)
                     tst.b    (a5)
-                    beq.s    lbC009AF6
+                    beq.b    lbC009AF6
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC009AF6
+                    beq.b    lbC009AF6
                     cmp.b    #$FD,38(a5)
-                    beq.s    _KILL_SPR
+                    beq.b    _KILL_SPR
                     tst.b    38(a5)
-                    bmi.s    lbC009AF6
-_KILL_SPR:          bsr.s    KILL_SPR
+                    bmi.b    lbC009AF6
+_KILL_SPR:          bsr.b    KILL_SPR
 lbC009AF6:          move.l   (sp)+,a5
                     move.w   (sp)+,d5
                     add.l    24(a5),a5
@@ -8343,20 +8337,20 @@ lbC009AF6:          move.l   (sp)+,a5
 KILL_FSPRS:         move.l   FIXED_BANK,a5
                     move.w   FIXED_SPRS,d5
                     subq.w   #1,d5
-                    bmi.s    lbC009B54
+                    bmi.b    lbC009B54
 lbC009B18:          move.w   d5,-(sp)
                     move.l   a5,-(sp)
                     tst.b    (a5)
-                    beq.s    lbC009B48
+                    beq.b    lbC009B48
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC009B48
+                    beq.b    lbC009B48
                     cmp.b    #$FD,38(a5)
-                    beq.s    _KILL_SPR0
+                    beq.b    _KILL_SPR0
                     tst.b    38(a5)
-                    bmi.s    lbC009B48
-_KILL_SPR0:         bsr.s    KILL_SPR
+                    bmi.b    lbC009B48
+_KILL_SPR0:         bsr.b    KILL_SPR
 lbC009B48:          move.l   (sp)+,a5
                     move.w   (sp)+,d5
                     add.l    24(a5),a5
@@ -8365,7 +8359,7 @@ lbC009B54:          rts
 
 KILL_SPR:           move.l   a5,-(sp)
                     lea      EDIE_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.l   (sp)+,a5
                     sf       (a5)
                     move.b   #6,1(a5)
@@ -8375,16 +8369,16 @@ KILL_SPR:           move.l   a5,-(sp)
                     add.w    16(a5),d1
                     st       36(a5)
                     move.b   38(a5),d2
-                    bpl.s    lbC009B8C
+                    bpl.b    lbC009B8C
                     sf       d2
 lbC009B8C:          add.l    #50,SCORE
                     subq.b   #1,HEART_CNT
-                    bpl.s    lbC009BB0
+                    bpl.b    lbC009BB0
                     move.b   HEART_RES,HEART_CNT
                     clr.w    d7
                     bsr      ADD_HEART
 lbC009BB0:          btst     #6,19(a5)
-                    bne.s    _NOTOK
+                    bne.b    _NOTOK
                     bsr      ARCH_EXPL
 lbC009BBE:          move.w   #$400,d7
                     clr.w    d2
@@ -8392,7 +8386,7 @@ lbC009BBE:          move.w   #$400,d7
                     bra      ADD_FXPIX
 
 _NOTOK:             bsr      NOTOK
-                    bra.s    lbC009BBE
+                    bra.b    lbC009BBE
 
 SPRITE_HIT:         sf       36(a5)
                     move.w   2(a5),d2
@@ -8403,36 +8397,36 @@ SPRITE_HIT:         sf       36(a5)
                     sub.w    #16,d3
                     lea      SHOT_TAB,a4
 lbC009BF6:          tst.b    (a4)
-                    beq.s    lbC009C48
+                    beq.b    lbC009C48
                     move.w   2(a4),d0
                     move.w   4(a4),d1
                     sub.w    d2,d0
-                    bmi.s    lbC009C48
+                    bmi.b    lbC009C48
                     cmp.w    44(a5),d0
-                    bpl.s    lbC009C48
+                    bpl.b    lbC009C48
                     add.w    #10,d1
                     sub.w    d3,d1
-                    bmi.s    lbC009C48
+                    bmi.b    lbC009C48
                     sub.w    #10,d1
                     cmp.w    46(a5),d1
-                    bpl.s    lbC009C48
+                    bpl.b    lbC009C48
                     tst.b    38(a5)
-                    bpl.s    lbC009C36
+                    bpl.b    lbC009C36
                     neg.w    6(a4)
                     rts
 
 lbC009C36:          tst.b    (a4)
-                    bpl.s    _KILL_SPR1
+                    bpl.b    _KILL_SPR1
                     sf       (a4)
 _KILL_SPR1:         bsr      KILL_SPR
                     move.b   BULL_POWER,d7
 lbC009C48:          addq.l   #8,a4
                     cmp.l    #lbL01F788,a4
-                    bne.s    lbC009BF6
+                    bne.b    lbC009BF6
                     rts
 
-WHIP_COL:           tst.b    $26(a5)
-                    bmi.s    lbC009CB2
+WHIP_COL:           tst.b    38(a5)
+                    bmi.b    lbC009CB2
                     move.w   2(a5),d2
                     move.w   4(a5),d3
                     add.w    40(a5),d2
@@ -8445,22 +8439,22 @@ WHIP_COL:           tst.b    $26(a5)
                     add.w    #56,d0
                     add.w    #56,d4
                     sub.w    d2,d0
-                    bmi.s    lbC009CB2
+                    bmi.b    lbC009CB2
                     cmp.w    d4,d0
-                    bpl.s    lbC009CB2
+                    bpl.b    lbC009CB2
                     sub.w    d3,d1
-                    bmi.s    lbC009CB2
+                    bmi.b    lbC009CB2
                     cmp.w    46(a5),d1
-                    bpl.s    lbC009CB2
+                    bpl.b    lbC009CB2
                     tst.b    38(a5)
-                    bmi.s    lbC009CB2
+                    bmi.b    lbC009CB2
                     bra      KILL_SPR
 lbC009CB2:          rts
 
 SPRITE_ZHIT:        cmp.w    #ZOOL_TUMBLING,ZOOL_MOVE
-                    beq.s    lbC009CB2
+                    beq.b    lbC009CB2
                     cmp.w    #1000,40(a5)
-                    beq.s    lbC009CB2
+                    beq.b    lbC009CB2
                     move.w   2(a5),d2
                     move.w   4(a5),d3
                     add.w    40(a5),d2
@@ -8471,87 +8465,87 @@ SPRITE_ZHIT:        cmp.w    #ZOOL_TUMBLING,ZOOL_MOVE
                     sub.w    #$18,d0
                     move.w   ZOOL_Y,d1
                     sub.w    d2,d0
-                    bmi.s    lbC009CB2
+                    bmi.b    lbC009CB2
                     move.w   44(a5),d7
                     add.w    #$20,d7
                     cmp.w    d7,d0
-                    bpl.s    lbC009CB2
+                    bpl.b    lbC009CB2
                     sub.w    d3,d1
-                    bmi.s    lbC009CB2
+                    bmi.b    lbC009CB2
                     move.w   46(a5),d7
                     add.w    ZOOL_HGT,d7
                     sub.w    d7,d1
-                    bpl.s    lbC009CB2
+                    bpl.b    lbC009CB2
                     cmp.b    #$FE,38(a5)
-                    bgt.s    lbC009D5C
-                    bmi.s    lbC009CB2
+                    bgt.b    lbC009D5C
+                    bmi.b    lbC009CB2
                     tst.b    ZOOL_HIT
-                    bne.s    lbC009CB2
+                    bne.b    lbC009CB2
                     cmp.w    #2,ZOOL_MOVE
-                    bne.s    lbC009D5C
+                    bne.b    lbC009D5C
                     cmp.w    #$2B,ZOOL_SPR
-                    bmi.s    lbC009D5C
+                    bmi.b    lbC009D5C
                     neg.w    6(a5)
                     asl.w    6(a5)
                     move.w   #1000,40(a5)
                     rts
 
 lbC009D5C:          tst.b    38(a5)
-                    bmi.s    lbC009DAE
+                    bmi.b    lbC009DAE
                     tst.w    Y_FORCE
-                    ble.s    lbC009D90
+                    ble.b    lbC009D90
                     cmp.w    #-20,d1
-                    bpl.s    lbC009D90
+                    bpl.b    lbC009D90
                     tst.w    CANNOT_KILL
-                    bne.s    lbC009DDA
+                    bne.b    lbC009DDA
                     bsr      INIT_JUMP
                     move.w   #-64,Y_FORCE
-                    bra.s    lbC009DDC
+                    bra.b    lbC009DDC
 
 lbC009D90:          tst.w    DESTROYER
-                    bne.s    lbC009DDC
+                    bne.b    lbC009DDC
                     cmp.w    #8,ZOOL_MOVE
-                    bne.s    lbC009DAE
+                    bne.b    lbC009DAE
                     cmp.w    #-20,d1
-                    bmi.s    lbC009DDC
+                    bmi.b    lbC009DDC
 lbC009DAE:          tst.w    10(a5)
-                    bpl.s    lbC009DB8
+                    bpl.b    lbC009DB8
                     sf       (a5)
 lbC009DB8:          tst.b    ZOOL_HIT
-                    bne.s    lbC009DDA
+                    bne.b    lbC009DDA
                     tst.b    SHADE_ON
-                    bne.s    lbC009DDA
+                    bne.b    lbC009DDA
                     tst.w    SHIELD_ON
-                    bne.s    lbC009DDA
-                    bra.s    ZOOL_DAMAGE
+                    bne.b    lbC009DDA
+                    bra.b    ZOOL_DAMAGE
 
 lbC009DDA:          rts
 
 lbC009DDC:          tst.b    38(a5)
-                    bmi.s    lbC009DE8
+                    bmi.b    lbC009DE8
                     bra      KILL_SPR
 lbC009DE8:          rts
 
 ZOOL_DAMAGE:        move.l   a5,-(sp)
                     lea      ZLDAMA_FX,a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX4
+                    bne.b    _ADD_SFX4
                     lea      ZZDAMA_FX,a5
-_ADD_SFX4:          jsr      ADD_SFX
+_ADD_SFX4:          bsr      ADD_SFX
                     move.l   (sp)+,a5
                     move.b   #80,ZOOL_HIT
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     rts
 
 MCIRCULAR:          move.w   d5,-(sp)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC009E5E
+                    bmi.b    lbC009E5E
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC009E68
+                    bra.b    lbC009E68
 
 lbC009E5E:          sf       28(a5)
                     sub.l    d2,a4
@@ -8568,9 +8562,9 @@ lbC009E68:          move.w   52(a5),d7
                     move.w   d0,2(a5)
                     move.w   d1,4(a5)
                     cmp.b    #4,LEVEL_NUM
-                    beq.s    lbC009EDC
+                    beq.b    lbC009EDC
                     tst.b    54(a5)
-                    beq.s    lbC009EDC
+                    beq.b    lbC009EDC
                     move.w   6(a5),d0
                     move.w   8(a5),d1
                     move.b   55(a5),d7
@@ -8594,26 +8588,26 @@ lbC009E68:          move.w   52(a5),d7
                     add.w    d3,d1
                     bsr      ADD_BACKSP
 lbC009EDC:          tst.w    10(a5)
-                    beq.s    lbC009F10
+                    beq.b    lbC009F10
                     move.w   52(a5),d7
                     cmp.w    #2880,d7
-                    bpl.s    lbC009F02
+                    bpl.b    lbC009F02
                     lsr.w    #4,d7
                     cmp.w    12(a5),d7
-                    bpl.s    lbC009F10
+                    bpl.b    lbC009F10
                     addq.b   #1,18(a5)
-                    bra.s    lbC009F10
+                    bra.b    lbC009F10
 
 lbC009F02:          lsr.w    #4,d7
                     cmp.w    10(a5),d7
-                    ble.s    lbC009F10
+                    ble.b    lbC009F10
                     subq.b   #1,18(a5)
 lbC009F10:          move.b   18(a5),d7
                     ext.w    d7
                     add.w    d7,52(a5)
-                    bmi.s    lbC009F2C
+                    bmi.b    lbC009F2C
                     cmp.w    #5760,52(a5)
-                    bpl.s    lbC009F36
+                    bpl.b    lbC009F36
                     move.w   (sp)+,d5
                     rts
 
@@ -8630,28 +8624,28 @@ GET_XY:             lea      XY_DATA,a1
                     move.w   0(a1,d7.w),d0
                     move.w   2(a1,d7.w),d1
                     move.b   d5,d7
-                    beq.s    lbC009F84
+                    beq.b    lbC009F84
                     cmp.b    #2,d7
-                    bmi.s    lbC009F80
-                    beq.s    lbC009F76
+                    bmi.b    lbC009F80
+                    beq.b    lbC009F76
 lbC009F62:          move.b   d6,d7
-                    beq.s    lbC009F96
+                    beq.b    lbC009F96
                     cmp.b    #2,d7
-                    bmi.s    lbC009F92
-                    beq.s    lbC009F88
+                    bmi.b    lbC009F92
+                    beq.b    lbC009F88
                     rts
 
 lbC009F76:          asr.w    #1,d0
                     move.w   d0,d7
                     asr.w    #1,d7
                     add.w    d7,d0
-                    bra.s    lbC009F62
+                    bra.b    lbC009F62
 
 lbC009F80:          asr.w    #1,d0
-                    bra.s    lbC009F62
+                    bra.b    lbC009F62
 
 lbC009F84:          asr.w    #2,d0
-                    bra.s    lbC009F62
+                    bra.b    lbC009F62
 
 lbC009F88:          asr.w    #1,d1
                     move.w   d1,d7
@@ -8669,17 +8663,17 @@ REP_CALLS:          lea      BD1_SPRS,a5
                     lea      END_SPRDATA,a6
 lbC009FA6:          move.l   20(a5),d0
                     lea      SPRITE_MOVE(pc),a0
-                    lsl.w    #2,d0
-                    move.l   0(a0,d0.w),a0
+                    ;lsl.w    #2,d0
+                    move.l   0(a0,d0.w*4),a0
                     move.l   a0,20(a5)
                     move.l   32(a5),d0
                     lea      SPRITE_CONT(pc),a0
-                    lsl.w    #2,d0
-                    move.l   0(a0,d0.w),a0
+                    ;lsl.w    #2,d0
+                    move.l   0(a0,d0.w*4),a0
                     move.l   a0,32(a5)
                     add.l    24(a5),a5
                     cmp.l    a6,a5
-                    bmi.s    lbC009FA6
+                    bmi.b    lbC009FA6
                     rts
 
 SPRITE_MOVE:        dc.l     MNO_MOVE
@@ -8744,25 +8738,25 @@ SPRITE_CONT:        dc.l     CNO_CTRL
                     dc.l     CPLANE_CTRL
 
 CBOOK_CTRL:         tst.w    6(a5)
-                    bgt.s    lbC00A0D0
-                    bra.s    lbC00A0D4
+                    bgt.b    lbC00A0D0
+                    bra.b    lbC00A0D4
 
 lbC00A0D0:          addq.w   #3,30(a5)
 lbC00A0D4:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00A0E6
+                    beq.b    lbC00A0E6
                     rts
 
 lbC00A0E6:          sf       (a5)
                     rts
 
 MPENJUMP:           tst.b    18(a5)
-                    bne.s    _GET_SPR
+                    bne.b    _GET_SPR
                     move.w   8(a5),d1
                     add.w    GRAVITY,d1
                     cmp.w    #$80,d1
-                    ble.s    lbC00A108
+                    ble.b    lbC00A108
                     move.w   #$80,d1
 lbC00A108:          move.w   d1,8(a5)
                     asr.w    #4,d1
@@ -8775,7 +8769,7 @@ lbC00A108:          move.w   d1,8(a5)
                     bmi      lbC00A1B8
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    bne.s    lbC00A140
+                    bne.b    lbC00A140
                     move.w   #2,30(a5)
                     rts
 
@@ -8784,13 +8778,13 @@ lbC00A140:          st       18(a5)
                     move.w   d1,4(a5)
 _GET_SPR:           bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00A160
+                    bmi.b    lbC00A160
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
                     rts
 
 lbC00A160:          tst.b    18(a5)
-                    bne.s    lbC00A170
+                    bne.b    lbC00A170
                     move.b   -1(a4),31(a5)
                     rts
 
@@ -8801,18 +8795,18 @@ lbC00A170:          sf       18(a5)
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00A19E
+                    bmi.b    lbC00A19E
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00A1AC
+                    bgt.b    lbC00A1AC
                     rts
 
 lbC00A19E:          tst.w    6(a5)
-                    bpl.s    lbC00A1B8
+                    bpl.b    lbC00A1B8
                     neg.w    6(a5)
                     rts
 
 lbC00A1AC:          tst.w    6(a5)
-                    bmi.s    lbC00A1B8
+                    bmi.b    lbC00A1B8
                     neg.w    6(a5)
 lbC00A1B8:          rts
 
@@ -8827,41 +8821,41 @@ MPARACHUTE:         move.l   48(a5),d0
                     add.w    8(a5),d1
                     move.w   d1,4(a5)
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00A1EE
+                    bmi.b    lbC00A1EE
                     cmp.w    12(a5),d0
-                    bpl.s    lbC00A228
+                    bpl.b    lbC00A228
                     rts
 
 lbC00A1EE:          move.w   #$11,30(a5)
                     addq.w   #4,6(a5)
                     tst.w    6(a5)
-                    bmi.s    lbC00A260
+                    bmi.b    lbC00A260
                     move.w   #$12,30(a5)
                     cmp.w    #$10,6(a5)
-                    ble.s    lbC00A260
+                    ble.b    lbC00A260
                     move.w   #14,$1E(a5)
                     cmp.w    #$30,6(a5)
-                    ble.s    lbC00A260
+                    ble.b    lbC00A260
                     move.w   #$30,6(a5)
                     rts
 
 lbC00A228:          move.w   #15,30(a5)
                     subq.w   #4,6(a5)
                     tst.w    6(a5)
-                    bpl.s    lbC00A260
+                    bpl.b    lbC00A260
                     move.w   #$10,30(a5)
                     cmp.w    #-16,6(a5)
-                    bgt.s    lbC00A260
+                    bgt.b    lbC00A260
                     move.w   #14,30(a5)
                     cmp.w    #-48,6(a5)
-                    bgt.s    lbC00A260
+                    bgt.b    lbC00A260
                     move.w   #-48,6(a5)
 lbC00A260:          rts
 
 CPARA_CTRL:         move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00A274
+                    beq.b    lbC00A274
                     rts
 
 lbC00A274:          sf       (a5)
@@ -8870,7 +8864,7 @@ lbC00A274:          sf       (a5)
 MMARSHMAL:          addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00A28E
+                    bpl.b    lbC00A28E
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
@@ -8878,7 +8872,7 @@ lbC00A28E:          move.b   d7,31(a5)
                     addq.w   #4,8(a5)
                     move.w   8(a5),d0
                     cmp.w    #$60,d0
-                    bpl.s    lbC00A2B4
+                    bpl.b    lbC00A2B4
                     ext.l    d0
                     add.l    d0,48(a5)
 lbC00A2A8:          move.l   48(a5),d0
@@ -8888,12 +8882,12 @@ lbC00A2A8:          move.l   48(a5),d0
 
 lbC00A2B4:          and.l    #$FFFFFF00,48(a5)
                     move.w   #-96,8(a5)
-                    bra.s    lbC00A2A8
+                    bra.b    lbC00A2A8
 
 MSPHINX:            addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00A2E4
+                    bpl.b    lbC00A2E4
                     sub.l    d2,a4
                     move.b   (a4),d7
                     move.b   #$1D,29(a5)
@@ -8901,18 +8895,18 @@ MSPHINX:            addq.b   #1,28(a5)
                     sf       18(a5)
 lbC00A2E4:          move.b   d7,31(a5)
                     tst.b    18(a5)
-                    bne.s    lbC00A372
+                    bne.b    lbC00A372
                     move.w   2(a5),d0
                     tst.b    28(a5)
-                    beq.s    lbC00A326
+                    beq.b    lbC00A326
                     cmp.b    #3,28(a5)
-                    beq.s    lbC00A326
+                    beq.b    lbC00A326
                     cmp.b    #9,28(a5)
-                    bmi.s    lbC00A32E
-                    beq.s    lbC00A322
+                    bmi.b    lbC00A32E
+                    beq.b    lbC00A322
                     cmp.b    #12,28(a5)
-                    beq.s    lbC00A322
-                    bra.s    lbC00A32E
+                    beq.b    lbC00A322
+                    bra.b    lbC00A32E
 
 lbC00A322:          add.w    6(a5),d0
 lbC00A326:          add.w    6(a5),d0
@@ -8922,20 +8916,20 @@ lbC00A32E:          move.w   4(a5),d1
                     bsr      SPR_LANDCHK
                     move.w   d1,4(a5)
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00A34E
+                    bmi.b    lbC00A34E
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00A360
+                    bgt.b    lbC00A360
                     rts
 
 lbC00A34E:          tst.b    28(a5)
-                    beq.s    lbC00A358
+                    beq.b    lbC00A358
                     rts
 
 lbC00A358:          move.w   #1,6(a5)
                     rts
 
 lbC00A360:          tst.b    28(a5)
-                    beq.s    lbC00A36A
+                    beq.b    lbC00A36A
                     rts
 
 lbC00A36A:          move.w   #-1,6(a5)
@@ -8944,27 +8938,27 @@ lbC00A36A:          move.w   #-1,6(a5)
 lbC00A372:          rts
 
 CSPHINX_CTRL:       cmp.b    #30,29(a5)
-                    beq.s    lbC00A3CA
+                    beq.b    lbC00A3CA
                     tst.w    6(a5)
-                    bmi.s    lbC00A38C
+                    bmi.b    lbC00A38C
                     add.w    #35,30(a5)
 lbC00A38C:          tst.b    28(a5)
-                    bne.s    lbC00A3C8
+                    bne.b    lbC00A3C8
                     btst     #1,SEED
-                    beq.s    lbC00A3C8
+                    beq.b    lbC00A3C8
                     btst     #2,SEED
-                    bne.s    lbC00A3C8
+                    bne.b    lbC00A3C8
                     btst     #3,SEED
-                    beq.s    lbC00A3C8
+                    beq.b    lbC00A3C8
                     move.b   #30,29(a5)
                     move.w   #9,30(a5)
                     st       18(a5)
 lbC00A3C8:          rts
 
 lbC00A3CA:          cmp.b    #25,28(a5)
-                    beq.s    lbC00A3EC
+                    beq.b    lbC00A3EC
                     cmp.b    #40,28(a5)
-                    bne.s    lbC00A3C8
+                    bne.b    lbC00A3C8
                     sf       18(a5)
                     sf       28(a5)
                     move.b   #29,29(a5)
@@ -8980,10 +8974,10 @@ FIRE_HOME:          move.l   HOME_BULLS,a0
                     sub.l    STAGE_SPRS,a0
                     add.l    #SPR_DATA,a0
                     tst.b    (a0)
-                    beq.s    lbC00A422
+                    beq.b    lbC00A422
                     lea      68(a0),a0
                     tst.b    (a0)
-                    beq.s    lbC00A422
+                    beq.b    lbC00A422
                     rts
 
 lbC00A422:          move.w   d0,2(a0)
@@ -9000,13 +8994,13 @@ lbC00A422:          move.w   d0,2(a0)
                     rts
 
 MHOMING:            tst.b    29(a5)
-                    beq.s    lbC00A474
+                    beq.b    lbC00A474
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00A46A
+                    bmi.b    lbC00A46A
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC00A474
+                    bra.b    lbC00A474
 
 lbC00A46A:          sf       28(a5)
                     sub.l    d2,a4
@@ -9022,31 +9016,31 @@ lbC00A474:          move.w   6(a5),d0
                     move.w   d0,2(a5)
                     move.w   d1,4(a5)
                     cmp.w    ZOOL_X,d0
-                    bpl.s    lbC00A4BA
+                    bpl.b    lbC00A4BA
                     addq.w   #1,6(a5)
                     cmp.w    #32,6(a5)
-                    ble.s    lbC00A4CE
+                    ble.b    lbC00A4CE
                     move.w   #32,6(a5)
-                    bra.s    lbC00A4CE
+                    bra.b    lbC00A4CE
 
 lbC00A4BA:          subq.w   #1,6(a5)
                     cmp.w    #-32,6(a5)
-                    bpl.s    lbC00A4CE
+                    bpl.b    lbC00A4CE
                     move.w   #-32,6(a5)
 lbC00A4CE:          cmp.w    ZOOL_Y,d1
-                    bpl.s    lbC00A4F0
+                    bpl.b    lbC00A4F0
                     addq.w   #1,8(a5)
                     cmp.w    #32,8(a5)
-                    ble.s    lbC00A504
+                    ble.b    lbC00A504
                     move.w   #32,8(a5)
-                    bra.s    lbC00A504
+                    bra.b    lbC00A504
 
 lbC00A4F0:          subq.w   #1,8(a5)
                     cmp.w    #-32,8(a5)
-                    bpl.s    lbC00A504
+                    bpl.b    lbC00A504
                     move.w   #-32,8(a5)
 lbC00A504:          subq.b   #1,12(a5)
-                    bne.s    lbC00A50E
+                    bne.b    lbC00A50E
                     sf       (a5)
 lbC00A50E:          rts
 
@@ -9060,27 +9054,27 @@ MMUMMY_FISH:        tst.b    18(a5)
                     add.w    d0,2(a5)
                     move.w   #4,d7
                     cmp.w    #-4,d1
-                    ble.s    lbC00A55A
+                    ble.b    lbC00A55A
                     addq.w   #1,d7
                     cmp.w    #-2,d1
-                    ble.s    lbC00A55A
+                    ble.b    lbC00A55A
                     addq.w   #1,d7
                     cmp.w    #2,d1
-                    bmi.s    lbC00A55A
+                    bmi.b    lbC00A55A
                     addq.w   #1,d7
                     cmp.w    #4,d1
-                    bmi.s    lbC00A55A
+                    bmi.b    lbC00A55A
                     addq.w   #1,d7
 lbC00A55A:          tst.w    6(a5)
-                    bmi.s    lbC00A566
+                    bmi.b    lbC00A566
                     add.w    #36,d7
 lbC00A566:          move.w   d7,30(a5)
                     move.w   48(a5),d1
                     sub.w    4(a5),d1
-                    bpl.s    lbC00A584
+                    bpl.b    lbC00A584
                     neg.w    d1
                     cmp.w    #25,d1
-                    bpl.s    lbC00A586
+                    bpl.b    lbC00A586
                     move.b   d1,52(a5)
 lbC00A584:          rts
 
@@ -9094,61 +9088,61 @@ lbC00A586:          sf       52(a5)
                     rts
 
 lbC00A5AC:          subq.b   #1,53(a5)
-                    bne.s    lbC00A584
+                    bne.b    lbC00A584
                     st       18(a5)
                     rts
 
 CANKH_CTRL:         tst.w    6(a5)
-                    bgt.s    lbC00A5C4
-                    bra.s    lbC00A5CA
+                    bgt.b    lbC00A5C4
+                    bra.b    lbC00A5CA
 
 lbC00A5C4:          add.w    #32,30(a5)
 lbC00A5CA:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00A5DC
+                    beq.b    lbC00A5DC
                     rts
 
 lbC00A5DC:          sf       (a5)
                     rts
 
 CPLANE_CTRL:        tst.w    6(a5)
-                    bgt.s    lbC00A5EC
-                    bra.s    lbC00A5F2
+                    bgt.b    lbC00A5EC
+                    bra.b    lbC00A5F2
 
 lbC00A5EC:          addq.w   #4,30(a5)
 lbC00A5F2:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00A604
+                    beq.b    lbC00A604
                     rts
 
 lbC00A604:          sf       (a5)
                     rts
 
 CSNF_CTRL:          tst.w    6(a5)
-                    bgt.s    lbC00A614
-                    bra.s    lbC00A61A
+                    bgt.b    lbC00A614
+                    bra.b    lbC00A61A
 
 lbC00A614:          add.w    #22,30(a5)
 lbC00A61A:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00A62C
+                    beq.b    lbC00A62C
                     rts
 
 lbC00A62C:          sf       (a5)
                     rts
 
 CGLOVE_CTRL:        tst.w    6(a5)
-                    bgt.s    lbC00A63A
+                    bgt.b    lbC00A63A
                     rts
 
 lbC00A63A:          add.w    #22,30(a5)
                     rts
 
 CCONE_CTRL:         tst.w    6(a5)
-                    bgt.s    lbC00A64C
+                    bgt.b    lbC00A64C
                     rts
 
 lbC00A64C:          add.w    #18,30(a5)
@@ -9157,40 +9151,40 @@ lbC00A64C:          add.w    #18,30(a5)
 CLOLL_CTRL:         move.w   52(a5),d7
                     add.w    #352,d7
                     cmp.w    #5760,d7
-                    bmi.s    lbC00A668
+                    bmi.b    lbC00A668
                     sub.w    #5760,d7
 lbC00A668:          ext.l    d7
                     lsr.w    #4,d7
                     divu     #45,d7
                     addq.w   #2,d7
                     cmp.w    #8,d7
-                    bmi.s    lbC00A67E
+                    bmi.b    lbC00A67E
                     subq.w   #8,d7
 lbC00A67E:          addq.w   #6,d7
                     move.w   d7,30(a5)
                     rts
 
 MWINDOW:            cmp.w    #1000,30(a5)
-                    bne.s    _GET_SPR0
+                    bne.b    _GET_SPR0
                     subq.w   #1,10(a5)
-                    bpl.s    lbC00A6DE
+                    bpl.b    lbC00A6DE
                     move.l   HOME_BULLS,a0
                     sub.l    STAGE_SPRS,a0
                     add.l    #SPR_DATA,a0
                     tst.b    (a0)
-                    beq.s    lbC00A6B6
-                    bra.s    _RANDOM5
+                    beq.b    lbC00A6B6
+                    bra.b    _RANDOM5
 
 lbC00A6B6:          clr.b    38(a5)
                     move.b   #2,28(a5)
 _GET_SPR0:          bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    _RANDOM5
+                    bmi.b    _RANDOM5
                     addq.b   #1,28(a5)
                     ext.w    d7
                     move.w   d7,30(a5)
                     cmp.b    #28,28(a5)
-                    beq.s    lbC00A6E0
+                    beq.b    lbC00A6E0
 lbC00A6DE:          rts
 
 lbC00A6E0:          move.w   2(a5),d0
@@ -9209,17 +9203,17 @@ _RANDOM5:           bsr      RANDOM
                     rts
 
 CPYRA_CTRL:         tst.w    6(a5)
-                    ble.s    lbC00A726
+                    ble.b    lbC00A726
                     add.w    #36,30(a5)
 lbC00A726:          rts
 
 MVANSPIT:           subq.w   #1,10(a5)
-                    bpl.s    lbC00A768
+                    bpl.b    lbC00A768
                     cmp.w    #-75,10(a5)
-                    bmi.s    lbC00A76A
+                    bmi.b    lbC00A76A
                     bsr      RANDOM
                     cmp.b    #10,SEED+3
-                    bpl.s    lbC00A768
+                    bpl.b    lbC00A768
                     move.w   d0,d2
                     and.w    #7,d2
                     moveq    #-$60,d3
@@ -9227,7 +9221,7 @@ MVANSPIT:           subq.w   #1,10(a5)
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     subq.w   #4,d2
-                    bne.s    _SPIT_FIRE
+                    bne.b    _SPIT_FIRE
                     addq.w   #4,d2
 _SPIT_FIRE:         bra      SPIT_FIRE
 lbC00A768:          rts
@@ -9240,8 +9234,8 @@ CFLYB3_CTRL:        move.b   #1,68(a5)
                     move.b   #17,97(a5)
                     move.w   #11,82(a5)
                     tst.w    6(a5)
-                    bgt.s    lbC00A796
-                    bra.s    lbC00A7A8
+                    bgt.b    lbC00A796
+                    bra.b    lbC00A7A8
 
 lbC00A796:          add.w    #24,30(a5)
                     move.b   #18,97(a5)
@@ -9249,9 +9243,9 @@ lbC00A796:          add.w    #24,30(a5)
 lbC00A7A8:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00A7C4
+                    beq.b    lbC00A7C4
                     tst.b    (a5)
-                    bne.s    lbC00A7C2
+                    bne.b    lbC00A7C2
                     sf       68(a5)
 lbC00A7C2:          rts
 
@@ -9261,10 +9255,10 @@ lbC00A7C4:          sf       (a5)
 
 MFLYBJET:           bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00A7E2
+                    bmi.b    lbC00A7E2
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC00A7EC
+                    bra.b    lbC00A7EC
 
 lbC00A7E2:          sf       28(a5)
                     sub.l    d2,a4
@@ -9275,7 +9269,7 @@ lbC00A7EC:          move.w   -66(a5),2(a5)
 
 MJUST_ANIM:         bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00A80E
+                    bmi.b    lbC00A80E
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
                     rts
@@ -9286,7 +9280,7 @@ lbC00A80E:          sf       28(a5)
                     rts
 
 CTORCH_CTRL:        tst.w    6(a5)
-                    ble.s    lbC00A828
+                    ble.b    lbC00A828
                     add.w    #14,30(a5)
 lbC00A828:          rts
 
@@ -9294,7 +9288,7 @@ CSWBULB_CTRL:       bsr      RANDOM
                     move.b   SEED,d1
                     lsr.b    #1,d1
                     cmp.b    #114,d1
-                    bmi.s    lbC00A86E
+                    bmi.b    lbC00A86E
                     move.w   d0,d2
                     and.w    #7,d2
                     moveq    #-32,d3
@@ -9303,7 +9297,7 @@ CSWBULB_CTRL:       bsr      RANDOM
                     add.w    #18,d0
                     add.w    #36,d1
                     subq.w   #4,d2
-                    bne.s    lbC00A85E
+                    bne.b    lbC00A85E
                     addq.w   #4,d2
 lbC00A85E:          move.b   #60,28(a5)
                     move.w   #19,30(a5)
@@ -9311,16 +9305,16 @@ lbC00A85E:          move.b   #60,28(a5)
 lbC00A86E:          move.b   #1,56(a5)
                     bset     #1,75(a5)
                     tst.b    (a5)
-                    bne.s    lbC00A884
+                    bne.b    lbC00A884
                     sf       56(a5)
 lbC00A884:          rts
 
 MSWBJET:            bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00A89C
+                    bmi.b    lbC00A89C
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC00A8A6
+                    bra.b    lbC00A8A6
 
 lbC00A89C:          sf       28(a5)
                     sub.l    d2,a4
@@ -9330,13 +9324,13 @@ lbC00A8A6:          move.w   -54(a5),2(a5)
                     rts
 
 MBOMBER:            tst.b    29(a5)
-                    beq.s    lbC00A8DC
+                    beq.b    lbC00A8DC
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00A8D2
+                    bmi.b    lbC00A8D2
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC00A8DC
+                    bra.b    lbC00A8DC
 
 lbC00A8D2:          sf       28(a5)
                     sub.l    d2,a4
@@ -9347,11 +9341,11 @@ lbC00A8DC:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
                     btst     #1,19(a5)
-                    beq.s    lbC00A938
+                    beq.b    lbC00A938
                     move.w   8(a5),d2
                     addq.w   #4,d2
                     cmp.w    #128,d2
-                    ble.s    lbC00A90C
+                    ble.b    lbC00A90C
                     move.w   #128,d2
 lbC00A90C:          move.w   d2,8(a5)
                     asr.w    #4,d2
@@ -9359,7 +9353,7 @@ lbC00A90C:          move.w   d2,8(a5)
                     move.w   d1,4(a5)
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    lbC00A93A
+                    beq.b    lbC00A93A
                     move.w   #1024,d7
                     clr.w    d2
                     subq.w   #8,d0
@@ -9372,7 +9366,7 @@ DROP_BOMB:          move.l   EXP_BOMBS,a6
                     sub.l    STAGE_SPRS,a6
                     add.l    #SPR_DATA,a6
                     tst.b    (a6)
-                    bne.s    lbC00A970
+                    bne.b    lbC00A970
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
                     clr.w    40(a6)
@@ -9384,7 +9378,7 @@ DROP_BOMB:          move.l   EXP_BOMBS,a6
 
 lbC00A970:          lea      $30(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00A996
+                    bne.b    lbC00A996
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
                     clr.w    40(a6)
@@ -9396,7 +9390,7 @@ lbC00A970:          lea      $30(a6),a6
 
 lbC00A996:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00A9BA
+                    bne.b    lbC00A9BA
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
                     clr.w    40(a6)
@@ -9407,9 +9401,9 @@ lbC00A996:          lea      48(a6),a6
 lbC00A9BA:          rts
 
 MFROGGY:            cmp.b    #37,28(a5)
-                    bmi.s    _GET_SPR1
+                    bmi.b    _GET_SPR1
                     cmp.b    #102,28(a5)
-                    bpl.s    _GET_SPR1
+                    bpl.b    _GET_SPR1
                     move.l   48(a5),d1
                     moveq    #0,d2
                     move.w   8(a5),d2
@@ -9420,12 +9414,12 @@ MFROGGY:            cmp.b    #37,28(a5)
                     move.w   d1,4(a5)
                     addq.w   #1,8(a5)
                     cmp.w    #33,8(a5)
-                    bmi.s    _GET_SPR1
+                    bmi.b    _GET_SPR1
                     move.w   #-32,8(a5)
                     move.b   #101,28(a5)
 _GET_SPR1:          bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00AA16
+                    bmi.b    lbC00AA16
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
                     rts
@@ -9437,11 +9431,11 @@ lbC00AA16:          sf       28(a5)
                     rts
 
 MANGLEPOSE:         tst.b    18(a5)
-                    bne.s    _GET_SPR2
+                    bne.b    _GET_SPR2
                     move.w   8(a5),d1
                     add.w    GRAVITY,d1
                     cmp.w    #128,d1
-                    ble.s    lbC00AA42
+                    ble.b    lbC00AA42
                     move.w   #128,d1
 lbC00AA42:          move.w   d1,8(a5)
                     asr.w    #4,d1
@@ -9451,23 +9445,23 @@ lbC00AA42:          move.w   d1,8(a5)
                     add.w    6(a5),d0
                     move.w   d0,2(a5)
                     tst.w    8(a5)
-                    bmi.s    _GET_SPR2
+                    bmi.b    _GET_SPR2
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    _GET_SPR2
+                    beq.b    _GET_SPR2
                     st       18(a5)
                     sf       28(a5)
                     move.b   #23,29(a5)
                     move.w   d1,4(a5)
 _GET_SPR2:          bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00AA98
+                    bmi.b    lbC00AA98
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
                     rts
 
 lbC00AA98:          tst.b    18(a5)
-                    bne.s    lbC00AAA8
+                    bne.b    lbC00AAA8
                     move.b   -1(a4),31(a5)
                     rts
 
@@ -9475,51 +9469,51 @@ lbC00AAA8:          sf       18(a5)
                     move.w   #-128,8(a5)
                     move.b   #24,29(a5)
                     sf       28(a5)
-                    bsr.s    _GET_SPR2
+                    bsr.b    _GET_SPR2
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00AAD8
+                    bmi.b    lbC00AAD8
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00AAE6
+                    bgt.b    lbC00AAE6
                     rts
 
 lbC00AAD8:          tst.w    6(a5)
-                    bpl.s    lbC00AAF2
+                    bpl.b    lbC00AAF2
                     neg.w    6(a5)
                     rts
 
 lbC00AAE6:          tst.w    6(a5)
-                    bmi.s    lbC00AAF2
+                    bmi.b    lbC00AAF2
                     neg.w    6(a5)
 lbC00AAF2:          rts
 
 CANGLEP_CTRL:       cmp.b    #9,28(a5)
-                    bne.s    lbC00AB42
+                    bne.b    lbC00AB42
                     cmp.b    #23,29(a5)
-                    bne.s    lbC00AB42
+                    bne.b    lbC00AB42
                     move.l   ENEMY_BULLS,a6
                     sub.l    STAGE_SPRS,a6
                     add.l    #SPR_DATA,a6
                     tst.b    (a6)
-                    bne.s    lbC00AB42
+                    bne.b    lbC00AB42
                     move.w   ZOOL_X,d2
                     sub.w    2(a5),d2
-                    bpl.s    lbC00AB3A
+                    bpl.b    lbC00AB3A
                     tst.w    6(a5)
-                    bmi.s    _RANDOM6
-                    bra.s    lbC00AB42
+                    bmi.b    _RANDOM6
+                    bra.b    lbC00AB42
 
 lbC00AB3A:          tst.w    6(a5)
-                    bgt.s    _RANDOM6
+                    bgt.b    _RANDOM6
 lbC00AB42:          tst.w    6(a5)
-                    bmi.s    lbC00AB50
+                    bmi.b    lbC00AB50
                     add.w    #28,30(a5)
 lbC00AB50:          rts
 
 _RANDOM6:           bsr      RANDOM
                     btst     #3,d0
-                    beq.s    lbC00AB42
+                    beq.b    lbC00AB42
                     sf       28(a5)
                     move.w   6(a5),d2
                     asl.w    #2,d2
@@ -9531,16 +9525,16 @@ _RANDOM6:           bsr      RANDOM
                     add.w    d2,2(a6)
                     add.w    d2,2(a6)
                     st       (a6)
-                    bra.s    lbC00AB42
+                    bra.b    lbC00AB42
 
 MBULLETX:           tst.b    29(a5)
-                    beq.s    lbC00ABB6
+                    beq.b    lbC00ABB6
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00ABAC
+                    bmi.b    lbC00ABAC
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC00ABB6
+                    bra.b    lbC00ABB6
 
 lbC00ABAC:          sf       28(a5)
                     sub.l    d2,a4
@@ -9551,17 +9545,17 @@ lbC00ABB6:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
                     btst     #1,19(a5)
-                    beq.s    lbC00ABD6
+                    beq.b    lbC00ABD6
                     rts
 
 lbC00ABD6:          sf       (a5)
                     rts
 
 MFIREBY:            tst.b    29(a5)
-                    beq.s    lbC00ABF4
+                    beq.b    lbC00ABF4
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00AC10
+                    bmi.b    lbC00AC10
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
 lbC00ABF4:          move.w   10(a5),d1
@@ -9577,18 +9571,18 @@ lbC00AC10:          sf       (a5)
                     rts
 
 CEGGB_CTRL:         tst.w    8(a5)
-                    bgt.s    lbC00AC2C
+                    bgt.b    lbC00AC2C
 lbC00AC1C:          tst.w    6(a5)
-                    bmi.s    lbC00AC2A
+                    bmi.b    lbC00AC2A
                     add.w    #41,30(a5)
 lbC00AC2A:          rts
 
 lbC00AC2C:          cmp.w    #16,8(a5)
-                    bpl.s    lbC00AC1C
+                    bpl.b    lbC00AC1C
                     bsr      RANDOM
                     and.w    #$7FFF,d0
                     cmp.w    #2000,d0
-                    bpl.s    lbC00AC1C
+                    bpl.b    lbC00AC1C
                     sf.b     18(a5)
                     move.w   #4,30(a5)
                     move.b   #2,29(a5)
@@ -9601,18 +9595,18 @@ lbC00AC2C:          cmp.w    #16,8(a5)
                     sf       1(a5)
                     move.b   #$FF,38(a5)
                     asr.w    6(a5)
-                    bmi.s    lbC00AC8E
+                    bmi.b    lbC00AC8E
                     move.b   #3,29(a5)
 lbC00AC8E:          rts
 
 CROLL_CTRL:         rts
 
 MEGGROLL:           tst.b    18(a5)
-                    bne.s    lbC00AD20
+                    bne.b    lbC00AD20
                     move.w   8(a5),d1
                     add.w    GRAVITY,d1
                     cmp.w    #128,d1
-                    ble.s    lbC00ACB0
+                    ble.b    lbC00ACB0
                     move.w   #128,d1
 lbC00ACB0:          move.w   d1,8(a5)
                     asr.w    #4,d1
@@ -9622,20 +9616,20 @@ lbC00ACB0:          move.w   d1,8(a5)
                     add.w    6(a5),d0
                     move.w   d0,2(a5)
                     tst.w    8(a5)
-                    bmi.s    _GET_SPR3
+                    bmi.b    _GET_SPR3
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    _GET_SPR3
+                    beq.b    _GET_SPR3
                     st       18(a5)
                     cmp.w    #1,6(a5)
-                    beq.s    lbC00ACF8
+                    beq.b    lbC00ACF8
                     cmp.w    #-1,6(a5)
-                    bne.s    _GET_SPR3
+                    bne.b    _GET_SPR3
 lbC00ACF8:          asl.w    6(a5)
                     asl.w    6(a5)
 _GET_SPR3:          bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00AD14
+                    bmi.b    lbC00AD14
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
                     rts
@@ -9645,23 +9639,23 @@ lbC00AD14:          sf       28(a5)
                     tst.b    1(a5)
                     rts
 
-lbC00AD20:          bsr.s    _GET_SPR3
+lbC00AD20:          bsr.b    _GET_SPR3
                     move.w   2(a5),d0
                     add.w    6(a5),d0
                     move.w   d0,2(a5)
                     move.w   4(a5),d1
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    lbC00ADB0
+                    beq.b    lbC00ADB0
                     move.w   d1,4(a5)
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00AD56
+                    bmi.b    lbC00AD56
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00ADA4
+                    bgt.b    lbC00ADA4
 lbC00AD54:          rts
 
 lbC00AD56:          tst.w    6(a5)
-                    bpl.s    lbC00AD54
+                    bpl.b    lbC00AD54
                     neg.w    6(a5)
 lbC00AD60:          sf       18(a5)
                     lea      SPRITE_MOVE(pc),a0
@@ -9678,20 +9672,20 @@ lbC00AD60:          sf       18(a5)
                     rts
 
 lbC00ADA4:          tst.w    6(a5)
-                    bmi.s    lbC00AD54
+                    bmi.b    lbC00AD54
                     neg.w    6(a5)
-                    bra.s    lbC00AD60
+                    bra.b    lbC00AD60
 
 lbC00ADB0:          sf       18(a5)
                     clr.w    8(a5)
                     rts
 
 MEGGBERT:           tst.b    18(a5)
-                    bne.s    _GET_SPR4
+                    bne.b    _GET_SPR4
                     move.w   8(a5),d1
                     add.w    GRAVITY,d1
                     cmp.w    #128,d1
-                    ble.s    lbC00ADD8
+                    ble.b    lbC00ADD8
                     move.w   #128,d1
 lbC00ADD8:          move.w   d1,8(a5)
                     asr.w    #4,d1
@@ -9701,20 +9695,20 @@ lbC00ADD8:          move.w   d1,8(a5)
                     add.w    6(a5),d0
                     move.w   d0,2(a5)
                     tst.w    8(a5)
-                    bmi.s    _GET_SPR4
+                    bmi.b    _GET_SPR4
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    _GET_SPR4
+                    beq.b    _GET_SPR4
                     st       18(a5)
                     sf       28(a5)
                     move.b   #0,29(a5)
                     move.w   d1,4(a5)
 _GET_SPR4:          bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00AE42
+                    bmi.b    lbC00AE42
                     addq.b   #1,28(a5)
                     tst.b    1(a5)
-                    bne.s    lbC00AE36
+                    bne.b    lbC00AE36
                     move.b   d7,31(a5)
                     rts
 
@@ -9723,9 +9717,9 @@ lbC00AE36:          subq.b   #1,1(a5)
                     rts
 
 lbC00AE42:          tst.b    18(a5)
-                    bne.s    lbC00AE58
+                    bne.b    lbC00AE58
                     tst.b    1(a5)
-                    bne.s    lbC00AE36
+                    bne.b    lbC00AE36
                     move.b   -1(a4),31(a5)
                     rts
 
@@ -9733,22 +9727,22 @@ lbC00AE58:          sf       18(a5)
                     move.w   #-160,8(a5)
                     move.b   #1,29(a5)
                     sf       28(a5)
-                    bsr.s    _GET_SPR4
+                    bsr.b    _GET_SPR4
                     move.w   2(a5),d0
                     move.w   4(a5),d1
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00AE88
+                    bmi.b    lbC00AE88
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00AE96
+                    bgt.b    lbC00AE96
                     rts
 
 lbC00AE88:          tst.w    6(a5)
-                    bpl.s    lbC00AEA4
+                    bpl.b    lbC00AEA4
                     neg.w    6(a5)
                     rts
 
 lbC00AE96:          tst.w    6(a5)
-                    bmi.s    lbC00AEA4
+                    bmi.b    lbC00AEA4
                     neg.w    6(a5)
                     rts
 
@@ -9757,7 +9751,7 @@ lbC00AEA4:          rts
 MEGGSHAKE:          move.w   10(a5),d0
                     addq.w   #1,d0
                     cmp.w    12(a5),d0
-                    bne.s    lbC00AEB6
+                    bne.b    lbC00AEB6
                     clr.w    d0
 lbC00AEB6:          move.w   d0,10(a5)
                     add.w    d0,d0
@@ -9768,11 +9762,11 @@ lbC00AEB6:          move.w   d0,10(a5)
                     rts
 
 CEGGSHK_CTRL:       tst.w    10(a5)
-                    bne.s    lbC00AF30
+                    bne.b    lbC00AF30
                     bsr      RANDOM
                     and.w    #$7FFF,d0
                     cmp.w    #9216,d0
-                    bpl.s    lbC00AF30
+                    bpl.b    lbC00AF30
                     sf       (a5)
                     move.w   2(a5),d0
                     move.w   4(a5),d1
@@ -9800,7 +9794,7 @@ EGGSHK_OFFS:        dc.w     0,0,-1,-1,0,1,0,1,0,0,1,-1,0,0,1,1,0,0
 MEGGCHICK:          addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00AFC0
+                    bpl.b    lbC00AFC0
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
@@ -9814,24 +9808,24 @@ lbC00AFC0:          move.b   d7,31(a5)
                     asr.l    #4,d0
                     move.w   d0,2(a5)
                     move.w   4(a5),d1
-                    beq.s    lbC00AFFA
+                    beq.b    lbC00AFFA
                     subq.w   #8,d1
                     bsr      SPR_WALLCHK
                     addq.w   #8,d1
                     tst.b    WALLED
-                    beq.s    lbC00AFFA
+                    beq.b    lbC00AFFA
                     neg.w    6(a5)
 lbC00AFFA:          addq.w   #8,d1
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    lbC00B034
+                    beq.b    lbC00B034
                     move.w   d1,4(a5)
                     tst.b    18(a5)
-                    bne.s    lbC00B03A
+                    bne.b    lbC00B03A
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00B028
+                    bmi.b    lbC00B028
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00B02E
+                    bgt.b    lbC00B02E
                     rts
 
 lbC00B028:          addq.w   #1,6(a5)
@@ -9845,45 +9839,45 @@ lbC00B034:          neg.w    6(a5)
 
 lbC00B03A:          move.w   ZOOL_X,d2
                     cmp.w    d2,d0
-                    bpl.s    lbC00B066
-                    bmi.s    lbC00B04C
+                    bpl.b    lbC00B066
+                    bmi.b    lbC00B04C
                     rts
 
 lbC00B04C:          addq.w   #2,6(a5)
                     cmp.w    #64,6(a5)
-                    ble.s    lbC00B086
+                    ble.b    lbC00B086
                     move.w   #64,6(a5)
-                    bra.s    lbC00B086
+                    bra.b    lbC00B086
 
 lbC00B064:          rts
 
 lbC00B066:          subq.w   #2,6(a5)
                     cmp.w    #-64,6(a5)
-                    bpl.s    lbC00B07A
+                    bpl.b    lbC00B07A
                     move.w   #-64,6(a5)
 lbC00B07A:          cmp.w    10(a5),d0
-                    bpl.s    lbC00B064
+                    bpl.b    lbC00B064
                     addq.w   #4,6(a5)
                     rts
 
 lbC00B086:          cmp.w    12(a5),d0
-                    ble.s    lbC00B064
+                    ble.b    lbC00B064
                     subq.w   #4,6(a5)
                     rts
 
 CEGGC_CTRL:         cmp.b    #2,(a5)
-                    bne.s    lbC00B0A0
+                    bne.b    lbC00B0A0
                     st       56(a5)
                     st       (a5)
 lbC00B0A0:          tst.w    6(a5)
-                    ble.s    lbC00B0AE
+                    ble.b    lbC00B0AE
                     add.w    #19,30(a5)
 lbC00B0AE:          tst.b    53(a5)
-                    bne.s    lbC00B0DE
+                    bne.b    lbC00B0DE
                     tst.b    36(a5)
-                    beq.s    lbC00B0DC
+                    beq.b    lbC00B0DC
                     tst.b    56(a5)
-                    beq.s    lbC00B0DC
+                    beq.b    lbC00B0DC
                     st       (a5)
                     sf       56(a5)
                     st       38(a5)
@@ -9892,7 +9886,7 @@ lbC00B0AE:          tst.b    53(a5)
 lbC00B0DC:          rts
 
 lbC00B0DE:          subq.b   #1,53(a5)
-                    bne.s    lbC00B0DC
+                    bne.b    lbC00B0DC
                     move.b   #2,38(a5)
                     rts
 
@@ -9903,14 +9897,14 @@ MEGGHELMET:         move.w   -54(a5),2(a5)
                     rts
 
 CEGGH_CTRL:         tst.b    -56(a5)
-                    bne.s    lbC00B10C
+                    bne.b    lbC00B10C
                     sf       (a5)
 lbC00B10C:          rts
 
 MGANNET:            addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B12E
+                    bpl.b    lbC00B12E
                     sub.l    d2,a4
                     move.b   (a4),d7
                     move.b   #5,29(a5)
@@ -9918,7 +9912,7 @@ MGANNET:            addq.b   #1,28(a5)
                     sf       18(a5)
 lbC00B12E:          move.b   d7,31(a5)
                     tst.b    18(a5)
-                    bne.s    lbC00B1B2
+                    bne.b    lbC00B1B2
                     move.w   2(a5),d0
                     add.w    6(a5),d0
                     move.w   d0,2(a5)
@@ -9927,15 +9921,15 @@ lbC00B12E:          move.b   d7,31(a5)
                     bsr      SPR_LANDCHK
                     move.w   d1,4(a5)
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00B166
+                    bmi.b    lbC00B166
                     cmp.w    12(a5),d0
-                    bgt.s    lbC00B18E
+                    bgt.b    lbC00B18E
                     rts
 
 lbC00B166:          cmp.b    #33,28(a5)
-                    beq.s    lbC00B1AA
+                    beq.b    lbC00B1AA
                     cmp.b    #28,28(a5)
-                    bmi.s    lbC00B17C
+                    bmi.b    lbC00B17C
                     rts
 
 lbC00B17C:          clr.w    6(a5)
@@ -9944,9 +9938,9 @@ lbC00B17C:          clr.w    6(a5)
                     rts
 
 lbC00B18E:          cmp.b    #33,28(a5)
-                    beq.s    lbC00B1A2
+                    beq.b    lbC00B1A2
                     cmp.b    #28,28(a5)
-                    bmi.s    lbC00B17C
+                    bmi.b    lbC00B17C
                     rts
 
 lbC00B1A2:          move.w   #-1,6(a5)
@@ -9958,41 +9952,41 @@ lbC00B1AA:          move.w   #1,6(a5)
 lbC00B1B2:          rts
 
 CGANNET_CTRL:       tst.b    18(a5)
-                    bne.s    lbC00B216
+                    bne.b    lbC00B216
                     move.w   ZOOL_X,d2
                     sub.w    2(a5),d2
-                    bpl.s    lbC00B1D6
+                    bpl.b    lbC00B1D6
                     tst.w    6(a5)
-                    bmi.s    _RANDOM7
-                    bra.s    lbC00B1DE
+                    bmi.b    _RANDOM7
+                    bra.b    lbC00B1DE
 
 lbC00B1D6:          tst.w    6(a5)
-                    bgt.s    _RANDOM7
+                    bgt.b    _RANDOM7
 lbC00B1DE:          cmp.w    #39,30(a5)
-                    beq.s    lbC00B1F6
+                    beq.b    lbC00B1F6
                     tst.w    6(a5)
-                    ble.s    lbC00B1F6
+                    ble.b    lbC00B1F6
                     add.w    #35,30(a5)
 lbC00B1F6:          rts
 
 _RANDOM7:           bsr      RANDOM
                     and.w    #$7FFF,d0
                     cmp.w    #2000,d0
-                    bpl.s    lbC00B1DE
+                    bpl.b    lbC00B1DE
                     st       18(a5)
                     move.b   #6,29(a5)
                     sf       28(a5)
-                    bra.s    lbC00B1DE
+                    bra.b    lbC00B1DE
 
 lbC00B216:          cmp.b    #16,28(a5)
-                    bne.s    lbC00B1DE
-                    bsr.s    GANN_FIRE
-                    bne.s    lbC00B1DE
+                    bne.b    lbC00B1DE
+                    bsr.b    GANN_FIRE
+                    bne.b    lbC00B1DE
                     move.l   a5,-(sp)
                     lea      EPOP_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.l   (sp)+,a5
-                    bra.s    lbC00B1DE
+                    bra.b    lbC00B1DE
 
 GANN_FIRE:          move.w   SEED,d0
                     and.w    #3,d0
@@ -10001,7 +9995,7 @@ GANN_FIRE:          move.w   SEED,d0
                     sub.l    STAGE_SPRS,a6
                     add.l    #SPR_DATA,a6
                     tst.b    (a6)
-                    bne.s    lbC00B2A0
+                    bne.b    lbC00B2A0
                     move.w   d0,30(a6)
                     move.w   2(a5),2(a6)
                     addq.w   #4,2(a6)
@@ -10020,7 +10014,7 @@ GANN_FIRE:          move.w   SEED,d0
 
 lbC00B2A0:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00B2EE
+                    bne.b    lbC00B2EE
                     move.w   d0,30(a6)
                     move.w   2(a5),2(a6)
                     addq.w   #4,2(a6)
@@ -10031,7 +10025,7 @@ lbC00B2A0:          lea      48(a6),a6
                     move.w   #4,6(a6)
                     clr.w    40(a6)
                     tst.w    6(a5)
-                    bpl.s    lbC00B336
+                    bpl.b    lbC00B336
                     sub.w    #16,2(a6)
                     move.w   #-4,6(a6)
                     move.w   #4,ccr
@@ -10039,7 +10033,7 @@ lbC00B2A0:          lea      48(a6),a6
 
 lbC00B2EE:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00B33A
+                    bne.b    lbC00B33A
                     move.w   d0,30(a6)
                     move.w   2(a5),2(a6)
                     addq.w   #4,2(a6)
@@ -10050,20 +10044,20 @@ lbC00B2EE:          lea      48(a6),a6
                     move.w   #4,6(a6)
                     clr.w    40(a6)
                     tst.w    6(a5)
-                    bpl.s    lbC00B336
+                    bpl.b    lbC00B336
                     sub.w    #16,2(a6)
                     move.w   #-4,6(a6)
 lbC00B336:          move.w   #4,ccr
 lbC00B33A:          rts
 
 MBOUNCER:           tst.b    29(a5)
-                    beq.s    lbC00B364
+                    beq.b    lbC00B364
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bmi.s    lbC00B35A
+                    bmi.b    lbC00B35A
                     addq.b   #1,28(a5)
                     move.b   d7,31(a5)
-                    bra.s    lbC00B364
+                    bra.b    lbC00B364
 
 lbC00B35A:          sf       28(a5)
                     sub.l    d2,a4
@@ -10074,11 +10068,11 @@ lbC00B364:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
                     btst     #1,19(a5)
-                    beq.s    lbC00B3DC
+                    beq.b    lbC00B3DC
                     move.w   8(a5),d2
                     addq.w   #4,d2
                     cmp.w    #128,d2
-                    ble.s    lbC00B394
+                    ble.b    lbC00B394
                     move.w   #128,d2
 lbC00B394:          move.w   d2,8(a5)
                     asr.w    #4,d2
@@ -10087,17 +10081,17 @@ lbC00B394:          move.w   d2,8(a5)
                     subq.w   #8,d1
                     bsr      SPR_WALLCHK
                     tst.b    WALLED
-                    bne.s    lbC00B3DC
+                    bne.b    lbC00B3DC
                     addq.w   #8,d1
                     tst.w    8(a5)
-                    ble.s    lbC00B3DA
+                    ble.b    lbC00B3DA
                     bsr      SPR_LANDCHK
                     tst.b    GROUNDED
-                    beq.s    lbC00B3DA
+                    beq.b    lbC00B3DA
                     move.w   d1,4(a5)
                     neg.w    8(a5)
                     add.w    #32,8(a5)
-                    bpl.s    lbC00B3DC
+                    bpl.b    lbC00B3DC
 lbC00B3DA:          rts
 
 lbC00B3DC:          sf       (a5)
@@ -10108,7 +10102,7 @@ CNO_CTRL:           rts
 MWALLPATROL:        addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B3F8
+                    bpl.b    lbC00B3F8
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
@@ -10122,9 +10116,9 @@ lbC00B3F8:          move.b   d7,31(a5)
                     asr.l    #4,d1
                     move.w   d1,4(a5)
                     cmp.w    10(a5),d1
-                    bmi.s    lbC00B426
+                    bmi.b    lbC00B426
                     cmp.w    12(a5),d1
-                    bpl.s    lbC00B42C
+                    bpl.b    lbC00B42C
                     rts
 
 lbC00B426:          addq.w   #1,8(a5)
@@ -10136,7 +10130,7 @@ lbC00B42C:          subq.w   #1,8(a5)
 MGRNDPATROL:        addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B448
+                    bpl.b    lbC00B448
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
@@ -10150,9 +10144,9 @@ lbC00B448:          move.b   d7,31(a5)
                     asr.l    #4,d1
                     move.w   d1,2(a5)
                     cmp.w    10(a5),d1
-                    bmi.s    lbC00B476
+                    bmi.b    lbC00B476
                     cmp.w    12(a5),d1
-                    bpl.s    lbC00B47C
+                    bpl.b    lbC00B47C
                     rts
 
 lbC00B476:          addq.w   #1,6(a5)
@@ -10164,7 +10158,7 @@ lbC00B47C:          subq.w   #1,6(a5)
 MFLYBIRD:           tst.b    18(a5)
                     beq      lbC00B594
                     cmp.b    #2,18(a5)
-                    bmi.s    lbC00B49A
+                    bmi.b    lbC00B49A
                     beq      lbC00B5C6
                     rts
 
@@ -10172,7 +10166,7 @@ lbC00B49A:          move.b   #9,29(a5)
                     addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B4B6
+                    bpl.b    lbC00B4B6
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
@@ -10180,9 +10174,9 @@ lbC00B4B6:          move.b   d7,31(a5)
                     move.w   ZOOL_X,d2
                     move.w   ZOOL_Y,d3
                     sub.w    4(a5),d3
-                    bmi.s    lbC00B4E6
+                    bmi.b    lbC00B4E6
                     tst.w    8(a5)
-                    bmi.s    lbC00B4E6
+                    bmi.b    lbC00B4E6
                     bsr      RANDOM
                     and.w    #$7FFF,d0
                     cmp.w    #1000,d0
@@ -10204,49 +10198,49 @@ lbC00B4E6:          move.l   64(a5),d1
                     asr.l    #4,d0
                     move.w   d0,2(a5)
                     cmp.w    10(a5),d0
-                    bmi.s    lbC00B52A
+                    bmi.b    lbC00B52A
                     cmp.w    12(a5),d0
-                    bpl.s    lbC00B542
-                    bra.s    lbC00B556
+                    bpl.b    lbC00B542
+                    bra.b    lbC00B556
 
 lbC00B52A:          addq.w   #4,6(a5)
                     cmp.w    #64,6(a5)
-                    ble.s    lbC00B556
+                    ble.b    lbC00B556
                     move.w   #64,6(a5)
-                    bra.s    lbC00B556
+                    bra.b    lbC00B556
 
 lbC00B542:          subq.w   #4,6(a5)
                     cmp.w    #-64,6(a5)
-                    bgt.s    lbC00B556
+                    bgt.b    lbC00B556
                     move.w   #-64,6(a5)
 lbC00B556:          cmp.w    60(a5),d1
-                    bmi.s    lbC00B568
+                    bmi.b    lbC00B568
                     cmp.w    62(a5),d1
-                    bpl.s    lbC00B57E
+                    bpl.b    lbC00B57E
                     rts
 
 lbC00B568:          addq.w   #4,8(a5)
                     cmp.w    #64,8(a5)
-                    ble.s    lbC00B592
+                    ble.b    lbC00B592
                     move.w   #64,8(a5)
                     rts
 
 lbC00B57E:          subq.w   #4,8(a5)
                     cmp.w    #-64,8(a5)
-                    bgt.s    lbC00B592
+                    bgt.b    lbC00B592
                     move.w   #-64,8(a5)
 lbC00B592:          rts
 
 lbC00B594:          addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B5AA
+                    bpl.b    lbC00B5AA
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
 lbC00B5AA:          move.b   d7,31(a5)
                     subq.w   #1,52(a5)
-                    bne.s    lbC00B592
+                    bne.b    lbC00B592
                     move.b   #9,29(a5)
                     sf       28(a5)
                     move.b   #1,18(a5)
@@ -10271,19 +10265,19 @@ lbC00B5C6:          move.w   #14,30(a5)
                     move.w   d0,2(a5)
                     addq.w   #4,8(a5)
                     cmp.w    #96,8(a5)
-                    ble.s    lbC00B610
+                    ble.b    lbC00B610
                     move.w   #96,8(a5)
 lbC00B610:          tst.w    6(a5)
-                    bmi.s    lbC00B630
+                    bmi.b    lbC00B630
                     addq.w   #4,6(a5)
                     cmp.w    #96,6(a5)
-                    ble.s    _SPR_LANDCHK
+                    ble.b    _SPR_LANDCHK
                     move.w   #96,6(a5)
-                    bra.s    _SPR_LANDCHK
+                    bra.b    _SPR_LANDCHK
 
 lbC00B630:          subq.w   #4,6(a5)
                     cmp.w    #-96,6(a5)
-                    bpl.s    _SPR_LANDCHK
+                    bpl.b    _SPR_LANDCHK
                     move.w   #-96,6(a5)
 _SPR_LANDCHK:       bsr      SPR_LANDCHK
                     tst.b    GROUNDED
@@ -10295,7 +10289,7 @@ _SPR_LANDCHK:       bsr      SPR_LANDCHK
                     move.w   #-16,8(a5)
                     move.b   #1,$12(a5)
                     tst.w    6(a5)
-                    bmi.s    lbC00B684
+                    bmi.b    lbC00B684
                     move.w   #-32,6(a5)
                     rts
 
@@ -10303,10 +10297,10 @@ lbC00B684:          move.w   #32,6(a5)
                     rts
 
 lbC00B68C:          sub.w    2(a5),d2
-                    bmi.s    lbC00B6A0
+                    bmi.b    lbC00B6A0
                     tst.w    6(a5)
                     ble      lbC00B4E6
-                    bra.s    lbC00B6A8
+                    bra.b    lbC00B6A8
 
 lbC00B6A0:          tst.w    6(a5)
                     bpl      lbC00B4E6
@@ -10314,21 +10308,21 @@ lbC00B6A8:          move.b   #2,18(a5)
                     bra      lbC00B5C6
 
 CFLYB_CTRL:         tst.w    6(a5)
-                    bgt.s    lbC00B6BC
+                    bgt.b    lbC00B6BC
                     rts
 
 lbC00B6BC:          add.w    #35,30(a5)
                     rts
 
 CFLYB2_CTRL:        tst.w    6(a5)
-                    bgt.s    lbC00B6D0
-                    bra.s    lbC00B6D6
+                    bgt.b    lbC00B6D0
+                    bra.b    lbC00B6D6
 
 lbC00B6D0:          add.w    #35,30(a5)
 lbC00B6D6:          move.w   2(a5),d0
                     move.w   4(a5),d1
                     bsr      ONSCR_CHK
-                    beq.s    lbC00B6E8
+                    beq.b    lbC00B6E8
                     rts
 
 lbC00B6E8:          sf       (a5)
@@ -10338,7 +10332,7 @@ MFLYBIRD2:          move.b   #9,29(a5)
 MFLYBIRD3:          addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B708
+                    bpl.b    lbC00B708
                     sub.l    d2,a4
                     move.b   (a4),d7
                     sf       28(a5)
@@ -10360,31 +10354,31 @@ lbC00B708:          move.b   d7,31(a5)
                     asr.l    #4,d0
                     move.w   d0,2(a5)
                     cmp.w    60(a5),d1
-                    bmi.s    lbC00B74E
+                    bmi.b    lbC00B74E
                     cmp.w    62(a5),d1
-                    bpl.s    lbC00B764
+                    bpl.b    lbC00B764
                     rts
 
 lbC00B74E:          addq.w   #4,8(a5)
                     cmp.w    #64,8(a5)
-                    ble.s    lbC00B778
+                    ble.b    lbC00B778
                     move.w   #64,8(a5)
                     rts
 
 lbC00B764:          subq.w   #4,8(a5)
                     cmp.w    #-64,8(a5)
-                    bgt.s    lbC00B778
+                    bgt.b    lbC00B778
                     move.w   #-64,8(a5)
 lbC00B778:          rts
 
 MSPITTER:           tst.b    18(a5)
-                    beq.s    lbC00B790
+                    beq.b    lbC00B790
                     cmp.b    #2,18(a5)
-                    bne.s    lbC00B7B4
+                    bne.b    lbC00B7B4
                     bra      lbC00B860
 
 lbC00B790:          subq.w   #1,10(a5)
-                    bmi.s    lbC00B79A
+                    bmi.b    lbC00B79A
                     rts
 
 lbC00B79A:          st       18(a5)
@@ -10395,11 +10389,11 @@ lbC00B79A:          st       18(a5)
                     rts
 
 lbC00B7B4:          subq.w   #1,10(a5)
-                    beq.s    lbC00B834
+                    beq.b    lbC00B834
                     btst     #4,11(a5)
-                    beq.s    lbC00B7CE
+                    beq.b    lbC00B7CE
                     st       48(a5)
-                    bra.s    lbC00B818
+                    bra.b    lbC00B818
 
 lbC00B7CE:          sf       48(a5)
                     bsr      RANDOM
@@ -10415,18 +10409,18 @@ lbC00B7CE:          sf       48(a5)
                     add.w    #10,d0
                     subq.w   #5,d1
                     subq.w   #4,d2
-                    bne.s    _SPIT_FIRE0
+                    bne.b    _SPIT_FIRE0
                     addq.w   #4,d2
-_SPIT_FIRE0:        bsr.s    SPIT_FIRE
-                    bne.s    lbC00B818
+_SPIT_FIRE0:        bsr.b    SPIT_FIRE
+                    bne.b    lbC00B818
                     move.l   a5,-(sp)
                     lea      EPOP_FX,a5
-                    jsr      ADD_SFX
+                    bsr      ADD_SFX
                     move.l   (sp)+,a5
 lbC00B818:          addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B82E
+                    bpl.b    lbC00B82E
                     subq.b   #2,28(a5)
                     move.b   #33,d7
 lbC00B82E:          move.b   d7,31(a5)
@@ -10445,7 +10439,7 @@ lbC00B848:          sf       18(a5)
                     rts
 
 lbC00B860:          subq.w   #1,10(a5)
-                    bmi.s    lbC00B848
+                    bmi.b    lbC00B848
                     rts
 
 CSPIT_CTRL:         rts
@@ -10454,11 +10448,11 @@ SPIT_FIRE:          move.l   EGG_BOMBS,a6
                     sub.l    STAGE_SPRS,a6
                     add.l    #SPR_DATA,a6
                     tst.b    (a6)
-                    bne.s    lbC00B8A2
+                    bne.b    lbC00B8A2
                     move.w   d7,30(a6)
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
-                    clr.w    $28(a6)
+                    clr.w    40(a6)
                     st       (a6)
                     move.w   d3,8(a6)
                     move.w   d2,6(a6)
@@ -10467,7 +10461,7 @@ SPIT_FIRE:          move.l   EGG_BOMBS,a6
 
 lbC00B8A2:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00B8CC
+                    bne.b    lbC00B8CC
                     move.w   d7,30(a6)
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
@@ -10480,7 +10474,7 @@ lbC00B8A2:          lea      48(a6),a6
 
 lbC00B8CC:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00B8F4
+                    bne.b    lbC00B8F4
                     move.w   d7,30(a6)
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
@@ -10492,12 +10486,12 @@ lbC00B8CC:          lea      48(a6),a6
 lbC00B8F4:          rts
 
 SPIT_FIRE5:         bsr      SPIT_FIRE
-                    bne.s    lbC00B900
+                    bne.b    lbC00B900
                     rts
 
 lbC00B900:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00B92A
+                    bne.b    lbC00B92A
                     move.w   d7,30(a6)
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
@@ -10510,7 +10504,7 @@ lbC00B900:          lea      48(a6),a6
 
 lbC00B92A:          lea      48(a6),a6
                     tst.b    (a6)
-                    bne.s    lbC00B952
+                    bne.b    lbC00B952
                     move.w   d7,30(a6)
                     move.w   d0,2(a6)
                     move.w   d1,4(a6)
@@ -10524,21 +10518,21 @@ lbC00B952:          rts
 MNO_MOVE:           rts
 
 MSWAN_BEAK:         tst.b    INAIR
-                    bne.s    lbC00B9B4
+                    bne.b    lbC00B9B4
                     move.w   ZOOL_X,d2
                     add.w    #16,d2
                     sub.w    2(a5),d2
-                    bmi.s    lbC00B9B4
+                    bmi.b    lbC00B9B4
                     cmp.w    #256,d2
-                    bpl.s    lbC00B9B4
+                    bpl.b    lbC00B9B4
                     move.w   ZOOL_Y,d3
                     add.w    #80,d3
                     sub.w    4(a5),d3
-                    bmi.s    lbC00B9B4
+                    bmi.b    lbC00B9B4
                     cmp.w    #192,d3
-                    bpl.s    lbC00B9B4
+                    bpl.b    lbC00B9B4
                     tst.b    12(a5)
-                    bne.s    lbC00B9B8
+                    bne.b    lbC00B9B8
                     move.w   #25,-12(a5)
                     move.w   #37,30(a5)
                     move.w   #40,10(a5)
@@ -10547,9 +10541,9 @@ MSWAN_BEAK:         tst.b    INAIR
 
 lbC00B9B4:          sf       12(a5)
 lbC00B9B8:          tst.w    10(a5)
-                    beq.s    lbC00B9CE
+                    beq.b    lbC00B9CE
                     subq.w   #1,10(a5)
-                    bne.s    lbC00B9D0
+                    bne.b    lbC00B9D0
                     move.w   #36,30(a5)
 lbC00B9CE:          rts
 
@@ -10559,28 +10553,28 @@ lbC00B9D0:          move.w   #25,-12(a5)
 MSWAN_EYE:          addq.b   #1,28(a5)
                     bsr      GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00B9EE
+                    bpl.b    lbC00B9EE
                     sf       28(a5)
                     move.b   #25,d7
 lbC00B9EE:          move.b   d7,31(a5)
                     rts
 
 MPEACOCK:           tst.b    INAIR
-                    bne.s    lbC00BA4C
+                    bne.b    lbC00BA4C
                     move.w   ZOOL_X,d2
                     add.w    #96,d2
                     sub.w    2(a5),d2
-                    bmi.s    lbC00BA4C
+                    bmi.b    lbC00BA4C
                     cmp.w    #224,d2
-                    bpl.s    lbC00BA4C
+                    bpl.b    lbC00BA4C
                     move.w   ZOOL_Y,d3
                     add.w    #80,d3
                     sub.w    4(a5),d3
-                    bmi.s    lbC00BA4C
+                    bmi.b    lbC00BA4C
                     cmp.w    #80,d3
-                    bpl.s    lbC00BA4C
+                    bpl.b    lbC00BA4C
                     tst.b    12(a5)
-                    bne.s    lbC00BA50
+                    bne.b    lbC00BA50
                     move.w   #27,30(a5)
                     move.w   #40,10(a5)
                     st       12(a5)
@@ -10588,16 +10582,16 @@ MPEACOCK:           tst.b    INAIR
 
 lbC00BA4C:          sf       12(a5)
 lbC00BA50:          tst.w    10(a5)
-                    beq.s    lbC00BA66
+                    beq.b    lbC00BA66
                     subq.w   #1,10(a5)
-                    bne.s    lbC00BA66
+                    bne.b    lbC00BA66
                     move.w   #38,30(a5)
 lbC00BA66:          rts
 
 MNESTIES:           addq.b   #1,28(a5)
-                    bsr.s    GET_SPR
+                    bsr.b    GET_SPR
                     move.b   (a4),d7
-                    bpl.s    lbC00BA7E
+                    bpl.b    lbC00BA7E
                     sf       28(a5)
                     sub.l    d2,a4
                     move.b   (a4),d7
@@ -10607,15 +10601,15 @@ lbC00BA7E:          move.b   d7,31(a5)
 ONSCR_CHK:          move.w   XPOS,d2
                     sub.w    #128,d2
                     sub.w    d0,d2
-                    bpl.s    lbC00BAC0
+                    bpl.b    lbC00BAC0
                     cmp.w    #-576,d2
-                    bmi.s    lbC00BAC0
+                    bmi.b    lbC00BAC0
                     move.w   MAP_LINE,d2
                     sub.w    #92,d2
                     sub.w    d1,d2
-                    bpl.s    lbC00BAC0
+                    bpl.b    lbC00BAC0
                     cmp.w    #-440,d2
-                    bmi.s    lbC00BAC0
+                    bmi.b    lbC00BAC0
                     bset     #1,19(a5)
                     move.w   #0,ccr
                     rts
@@ -10627,8 +10621,8 @@ lbC00BAC0:          bclr     #1,19(a5)
 GET_SPR:            lea      ANIMS_TAB,a4
                     moveq    #0,d2
                     move.b   29(a5),d2
-                    lsl.w    #2,d2
-                    move.l   0(a4,d2.w),a4
+                    ;lsl.w    #2,d2
+                    move.l   0(a4,d2.w*4),a4
                     moveq    #0,d2
                     move.b   28(a5),d2
                     lea      0(a4,d2.w),a4
@@ -10636,29 +10630,29 @@ GET_SPR:            lea      ANIMS_TAB,a4
 
 SPR_LANDCHK:        bsr      CHECK_TILET
                     tst.b    CUSTOM_ON
-                    bne.s    lbC00BB62
+                    bne.b    lbC00BB62
                     tst.b    d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #4,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #10,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #$16,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #$47,d7
-                    bmi.s    lbC00BB26
+                    bmi.b    lbC00BB26
                     cmp.b    #$4D,d7
-                    ble.s    lbC00BB5A
+                    ble.b    lbC00BB5A
 lbC00BB26:          cmp.b    #11,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #$16,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #12,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #$12,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     cmp.b    #$13,d7
-                    beq.s    lbC00BB5A
+                    beq.b    lbC00BB5A
                     and.w    #$FFF0,d1
                     move.b   d7,GROUNDED
                     rts
@@ -10672,37 +10666,37 @@ lbC00BB62:          st       GROUNDED
                     rts
 
 SPR_WALLCHK:        tst.w    6(a5)
-                    beq.s    lbC00BBF4
+                    beq.b    lbC00BBF4
                     move.w   d0,-(sp)
                     bsr      CHECK_TILE2
                     tst.b    CUSTOM_ON
-                    bne.s    lbC00BBF6
+                    bne.b    lbC00BBF6
                     tst.b    d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #4,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #10,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #$16,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #$47,d7
-                    bmi.s    lbC00BBB4
+                    bmi.b    lbC00BBB4
                     cmp.b    #$4D,d7
-                    ble.s    lbC00BBF6
+                    ble.b    lbC00BBF6
 lbC00BBB4:          cmp.b    #11,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #12,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #$16,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #3,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #5,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #$12,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     cmp.b    #$13,d7
-                    beq.s    lbC00BBF6
+                    beq.b    lbC00BBF6
                     st       WALLED
                     move.w   (sp)+,d0
 lbC00BBF4:          rts
@@ -10739,7 +10733,7 @@ SCROLL_BUFF:        move.w   XSCROLL,-(sp)
                     move.w   (sp)+,YSCROLL
                     move.w   (sp)+,XSCROLL
                     tst.b    ANDYFRAME
-                    beq.s    lbC00BCA2
+                    beq.b    lbC00BCA2
                     move.w   OLD_XSCR,d0
                     move.w   OLD_YSCR,d1
                     move.w   XSCROLL,OLD_XSCR
@@ -10747,7 +10741,7 @@ SCROLL_BUFF:        move.w   XSCROLL,-(sp)
                     add.w    d0,XSCROLL
                     add.w    d1,YSCROLL
                     move.l   #UNDRAW_TABB,UNDRAW_PTR
-                    bra.s    SCROLL_B
+                    bra.b    SCROLL_B
 
 lbC00BCA2:          move.w   OLD_XSCR,d0
                     move.w   OLD_YSCR,d1
@@ -10756,13 +10750,13 @@ lbC00BCA2:          move.w   OLD_XSCR,d0
                     add.w    d0,XSCROLL
                     add.w    d1,YSCROLL
                     move.l   #UNDRAW_TABA,UNDRAW_PTR
-                    bra.s    SCROLL_A
+                    bra.b    SCROLL_A
 
 SCROLL_C:           lea      SCROLL,a0
                     lea      SCROLLC,a1
                     movem.l  (a1),d0-d4
                     movem.l  d0-d4,(a0)
-                    bsr.s    SCRO
+                    bsr.b    SCRO
                     lea      SCROLL,a1
                     lea      SCROLLC,a0
                     movem.l  (a1),d0-d4
@@ -10773,7 +10767,7 @@ SCROLL_B:           lea      SCROLL,a0
                     lea      SCROLLB,a1
                     movem.l  (a1),d0-d4
                     movem.l  d0-d4,(a0)
-                    bsr.s    SCRO
+                    bsr.b    SCRO
                     lea      SCROLL,a1
                     lea      SCROLLB,a0
                     movem.l  (a1),d0-d4
@@ -10784,7 +10778,7 @@ SCROLL_A:           lea      SCROLL,a0
                     lea      SCROLLA,a1
                     movem.l  (a1),d0-d4
                     movem.l  d0-d4,(a0)
-                    bsr.s    SCRO
+                    bsr.b    SCRO
                     lea      SCROLL,a1
                     lea      SCROLLA,a0
                     movem.l  (a1),d0-d4
@@ -10795,14 +10789,14 @@ SCRO:               move.l   SCROLL,a3
                     lea      (a3),a4
                     add.l    #$CC00,a3
                     tst.w    XSCROLL
-                    beq.s    lbC00BD8E
-                    bmi.s    _SCRO_RIGHT
+                    beq.b    lbC00BD8E
+                    bmi.b    _SCRO_RIGHT
                     bsr      SCRO_LEFT
-                    bra.s    lbC00BD8E
+                    bra.b    lbC00BD8E
 
 _SCRO_RIGHT:        bsr      SCRO_RIGHT
 lbC00BD8E:          tst.w    YSCROLL
-                    beq.s    lbC00BDA0
+                    beq.b    lbC00BDA0
                     bmi      SCRO_DOWN
                     bra      SCRO_UP
 
@@ -10815,12 +10809,12 @@ DUMP_ROW:           move.w   #21-1,d7
                     move.l   #$FFFFFFFF,$44(a5)
                     move.l   #$9F00000,$40(a5)
 .LOOP:          
-                    WAIT_BLITTER
                     moveq    #0,d0
                     move.w   (a0)+,d0
                     lsl.l    #7,d0
                     move.l   TILES,a2
                     add.l    d0,a2
+                    WAIT_BLITTER
                     move.l   a2,$50(a5)
                     move.l   a1,$54(a5)
                     move.w   #$1001,$58(a5)
@@ -10839,16 +10833,17 @@ DUMP_COL:           move.w   #17-1,d7
                     move.l   #$FFFFFFFF,$44(a5)
                     move.l   #$9F00000,$40(a5)
 .LOOP:
-                    WAIT_BLITTER
                     moveq    #0,d0
                     move.w   (a0),d0
                     lsl.l    #7,d0
                     move.l   TILES,a2
                     add.l    d0,a2
                     cmp.l    a3,a1
-                    bmi.s    .WRAP
+                    bmi.b    .WRAP
                     sub.l    #52224,a1
-.WRAP:              move.l   a2,$50(a5)
+.WRAP:
+                    WAIT_BLITTER
+                    move.l   a2,$50(a5)
                     move.l   a1,$54(a5)
                     move.w   #$1001,$58(a5)
                     add.l    d2,a0
@@ -10859,11 +10854,11 @@ DUMP_COL:           move.w   #17-1,d7
 
 SCRO_UP:            move.w   YSCROLL,d0
                     cmp.w    #16,d0
-                    ble.s    lbC00BF56
+                    ble.b    lbC00BF56
                     sub.w    #16,YSCROLL
                     moveq    #16,d0
-                    bsr.s    lbC00BF56
-                    bra.s    SCRO_UP
+                    bsr.b    lbC00BF56
+                    bra.b    SCRO_UP
 
 lbC00BF56:          add.w    d0,YSCRO
                     add.w    d0,MAP_LINE
@@ -10871,11 +10866,11 @@ lbC00BF56:          add.w    d0,YSCRO
                     mulu     #192,d0
                     add.l    d0,BUFF_PTR
                     cmp.l    BUFF_PTR,a3
-                    bgt.s    lbC00BF8E
+                    bgt.b    lbC00BF8E
                     sub.l    #52224,BUFF_PTR
                     sub.w    #272,YSCRO
 lbC00BF8E:          bclr     #4,YREM
-                    bne.s    lbC00BF9C
+                    bne.b    lbC00BF9C
                     rts
 
 lbC00BF9C:          move.l   MAP_PTR,a0
@@ -10889,7 +10884,7 @@ lbC00BF9C:          move.l   MAP_PTR,a0
                     move.l   SCROLL,a1
                     move.w   YSCRO,d0
                     sub.w    #16,d0
-                    bpl.s    lbC00BFD2
+                    bpl.b    lbC00BFD2
                     add.w    #272,d0
 lbC00BFD2:          and.w    #$FFF0,d0
                     mulu     #192,d0
@@ -10898,11 +10893,11 @@ lbC00BFD2:          and.w    #$FFF0,d0
 
 SCRO_DOWN:          move.w   YSCROLL,d0
                     cmp.w    #-16,d0
-                    bpl.s    lbC00BFFE
+                    bpl.b    lbC00BFFE
                     add.w    #16,YSCROLL
                     moveq    #-16,d0
-                    bsr.s    lbC00BFFE
-                    bra.s    SCRO_DOWN
+                    bsr.b    lbC00BFFE
+                    bra.b    SCRO_DOWN
 
 lbC00BFFE:          add.w    d0,YSCRO
                     add.w    d0,MAP_LINE
@@ -10910,11 +10905,11 @@ lbC00BFFE:          add.w    d0,YSCRO
                     muls     #192,d0
                     add.l    d0,BUFF_PTR
                     cmp.l    BUFF_PTR,a4
-                    ble.s    lbC00C036
+                    ble.b    lbC00C036
                     add.l    #52224,BUFF_PTR
                     add.w    #272,YSCRO
 lbC00C036:          tst.b    YREM
-                    bmi.s    lbC00C042
+                    bmi.b    lbC00C042
                     rts
 
 lbC00C042:          add.b    #16,YREM
@@ -10933,14 +10928,14 @@ lbC00C042:          add.b    #16,YREM
 
 SCRO_LEFT:          move.w   XSCROLL,d0
                     cmp.w    #16,d0
-                    ble.s    lbC00C09A
+                    ble.b    lbC00C09A
                     sub.w    #16,XSCROLL
                     moveq    #16,d0
-                    bsr.s    lbC00C09A
-                    bra.s    SCRO_LEFT
+                    bsr.b    lbC00C09A
+                    bra.b    SCRO_LEFT
 
 lbC00C09A:          sub.b    d0,XREM
-                    bmi.s    lbC00C0A6
+                    bmi.b    lbC00C0A6
                     rts
 
 lbC00C0A6:          add.b    #16,XREM
@@ -10962,15 +10957,15 @@ lbC00C0A6:          add.b    #16,XREM
 
 SCRO_RIGHT:         move.w   XSCROLL,d0
                     cmp.w    #-16,d0
-                    bpl.s    lbC00C10C
+                    bpl.b    lbC00C10C
                     add.w    #16,XSCROLL
                     moveq    #-16,d0
-                    bsr.s    lbC00C10C
-                    bra.s    SCRO_RIGHT
+                    bsr.b    lbC00C10C
+                    bra.b    SCRO_RIGHT
 
 lbC00C10C:          sub.b    d0,XREM
                     bclr     #4,XREM
-                    bne.s    lbC00C120
+                    bne.b    lbC00C120
                     rts
 
 lbC00C120:          subq.l   #2,SCROLL
@@ -10997,8 +10992,7 @@ lbC00C168:          move.w   d0,6(a0)
                     swap     d0
                     add.l    #48,d0
                     addq.l   #8,a0
-                    dbra     d1,lbC00C168
-                    
+                    dbra     d1,lbC00C168                    
                     lea      RESET_PTRS,a0
                     move.l   SCROLL,d0
                     move.w   #4-1,d1
@@ -11009,19 +11003,18 @@ lbC00C190:          move.w   d0,6(a0)
                     add.l    #48,d0
                     addq.l   #8,a0
                     dbra     d1,lbC00C190
-                    
                     move.b   XREM,d0
                     and.w    #$f,d0
                     move.w   d0,HORZ_OFF
                     move.w   #272,d7
                     sub.w    YSCRO,d7
                     cmp.w    #256,d7
-                    bpl.s    lbC00C1F0
+                    bpl.b    lbC00C1F0
                     add.w    #59,d7
                     btst     #8,d7
-                    beq.s    lbC00C1E6
+                    beq.b    lbC00C1E6
                     subq.b   #1,d7
-                    bmi.s    lbC00C1F8
+                    bmi.b    lbC00C1F8
                     move.b   #1,RESET_POS
                     rts
 
@@ -11063,12 +11056,12 @@ lbC00C23A:          move.w   d0,6(a0)
                     move.w   #272,d7
                     sub.w    YSCRO,d7
                     cmp.w    #256,d7
-                    bpl.s    lbC00C29A
+                    bpl.b    lbC00C29A
                     add.w    #59,d7
                     btst     #8,d7
-                    beq.s    lbC00C290
+                    beq.b    lbC00C290
                     subq.b   #1,d7
-                    bmi.s    lbC00C2A2
+                    bmi.b    lbC00C2A2
                     move.b   #1,RESET_POS
                     rts
 
@@ -11084,35 +11077,35 @@ lbC00C2A2:          move.b   #2,RESET_POS
 
 ; bacground scroll
 SCRO2_NOW:          move.w   PARA_XSCRO,d0
-                    beq.s    lbC00C32C
-                    bpl.s    lbC00C2EC
+                    beq.b    lbC00C32C
+                    bpl.b    lbC00C2EC
                     add.w    PARA_XREM,d0
-                    bpl.s    lbC00C326
+                    bpl.b    lbC00C326
 lbC00C2C4:          subq.l   #2,PLAYF_BPL1
                     subq.l   #2,PLAYF_BPL2
                     subq.l   #2,PLAYF_BPL3
                     subq.l   #2,PLAYF_BPL4
                     add.w    #16,d0
-                    bmi.s    lbC00C2C4
+                    bmi.b    lbC00C2C4
                     move.w   d0,PARA_XREM
-                    bra.s    lbC00C32C
+                    bra.b    lbC00C32C
 
 lbC00C2EC:          add.w    PARA_XREM,d0
                     cmp.w    #16,d0
-                    bmi.s    lbC00C326
+                    bmi.b    lbC00C326
 lbC00C2FA:          addq.l   #2,PLAYF_BPL1
                     addq.l   #2,PLAYF_BPL2
                     addq.l   #2,PLAYF_BPL3
                     addq.l   #2,PLAYF_BPL4
                     sub.w    #16,d0
                     cmp.w    #16,d0
-                    bpl.s    lbC00C2FA
+                    bpl.b    lbC00C2FA
                     move.w   d0,PARA_XREM
-                    bra.s    lbC00C32C
+                    bra.b    lbC00C32C
 
 lbC00C326:          move.w   d0,PARA_XREM
 lbC00C32C:          move.w   PARA_YSCRO,d0
-                    beq.s    lbC00C356
+                    beq.b    lbC00C356
                     move.w   PARA_WIDTH,d1
                     muls     d0,d1
                     add.l    d1,PLAYF_BPL1
@@ -11154,14 +11147,14 @@ DOCOL:              move.l   DOCOL_RTN,a0
 
 DOCOL_BAND3:        lea      WRITE_COP3,a0
                     move.w   RASTER_BEG,d1
-                    bpl.s    lbC00C3EA
+                    bpl.b    lbC00C3EA
                     subq.w   #2,COLBAND_PTR
                     add.w    #16,d1
                     add.w    #16,RASTER_BEG
-                    bra.s    lbC00C400
+                    bra.b    lbC00C400
 
 lbC00C3EA:          bclr     #4,d1
-                    beq.s    lbC00C400
+                    beq.b    lbC00C400
                     sub.w    #16,RASTER_BEG
                     addq.w   #2,COLBAND_PTR
 lbC00C400:          lea      USED_BAND1,a1
@@ -11181,7 +11174,7 @@ lbC00C400:          lea      USED_BAND1,a1
                     bmi      lbC00C55E
                     beq      lbC00C4DE
                     cmp.b    #1,RESET_POS
-                    beq.s    lbC00C48A
+                    beq.b    lbC00C48A
 lbC00C456:          move.b   d2,(a0)+
                     move.b   #43,(a0)+
                     move.w   d3,(a0)+
@@ -11199,11 +11192,11 @@ lbC00C47E:          dbra     d0,lbC00C456
                     rts
 
 lbC00C48A:          tst.b    OVERFLAG
-                    beq.s    lbC00C4B6
+                    beq.b    lbC00C4B6
                     tst.b    RESETFLAG
-                    bne.s    lbC00C4B6
+                    bne.b    lbC00C4B6
                     cmp.w    d2,d7
-                    bgt.s    lbC00C4B6
+                    bgt.b    lbC00C4B6
                     move.b   d7,(a0)+
                     move.b   #$DF,(a0)+
                     move.w   d3,(a0)+
@@ -11224,13 +11217,13 @@ lbC00C4D2:          dbra     d0,lbC00C48A
 
 lbC00C4DE:          sf       d6
 lbC00C4E0:          tst.b    OVERFLAG
-                    bne.s    lbC00C536
+                    bne.b    lbC00C536
                     tst.b    RESETFLAG
-                    bne.s    lbC00C536
+                    bne.b    lbC00C536
                     cmp.w    d2,d7
-                    ble.s    lbC00C524
+                    ble.b    lbC00C524
                     cmp.w    #$F0,d2
-                    bmi.s    lbC00C536
+                    bmi.b    lbC00C536
                     move.b   d2,(a0)+
                     move.b   #$2B,(a0)+
                     move.w   d3,(a0)+
@@ -11241,7 +11234,7 @@ lbC00C4E0:          tst.b    OVERFLAG
                     move.w   d3,(a0)+
                     bsr      COPYRESET
                     st       RESETFLAG
-                    bra.s    lbC00C542
+                    bra.b    lbC00C542
 
 lbC00C524:          move.b   d7,(a0)+
                     move.b   #$DF,(a0)+
@@ -11279,14 +11272,14 @@ DOCOL_BAND2:        lea      WRITE_COP,a0
                     sf       TOPPAN_DONE
                     sf       BOTPAN_DONE
                     move.w   RASTER_BEG,d1
-                    bpl.s    lbC00C5BE
+                    bpl.b    lbC00C5BE
                     subq.w   #2,COLBAND_PTR
                     add.w    #16,d1
                     add.w    #16,RASTER_BEG
-                    bra.s    lbC00C5D4
+                    bra.b    lbC00C5D4
 
 lbC00C5BE:          bclr     #4,d1
-                    beq.s    lbC00C5D4
+                    beq.b    lbC00C5D4
                     sub.w    #16,RASTER_BEG
                     addq.w   #2,COLBAND_PTR
 lbC00C5D4:          lea      USED_BAND1,a1
@@ -11309,7 +11302,7 @@ lbC00C5D4:          lea      USED_BAND1,a1
                     bmi      lbC00C76A
                     beq      lbC00C6DA
                     cmp.b    #1,RESET_POS
-                    beq.s    lbC00C67A
+                    beq.b    lbC00C67A
 lbC00C63A:          move.b   d2,(a0)+
                     move.b   #$2B,(a0)+
                     move.w   d3,(a0)+
@@ -11329,11 +11322,11 @@ lbC00C66E:          dbra     d0,lbC00C63A
                     rts
 
 lbC00C67A:          tst.b    OVERFLAG
-                    beq.s    lbC00C6AE
+                    beq.b    lbC00C6AE
                     tst.b    RESETFLAG
-                    bne.s    lbC00C6AE
+                    bne.b    lbC00C6AE
                     cmp.w    d2,d7
-                    bgt.s    lbC00C6AE
+                    bgt.b    lbC00C6AE
                     move.b   d7,(a0)+
                     move.b   #$DF,(a0)+
                     move.w   d3,(a0)+
@@ -11356,13 +11349,13 @@ lbC00C6CE:          dbra     d0,lbC00C67A
 
 lbC00C6DA:          sf       d6
 lbC00C6DC:          tst.b    OVERFLAG
-                    bne.s    lbC00C73E
+                    bne.b    lbC00C73E
                     tst.b    RESETFLAG
-                    bne.s    lbC00C73E
+                    bne.b    lbC00C73E
                     cmp.w    d2,d7
-                    ble.s    lbC00C72C
+                    ble.b    lbC00C72C
                     cmp.w    #240,d2
-                    bmi.s    lbC00C73E
+                    bmi.b    lbC00C73E
                     move.b   d2,(a0)+
                     move.b   #$2B,(a0)+
                     move.w   d3,(a0)+
@@ -11375,7 +11368,7 @@ lbC00C6DC:          tst.b    OVERFLAG
                     move.w   d3,(a0)+
                     bsr      COPYRESET
                     st       RESETFLAG
-                    bra.s    lbC00C74E
+                    bra.b    lbC00C74E
 
 lbC00C72C:          move.b   d7,(a0)+
                     move.b   #$DF,(a0)+
@@ -11417,14 +11410,14 @@ DOCOL_BANDS:        lea      WRITE_COP,a0
                     sf       TOPPAN_DONE
                     sf       BOTPAN_DONE
                     move.w   RASTER_BEG,d1
-                    bpl.s    lbC00C7DA
+                    bpl.b    lbC00C7DA
                     subq.w   #2,COLBAND_PTR
                     add.w    #16,d1
                     add.w    #16,RASTER_BEG
-                    bra.s    lbC00C7F0
+                    bra.b    lbC00C7F0
 
 lbC00C7DA:          bclr     #4,d1
-                    beq.s    lbC00C7F0
+                    beq.b    lbC00C7F0
                     sub.w    #16,RASTER_BEG
                     addq.w   #2,COLBAND_PTR
 lbC00C7F0:          lea      USED_BAND1,a1
@@ -11435,7 +11428,7 @@ lbC00C7F0:          lea      USED_BAND1,a1
                     move.w   #-2,d3
                     move.l   #$1820000,d4
                     tst.b    BONUS_CS(pc)
-                    beq.s    lbC00C820
+                    beq.b    lbC00C820
                     move.l   #$18E0000,d4
 lbC00C820:          move.b   #$10,d5
                     move.w   #$11,d0
@@ -11447,7 +11440,7 @@ lbC00C820:          move.b   #$10,d5
                     bmi      lbC00C976
                     beq      lbC00C8EE
                     cmp.b    #1,RESET_POS
-                    beq.s    lbC00C892
+                    beq.b    lbC00C892
 lbC00C856:          bsr      lbC00C9AC
                     bsr      lbC00C9AE
                     move.b   d2,(a0)+
@@ -11469,11 +11462,11 @@ lbC00C886:          dbra     d0,lbC00C856
 lbC00C892:          bsr      lbC00C9AC
                     bsr      lbC00C9AE
                     tst.b    OVERFLAG
-                    beq.s    lbC00C8C6
+                    beq.b    lbC00C8C6
                     tst.b    RESETFLAG
-                    bne.s    lbC00C8C6
+                    bne.b    lbC00C8C6
                     cmp.w    d2,d7
-                    bgt.s    lbC00C8C6
+                    bgt.b    lbC00C8C6
                     move.b   d7,(a0)+
                     move.b   #$DF,(a0)+
                     move.w   d3,(a0)+
@@ -11496,13 +11489,13 @@ lbC00C8EE:          sf       d6
 lbC00C8F0:          bsr      lbC00C9AC
                     bsr      lbC00C9AE
                     tst.b    OVERFLAG
-                    bne.s    lbC00C94E
+                    bne.b    lbC00C94E
                     tst.b    RESETFLAG
-                    bne.s    lbC00C94E
+                    bne.b    lbC00C94E
                     cmp.w    d2,d7
-                    ble.s    lbC00C93C
+                    ble.b    lbC00C93C
                     cmp.w    #$F0,d2
-                    bmi.s    lbC00C94E
+                    bmi.b    lbC00C94E
                     move.b   d2,(a0)+
                     move.b   #$2B,(a0)+
                     move.w   d3,(a0)+
@@ -11513,12 +11506,12 @@ lbC00C8F0:          bsr      lbC00C9AC
                     move.w   d3,(a0)+
                     bsr      COPYRESET
                     st       RESETFLAG
-                    bra.s    lbC00C95A
+                    bra.b    lbC00C95A
 
 lbC00C93C:          move.b   d7,(a0)+
                     move.b   #$DF,(a0)+
                     move.w   d3,(a0)+
-                    bsr.s    COPYRESET
+                    bsr.b    COPYRESET
                     st       RESETFLAG
 lbC00C94E:          move.b   d2,(a0)+
                     move.b   #1,(a0)+
@@ -11527,15 +11520,15 @@ lbC00C94E:          move.b   d2,(a0)+
                     move.l   d4,(a0)+
 lbC00C95A:          add.b    d5,d2
                     bcc.s    lbC00C96A
-                    bsr.s    COPYOVER255
+                    bsr.b    COPYOVER255
                     st       OVERFLAG
 lbC00C96A:          dbra     d0,lbC00C8F0
                     move.l   #$FFFFFFFE,(a0)+
                     rts
 
 lbC00C976:          st       RESETFLAG
-lbC00C97C:          bsr.s    lbC00C9AC
-                    bsr.s    lbC00C9AE
+lbC00C97C:          bsr.b    lbC00C9AC
+                    bsr.b    lbC00C9AE
                     move.b   d2,(a0)+
                     move.b   #$2B,(a0)+
                     move.w   d3,(a0)+
@@ -11543,7 +11536,7 @@ lbC00C97C:          bsr.s    lbC00C9AC
                     move.l   d4,(a0)+
                     add.b    d5,d2
                     bcc.s    lbC00C9A0
-                    bsr.s    COPYOVER255
+                    bsr.b    COPYOVER255
                     st       OVERFLAG
 lbC00C9A0:          dbra     d0,lbC00C97C
                     move.l   #$FFFFFFFE,(a0)+
@@ -11597,9 +11590,9 @@ DUMPSPRITE:         move.w   YCOORD,-(sp)
                     add.l    MASK_AD,a1
                     add.l    SPRITE_AD,a2
 LOADSPR:            move.w   (a2)+,d7
-                    ble.s    _NODRAW
+                    ble.b    _NODRAW
                     cmp.w    #65,d7
-                    bpl.s    _NODRAW
+                    bpl.b    _NODRAW
                     sub.w    SPRLNS_OFF,d7
                     move.w   (a2)+,d1
                     move.w   d1,SPR_YADD
@@ -11607,18 +11600,18 @@ LOADSPR:            move.w   (a2)+,d7
                     beq      XCHK16
                     cmp.w    #2,d0
                     bmi      XCHK32
-                    beq.s    XCHK48
+                    beq.b    XCHK48
 CONTXDR:            addq.w   #2,d0
                     move.w   (a2)+,MASK_TYPE
                     move.w   d0,d3
                     subq.w   #1,d3
                     bsr      CALC_SPR
-                    beq.s    NODRAW
+                    beq.b    NODRAW
                     tst.w    MASK_TYPE
                     bgt      SINGMASK
                     bsr      BLIT_SPR
                     tst.b    DBL_BLIT
-                    beq.s    NODRAW
+                    beq.b    NODRAW
                     lea      (a3),a0
                     lea      (a4),a1
                     lea      (a6),a2
@@ -11632,7 +11625,7 @@ NODRAW:             move.w   (sp)+,YCOORD
                     rts
 
 XCHK48:             cmp.w    #16,d5
-                    bpl.s    CONTXDR
+                    bpl.b    CONTXDR
                     move.w   (sp)+,YCOORD
                     rts
 
@@ -11648,7 +11641,7 @@ XCHK16:             cmp.w    #48,d5
 
 SINGMASK:           bsr      SBLIT_SPR
                     tst.b    DBL_BLIT
-                    beq.s    lbC00CB72
+                    beq.b    lbC00CB72
                     lea      (a3),a0
                     lea      (a4),a1
                     lea      (a6),a2
@@ -11667,7 +11660,7 @@ lbC00CB72:          move.w   (sp)+,YCOORD
 CALC_SPR:           add.w    YCOORD,d1
                     move.w   d1,YCOORD
                     sub.w    SPRCLIP_T,d1
-                    bpl.s    lbC00CBC6
+                    bpl.b    lbC00CBC6
                     tst.b    P_DRAW
                     bne      PCALC_SPR
                     add.w    d7,d1
@@ -11682,35 +11675,35 @@ CALC_SPR:           add.w    YCOORD,d1
 lbC00CBB8:          move.w   d1,d7
                     moveq    #0,d1
                     clr.w    YCOORD
-                    bra.s    lbC00CC1E
+                    bra.b    lbC00CC1E
 
 lbC00CBC6:          tst.b    P_DRAW
-                    beq.s    lbC00CC08
+                    beq.b    lbC00CC08
                     move.w   d1,d4
                     sub.w    #272,d4
                     bpl      lbC00CCB4
                     add.w    d7,d4
                     cmp.w    #-16,d4
-                    bmi.s    lbC00CC08
+                    bmi.b    lbC00CC08
                     move.w   d3,-(sp)
                     move.w   YSCRO,d3
                     and.w    #$F,d3
                     add.w    d3,d4
-                    ble.s    lbC00CC02
+                    ble.b    lbC00CC02
                     sub.w    d4,d7
-                    bgt.s    lbC00CC02
+                    bgt.b    lbC00CC02
                     move.w   (sp)+,d3
                     bra      lbC00CCB4
 
 lbC00CC02:          move.w   (sp)+,d3
-                    bra.s    lbC00CC1E
+                    bra.b    lbC00CC1E
 
 lbC00CC08:          move.w   d1,d4
                     cmp.w    #256,d4
                     bpl      lbC00CCB4
                     add.w    d7,d4
                     sub.w    #256,d4
-                    ble.s    lbC00CC1E
+                    ble.b    lbC00CC1E
                     sub.w    d4,d7
 lbC00CC1E:          add.w    SPRCLIP_T,d1
                     move.l   BUFF_PTR,a0
@@ -11731,11 +11724,11 @@ lbC00CC1E:          add.w    SPRCLIP_T,d1
                     add.w    d3,d7
                     ror.w    #4,d6
                     tst.b    LIGHT_SPR
-                    bne.s    lbC00CCA4
+                    bne.b    lbC00CCA4
                     tst.b    BLACK_SPR
-                    bne.s    lbC00CC94
+                    bne.b    lbC00CC94
                     tst.b    WHITE_SPR
-                    bne.s    lbC00CC84
+                    bne.b    lbC00CC84
                     move.w   #4042,d4
                     move.w   #4042,d1
                     rts
@@ -11770,15 +11763,15 @@ PCALC_SPR:          move.w   YSCRO,d4
                     add.w    d7,d1
                     ble      lbC00CDB0
                     sub.w    d1,d7
-                    bpl.s    lbC00CCE6
+                    bpl.b    lbC00CCE6
                     add.w    d1,d7
                     sub.w    d7,d1
                     sub.w    d4,d1
-                    bra.s    lbC00CCFC
+                    bra.b    lbC00CCFC
 
 lbC00CCE6:          mulu     d3,d7
                     tst.w    MASK_TYPE
-                    bgt.s    lbC00CD76
+                    bgt.b    lbC00CD76
                     add.l    d7,a1
                     add.l    d7,a2
 lbC00CCF6:          move.w   d1,d7
@@ -11796,23 +11789,23 @@ lbC00CCFC:          add.w    SPRCLIP_T,d1
                     move.l   SCROLL,a5
                     subq.l   #6,a5
                     cmp.l    a5,a0
-                    bpl.s    lbC00CD34
+                    bpl.b    lbC00CD34
                     add.l    #52224,a0
 lbC00CD34:          move.w   #48,d5
                     move.w   d3,SPR_MOD
                     move.w   d0,d3
                     add.w    d0,d0
                     sub.w    d0,d5
-                    bsr.s    PCALC_BOT
+                    bsr.b    PCALC_BOT
                     lsl.w    #8,d7
                     add.w    d3,d7
                     ror.w    #4,d6
                     tst.b    LIGHT_SPR
-                    bne.s    lbC00CDA0
+                    bne.b    lbC00CDA0
                     tst.b    BLACK_SPR
-                    bne.s    lbC00CD90
+                    bne.b    lbC00CD90
                     tst.b    WHITE_SPR
-                    bne.s    lbC00CD80
+                    bne.b    lbC00CD80
                     move.w   #4042,d4
                     move.w   #4042,d1
                     rts
@@ -11820,7 +11813,7 @@ lbC00CD34:          move.w   #48,d5
 lbC00CD76:          add.l    d7,a2
                     lsr.l    #2,d7
                     add.l    d7,a1
-                    bra.s    lbC00CCF6
+                    bra.b    lbC00CCF6
 
 lbC00CD80:          move.w   #2938,d4
                     clr.b    WHITE_SPR
@@ -11844,9 +11837,9 @@ PCALC_BOT:          move.w   #272,d0
                     sub.w    YSCRO,d0
                     sub.w    YCOORD,d0
                     sub.w    d4,d0
-                    ble.s    lbC00CE0C
+                    ble.b    lbC00CE0C
                     sub.w    d7,d0
-                    bpl.s    lbC00CE2A
+                    bpl.b    lbC00CE2A
                     move.b   #1,DBL_BLIT
                     move.w   d0,d2
                     add.w    d0,d7
@@ -11856,7 +11849,7 @@ PCALC_BOT:          move.w   #272,d0
                     lsl.w    #3,d0
                     lea      0(a1,d0.w),a4
                     tst.w    MASK_TYPE
-                    bgt.s    lbC00CE32
+                    bgt.b    lbC00CE32
 lbC00CDF6:          lea      0(a2,d0.w),a6
                     move.l   SCROLL,a3
                     move.w   XOFF,d0
@@ -11877,14 +11870,14 @@ lbC00CE2A:          clr.b    DBL_BLIT
                     rts
 
 lbC00CE32:          lsr.w    #2,d0
-                    bra.s    lbC00CDF6
+                    bra.b    lbC00CDF6
 
 CALC_BOT:           move.w   #272,d0
                     sub.w    YSCRO,d0
                     sub.w    YCOORD,d0
-                    ble.s    lbC00CE8C
+                    ble.b    lbC00CE8C
                     sub.w    d7,d0
-                    bpl.s    lbC00CEAA
+                    bpl.b    lbC00CEAA
                     move.b   #1,DBL_BLIT
                     move.w   d0,d2
                     add.w    d0,d7
@@ -11894,7 +11887,7 @@ CALC_BOT:           move.w   #272,d0
                     lsl.w    #3,d0
                     lea      0(a2,d0.w),a6
                     tst.w    MASK_TYPE
-                    bgt.s    lbC00CEB2
+                    bgt.b    lbC00CEB2
 lbC00CE76:          lea      0(a1,d0.w),a4
                     move.l   SCROLL,a3
                     move.w   XOFF,d0
@@ -11915,7 +11908,7 @@ lbC00CEAA:          clr.b    DBL_BLIT
                     rts
 
 lbC00CEB2:          lsr.w    #2,d0
-                    bra.s    lbC00CE76
+                    bra.b    lbC00CE76
 
 BLIT_SPR:
                     lea      $DFF000,a5
@@ -11936,14 +11929,14 @@ NEXTBLIT:           move.l   a1,$50(a5)
                     move.w   d7,$58(a5)
                     WAIT_BLITTER
                     tst.b    P_DRAW
-                    bne.s    lbC00CF60
+                    bne.b    lbC00CF60
                     move.l   UNDRAW_PTR,a1
                     move.l   a0,(a1)+
                     move.w   d7,(a1)+
                     move.w   d5,(a1)+
                     move.l   a1,UNDRAW_PTR
                     tst.b    ANDYFRAME
-                    beq.s    lbC00CF62
+                    beq.b    lbC00CF62
                     addq.w   #1,SPRITES_CNTB
 lbC00CF60:
                     rts
@@ -11954,14 +11947,14 @@ lbC00CF62:          addq.w   #1,SPRITES_CNTA
 UNDRAW:             move.w   SPRITES_CNTA,d0
                     lea      UNDRAW_TABA,a6
                     tst.b    ANDYFRAME
-                    beq.s    lbC00CF8C
+                    beq.b    lbC00CF8C
                     move.w   SPRITES_CNTB,d0
                     lea      UNDRAW_TABB,a6
 lbC00CF8C:          cmp.w    MAX_UNDS,d0
-                    ble.s    lbC00CF9C
+                    ble.b    lbC00CF9C
                     move.w   d0,MAX_UNDS
 lbC00CF9C:          subq.w   #1,d0
-                    bmi.s    lbC00CFD0
+                    bmi.b    lbC00CFD0
 lbC00CFA2:          move.l   (a6)+,d1
                     move.w   (a6)+,d7
                     move.w   (a6)+,d5
@@ -11969,10 +11962,10 @@ lbC00CFA2:          move.l   (a6)+,d1
                     sub.l    SCROLL,d1
                     move.l   SCROLLC,a0
                     add.l    d1,a0
-                    bsr.s    UNBLIT_SPR
+                    bsr.b    UNBLIT_SPR
                     dbra     d0,lbC00CFA2
                     tst.b    ANDYFRAME
-                    bne.s    lbC00CFD2
+                    bne.b    lbC00CFD2
                     clr.w    SPRITES_CNTA
 lbC00CFD0:          rts
 
@@ -12049,19 +12042,19 @@ SNEXTBLIT:          move.w   SPR_MOD,d0
                     move.w   d1,$58(a5)
                     lea      0(a2,d0.w),a2
                     lea      -144(a0),a0
-                    WAIT_BLITTER
                     lsl.w    #2,d0
                     neg.w    d0
                     lea      0(a2,d0.w),a2
+                    WAIT_BLITTER
                     tst.b    P_DRAW
-                    bne.s    lbC00D222
+                    bne.b    lbC00D222
                     move.l   UNDRAW_PTR,a1
                     move.l   a0,(a1)+
                     move.w   d7,(a1)+
                     move.w   d5,(a1)+
                     move.l   a1,UNDRAW_PTR
                     tst.b    ANDYFRAME
-                    beq.s    lbC00D224
+                    beq.b    lbC00D224
                     addq.w   #1,SPRITES_CNTB
 lbC00D222:          rts
 
@@ -12071,12 +12064,12 @@ lbC00D224:          addq.w   #1,SPRITES_CNTA
 CONV_COL7:          lea      SPR_TAB,a1
 lbC00D232:          move.l   SPRITE_AD,a0
                     move.l   (a1)+,d0
-                    bmi.s    lbC00D2B6
+                    bmi.b    lbC00D2B6
                     add.l    d0,a0
                     tst.b    MENTB_MASK(pc)
-                    beq.s    lbC00D252
+                    beq.b    lbC00D252
                     cmp.l    MENTB_AD,a0
-                    bmi.s    lbC00D232
+                    bmi.b    lbC00D232
 lbC00D252:          move.w   (a0),d7
                     move.w   4(a0),d0
                     move.w   d0,d3
@@ -12114,21 +12107,21 @@ lbC00D266:          lea      (a0),a2
                     lsl.w    #2,d2
                     lea      0(a3,d2.w),a0
                     dbra     d7,lbC00D264
-                    bra.s    lbC00D232
+                    bra.b    lbC00D232
 
 lbC00D2B6:          rts
 
 CONV_COL6:          lea      SPR_TAB,a1
 lbC00D2BE:          move.l   SPRITE_AD,a0
                     move.l   (a1)+,d0
-                    bmi.s    lbC00D34E
+                    bmi.b    lbC00D34E
                     add.l    d0,a0
                     tst.b    MENTB_MASK(pc)
-                    beq.s    lbC00D2E8
+                    beq.b    lbC00D2E8
                     tst.b    MENTB_MASK(pc)
-                    beq.s    lbC00D2E8
+                    beq.b    lbC00D2E8
                     cmp.l    MENTB_AD,a0
-                    bmi.s    lbC00D2BE
+                    bmi.b    lbC00D2BE
 lbC00D2E8:          move.w   (a0),d7
                     move.w   4(a0),d0
                     move.w   d0,d3
@@ -12182,9 +12175,9 @@ SPRITE_TAB:         move.l   SPRITE_AD,a0
                     moveq    #0,d5
                     moveq    #0,d6
                     tst.b    MENTB_MASK(pc)
-                    beq.s    lbC00D3A4
+                    beq.b    lbC00D3A4
 lbC00D380:          cmp.l    MENTB_AD,a0
-                    bpl.s    lbC00D3A4
+                    bpl.b    lbC00D3A4
                     addq.l   #4,a1
                     addq.l   #4,a2
                     move.l   (a1),d6
@@ -12193,33 +12186,33 @@ lbC00D380:          cmp.l    MENTB_AD,a0
                     move.l   (a2),d5
                     move.l   MASK_AD,a3
                     add.l    d5,a3
-                    bra.s    lbC00D380
+                    bra.b    lbC00D380
 
 lbC00D3A4:          move.l   d6,(a1)+
                     move.l   d5,(a2)+
                     move.w   (a0),d7
-                    beq.s    lbC00D3DA
-                    bsr.s    lbC00D418
+                    beq.b    lbC00D3DA
+                    bsr.b    lbC00D418
                     move.w   4(a0),d0
                     addq.w   #1,d0
                     mulu     #8,d0
                     mulu     d7,d0
                     tst.b    SAVE_SPACE
-                    beq.s    lbC00D3CE
+                    beq.b    lbC00D3CE
                     cmp.l    a4,a0
-                    bmi.s    lbC00D40A
+                    bmi.b    lbC00D40A
 lbC00D3CE:          add.l    d0,d5
                     add.l    d0,a3
 lbC00D3D2:          addq.l   #8,d0
                     add.l    d0,a0
                     add.l    d0,d6
-                    bra.s    lbC00D3A4
+                    bra.b    lbC00D3A4
 
 lbC00D3DA:          move.l   #-1,-4(a1)
                     tst.b    BONUS_CS(pc)
-                    bne.s    lbC00D408
+                    bne.b    lbC00D408
                     tst.b    MENTB_MASK(pc)
-                    beq.s    lbC00D408
+                    beq.b    lbC00D408
                     bsr      CONV_COL6
                     bsr      CONV_COL7
                     sf       MENTB_MASK
@@ -12229,14 +12222,14 @@ lbC00D40A:          move.l   d0,d1
                     lsr.l    #2,d1
                     add.l    d1,d5
                     move.w   #1,6(a0)
-                    bra.s    lbC00D3D2
+                    bra.b    lbC00D3D2
 
 lbC00D418:          tst.b    SAVE_SPACE
-                    beq.s    lbC00D42C
+                    beq.b    lbC00D42C
                     bra      lbC00D4AA
 
                     cmp.l    a4,a0
-                    bmi.s    lbC00D4AA
+                    bmi.b    lbC00D4AA
 lbC00D42C:          move.l   a3,-(sp)
                     move.w   d7,d0
                     subq.w   #1,d0
@@ -12323,10 +12316,10 @@ INIT_CHIP:          move.l   #INTRO_SPSTART,SPRITE_AD
                     lea      SPSAVE,a0
 lbC00D528:          clr.l    (a0)+
                     cmp.l    #END_OF_DATA,a0
-                    bmi.s    lbC00D528
+                    bmi.b    lbC00D528
                     rts
 
-INIT_GAME:          bsr.s    INIT_GVARS
+INIT_GAME:          bsr.b    INIT_GVARS
                     bra      INIT_PANEL
 
 INIT_GVARS:         clr.w    ZOONB_GOT
@@ -12338,15 +12331,15 @@ INIT_GVARS:         clr.w    ZOONB_GOT
                     move.l   (a0),HISCORE
                     clr.l    SCORE
                     btst     #1,CHEAT+1
-                    bne.s    lbC00D5B0
+                    bne.b    lbC00D5B0
                     btst     #0,CHEAT+1
-                    bne.s    lbC00D5BA
+                    bne.b    lbC00D5BA
                     move.w   #4,LIVES
                     move.b   DIFFICULTY,d7
-                    beq.s    lbC00D5AE
+                    beq.b    lbC00D5AE
                     move.w   #2,LIVES
                     tst.b    d7
-                    bpl.s    lbC00D5AE
+                    bpl.b    lbC00D5AE
                     move.w   #6,LIVES
 lbC00D5AE:          rts
 
@@ -12358,7 +12351,7 @@ lbC00D5BA:          move.w   #10,LIVES
 
 INIT_LEVEL:         bsr      SET_MBPNTRS
                     bsr      INIT_ZOOL
-                    bsr.s    CLEAR_TABS
+                    bsr.b    CLEAR_TABS
                     sf       BRICKS_ON
                     sf       END_FIGHT
                     sf       DOUBLE_COP
@@ -12380,56 +12373,56 @@ INIT_LEVEL:         bsr      SET_MBPNTRS
 CLEAR_TABS:         lea      PERM_TAB,a1
 lbC00D62A:          clr.w    (a1)+
                     cmp.l    #END_PERMS,a1
-                    bne.s    lbC00D62A
+                    bne.b    lbC00D62A
                     lea      BACKSP_TAB,a1
 lbC00D63A:          clr.w    (a1)+
                     cmp.l    #BACKSP_LNS,a1
-                    bne.s    lbC00D63A
+                    bne.b    lbC00D63A
                     lea      BRICKS_TAB,a1
 lbC00D64A:          clr.w    (a1)+
                     cmp.l    #END_BRICKS,a1
-                    bne.s    lbC00D64A
+                    bne.b    lbC00D64A
                     lea      TILEFX_TAB,a1
 lbC00D65A:          clr.w    (a1)+
                     cmp.l    #END_TILEFX,a1
-                    bne.s    lbC00D65A
+                    bne.b    lbC00D65A
                     lea      ARCHEX_TAB,a1
 lbC00D66A:          clr.w    (a1)+
                     cmp.l    #DEL_ARCH,a1
-                    bne.s    lbC00D66A
+                    bne.b    lbC00D66A
                     lea      TOKEN_TAB,a1
 lbC00D67A:          clr.w    (a1)+
                     cmp.l    #TOKENS_ON,a1
-                    bne.s    lbC00D67A
+                    bne.b    lbC00D67A
                     lea      SHOT_TAB,a1
 lbC00D68A:          clr.w    (a1)+
                     cmp.l    #Y_CENTRE,a1
-                    bne.s    lbC00D68A
+                    bne.b    lbC00D68A
                     lea      LOLL_TAB,a1
 lbC00D69A:          clr.w    (a1)+
                     cmp.l    #LAST_LOLL,a1
-                    bne.s    lbC00D69A
+                    bne.b    lbC00D69A
                     lea      BUTT1_TAB,a1
 lbC00D6AA:          sf       (a1)
                     lea      14(a1),a1
                     cmp.l    #BLK_TRIES,a1
-                    bne.s    lbC00D6AA
+                    bne.b    lbC00D6AA
                     lea      TORCH_TAB1,a1
                     lea      TRESET_TAB1,a0
 lbC00D6C4:          move.w   (a0)+,(a1)+
                     cmp.l    #END_TRES,a0
-                    bne.s    lbC00D6C4
+                    bne.b    lbC00D6C4
                     clr.w    TOKENS_ON
                     rts
 
 SET_MBPNTRS:        lea      MBSIZE_TAB(pc),a0
                     move.b   LEVEL_NUM,d7
                     ext.w    d7
-                    lsl.w    #2,d7
-                    move.l   0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    move.l   0(a0,d7.w*4),a0
                     lea      END_MB,a1
                     cmp.b    #5,LEVEL_NUM
-                    bne.s    lbC00D702
+                    bne.b    lbC00D702
                     lea      lbL09F234,a1
 lbC00D702:          move.l   a1,A_MBLK_SPRS
                     add.l    (a0)+,a1
@@ -12478,52 +12471,52 @@ SET_PERC:           move.l   REF_MAP,a0
                     subq.l   #1,d0
 lbC00D8B0:          move.b   (a0)+,d7
                     cmp.b    #11,d7
-                    beq.s    lbC00D8D2
+                    beq.b    lbC00D8D2
                     cmp.b    #12,d7
-                    beq.s    lbC00D8D6
+                    beq.b    lbC00D8D6
                     cmp.b    #22,d7
-                    beq.s    lbC00D8D2
+                    beq.b    lbC00D8D2
 lbC00D8CA:          subq.l   #1,d0
-                    bne.s    lbC00D8B0
-                    bra.s    lbC00D8DA
+                    bne.b    lbC00D8B0
+                    bra.b    lbC00D8DA
 
 lbC00D8D2:          addq.w   #1,d1
-                    bra.s    lbC00D8CA
+                    bra.b    lbC00D8CA
 
 lbC00D8D6:          addq.w   #2,d1
-                    bra.s    lbC00D8CA
+                    bra.b    lbC00D8CA
 
 lbC00D8DA:          move.l   #31680,d2
                     cmp.b    #4,LEVEL_NUM
-                    bne.s    lbC00D8FE
+                    bne.b    lbC00D8FE
                     cmp.b    #1,STAGE_NUM
-                    bne.s    lbC00D8FE
+                    bne.b    lbC00D8FE
                     move.l   #51480,d2
 lbC00D8FE:          cmp.b    #2,LEVEL_NUM
-                    bne.s    lbC00D920
+                    bne.b    lbC00D920
                     cmp.b    #2,STAGE_NUM
-                    bne.s    lbC00D920
+                    bne.b    lbC00D920
                     move.l   #34650,d2
-                    bra.s    lbC00D984
+                    bra.b    lbC00D984
 
 lbC00D920:          tst.b    LEVEL_NUM
-                    bne.s    lbC00D940
+                    bne.b    lbC00D940
                     cmp.b    #1,STAGE_NUM
-                    bne.s    lbC00D940
+                    bne.b    lbC00D940
                     move.l   #39600,d2
-                    bra.s    lbC00D984
+                    bra.b    lbC00D984
 
 lbC00D940:          cmp.b    #1,LEVEL_NUM
-                    bne.s    lbC00D962
+                    bne.b    lbC00D962
                     cmp.b    #2,STAGE_NUM
-                    bne.s    lbC00D962
+                    bne.b    lbC00D962
                     move.l   #39600,d2
-                    bra.s    lbC00D984
+                    bra.b    lbC00D984
 
 lbC00D962:          cmp.b    #3,LEVEL_NUM
-                    bne.s    lbC00D984
+                    bne.b    lbC00D984
                     cmp.b    #2,STAGE_NUM
-                    bne.s    lbC00D984
+                    bne.b    lbC00D984
                     move.l   #39600,d2
                     ;bra      lbC00D984
 
@@ -12539,40 +12532,40 @@ lbC00D984:          divu     d1,d2
                     muls     d7,d6
                     add.w    d6,PERC_ADD
                     btst     #4,CHEAT+1
-                    beq.s    lbC00D9BE
-                    ifeq TRAINER
-                    move.w   #$6300,PERCENT
-                    else
-                    move.w   #$6363,PERCENT
-                    endif
+                    beq.b    lbC00D9BE
+                ifeq TRAINER
+                    move.w   #(99<<8)|00,PERCENT
+                else
+                    move.w   #(99<<8)|99,PERCENT
+                endif
 lbC00D9BE:          rts
 
 INIT_LDATA:         bsr      LOAD_SPRS
                     clr.w    COLBAND_PTR
                     sf       SCROLL_OFF
                     sf       MESSAGE_ON
-                    ifeq TRAINER
+                ifeq TRAINER
                     clr.w    PERCENT
-                    else
-                    move.w   #$6363,PERCENT
-                    endif
+                else
+                    move.w   #(99<<8)|99,PERCENT
+                endif
                     sf       BADDY_ON
                     st       REVIVE
                     bsr      RESTART1
-                    bsr.s    LOAD_BEACS
-                    jmp      RESET_EBAR
+                    bsr.b    LOAD_BEACS
+                    bra      RESET_EBAR
 
 CLEAR_SNKS:         lea      SNAKE_TAB,a0
 lbC00DA02:          clr.w    (a0)+
                     cmp.l    #SPARK_AN,a0
-                    bne.s    lbC00DA02
+                    bne.b    lbC00DA02
                     rts
 
 LOAD_BEACS:         lea      BEACONS_TAB,a1
                     move.l   BEG_BEACS,a0
                     move.w   BEACONS,d7
                     subq.w   #1,d7
-                    bmi.s    lbC00DA3E
+                    bmi.b    lbC00DA3E
 lbC00DA26:          st       (a1)+
                     sf       (a1)+
                     move.w   (a0)+,d0
@@ -12585,10 +12578,10 @@ lbC00DA26:          st       (a1)+
                     clr.w    (a1)+
                     dbra     d7,lbC00DA26
 lbC00DA3E:          cmp.l    #BEACONS,a1
-                    beq.s    lbC00DA4E
+                    beq.b    lbC00DA4E
                     sf       (a1)
                     addq.l   #8,a1
-                    bra.s    lbC00DA3E
+                    bra.b    lbC00DA3E
 
 lbC00DA4E:          rts
 
@@ -12612,11 +12605,11 @@ INIT_ZOOL:          clr.w    X_FORCE
                     sf       (a0)
                     sf       16(a0)
                     sf       32(a0)
-                    ifeq TRAINER
+                ifeq TRAINER
                     clr.w    SMARTS
-                    else
+                else
                     move.w   #3,SMARTS
-                    endif
+                endif
                     sf       BIGB_POW
                     sf       SHADE_ON
                     clr.w    SHIELD_ON
@@ -13040,7 +13033,7 @@ RESET_PILLS:        lea      RESET_COLS,a0
                     lea      COLUMN1_TAB,a1
 lbC00E7EA:          move.w   (a0)+,(a1)+
                     cmp.l    #END_COLS,a0
-                    bne.s    lbC00E7EA
+                    bne.b    lbC00E7EA
                     rts
 
 TOOT_LEVEL:         move.l   #lbL072000,CUST_ATTRBS
@@ -13284,13 +13277,13 @@ SNAKE_LEVEL:        bsr      CLEAR_SNKS
                     movem.l  d0-d7/a0-a6,-(sp)
                     move.l   A_SNK_R1,a0
                     move.l   #SNAKE_R,a1
-                    jsr      UNMANGLE
+                    bsr      UNMANGLE
                     movem.l  (sp)+,d0-d7/a0-a6
 
                     movem.l  d0-d7/a0-a6,-(sp)
                     move.l   A_SNK_M1,a0
                     move.l   #SNAKE_M,a1
-                    jsr      UNMANGLE
+                    bsr      UNMANGLE
                     movem.l  (sp)+,d0-d7/a0-a6
                     
                     move.w   #4112,ZOONB_X
@@ -13335,13 +13328,13 @@ lbC00EFC6:          clr.w    SPR_CNT
                     movem.l  d0-d7/a0-a6,-(sp)
                     move.l   A_SNK_R2,a0
                     move.l   #SNAKE_R,a1
-                    jsr      UNMANGLE
+                    bsr      UNMANGLE
                     movem.l  (sp)+,d0-d7/a0-a6
 
                     movem.l  d0-d7/a0-a6,-(sp)
                     move.l   A_SNK_M2,a0
                     move.l   #SNAKE_M,a1
-                    jsr      UNMANGLE
+                    bsr      UNMANGLE
                     movem.l  (sp)+,d0-d7/a0-a6
                     
                     move.w   #9264,ZOONB_X
@@ -13382,13 +13375,13 @@ lbC00F12A:          move.w   #49,SPR_CNT
                     movem.l  d0-d7/a0-a6,-(sp)
                     move.l   A_SNK_R3,a0
                     move.l   #SNAKE_R,a1
-                    jsr      UNMANGLE
+                    bsr      UNMANGLE
                     movem.l  (sp)+,d0-d7/a0-a6
 
                     movem.l  d0-d7/a0-a6,-(sp)
                     move.l   A_SNK_M3,a0
                     move.l   #SNAKE_M,a1
-                    jsr      UNMANGLE
+                    bsr      UNMANGLE
                     movem.l  (sp)+,d0-d7/a0-a6
                     
                     move.w   #1904,ZOONB_X
@@ -13453,7 +13446,7 @@ ICES_LEVEL:         move.l   #lbL071FB0,CUST_ATTRBS
                     move.l   #SNAKE_LAVA,LAVA_TAB
                     move.w   #168,BONUS_SP
                     cmp.b    #1,STAGE_NUM
-                    bmi.s    lbC00F458
+                    bmi.b    lbC00F458
                     beq      lbC00F56A
                     bra      lbC00F67C
 
@@ -13685,17 +13678,17 @@ LAST_BADVAR:        move.w   #15360,FIST1_X
 LS1_BEACS:          dc.w     6,17,211,30,93,75,233,50
 
 LEVPALSET:          move.l   LEV_PAL,a0
-                    bsr.s    GAMEPALET
+                    bsr.b    GAMEPALET
                     move.l   LEV_PAL,a0
                     lea      32(a0),a0
-                    bra.s    PARAPALET
+                    bra.b    PARAPALET
 
 GAMEPALET:          lea      LEVCOLS,a1
 lbC00FB4C:          move.w   (a0)+,(a1)
                     lsl.w    (a1)
                     addq.l   #4,a1
                     cmp.l    #USED_CBANK,a1
-                    bne.s    lbC00FB4C
+                    bne.b    lbC00FB4C
                     rts
 
 PARAPALET:          lea      PARACOLS,a1
@@ -13705,7 +13698,7 @@ lbC00FB62:          move.w   (a0)+,d0
                     move.w   d0,(a1)
                     addq.l   #4,a1
                     cmp.l    #FPARACOLS,a1
-                    bne.s    lbC00FB62
+                    bne.b    lbC00FB62
                     rts
 
 INIT_FDON:          move.w   #1,FADECOP_CNT
@@ -13721,10 +13714,10 @@ FADE_OFF:           tst.w    FADE_CNT
                     tst.b    GAME_FADE
                     bne      MAIN_FADOFF
                     subq.w   #1,FADE_CNT
-                    bne.s    lbC00FBC2
+                    bne.b    lbC00FBC2
                     sf       GAME_FADE
 lbC00FBC2:          cmp.w    #12,FADE_CNT
-                    bne.s    lbC00FBE0
+                    bne.b    lbC00FBE0
                     move.w   COLBAND_PTR,FADBAND_PTR
                     move.w   #31,FADECOP_CNT
 lbC00FBE0:          move.w   FADE_CNT,d7
@@ -13762,7 +13755,7 @@ lbC00FC56:          rts
 FADE_ON:            tst.b    GAME_FADE
                     bne      MAIN_FADE
                     cmp.w    #32,FADE_CNT
-                    beq.s    lbC00FCE6
+                    beq.b    lbC00FCE6
                     addq.w   #1,FADE_CNT
                     move.w   FADE_CNT,d7
                     move.l   LEV_PAL,a0
@@ -13844,7 +13837,7 @@ lbC00FD8A:          clr.w    FADE_CNT
 
 MAIN_FADOFF:        subq.w   #1,FADE_CNT
                     cmp.w    #12,FADE_CNT
-                    bne.s    lbC00FDB6
+                    bne.b    lbC00FDB6
                     move.w   COLBAND_PTR,FADBAND_PTR
                     move.w   #31,FADECOP_CNT
 lbC00FDB6:          move.w   FADE_CNT,d7
@@ -13883,7 +13876,7 @@ lbC00FE0E:          move.w   (a0)+,d0
                     move.w   #8-1,d3
 lbC00FE30:          move.w   (a0)+,d0
                     add.w    d0,d0
-                    bsr.s    LOWER_COLOR                  ; *****
+                    bsr.b    LOWER_COLOR                  ; *****
                     bsr      ONECOL
                     addq.l   #2,a1
                     dbra     d3,lbC00FE30
@@ -13892,10 +13885,10 @@ lbC00FE30:          move.w   (a0)+,d0
                     clr.w    FADE_CNT
                     rts
 
-RESET_COP:          bsr.s    FIX_COLBAND
+RESET_COP:          bsr.b    FIX_COLBAND
                     tst.b    DOUBLE_COP
-                    beq.s    lbC00FE5A
-                    bra.s    FIX_COLBND2
+                    beq.b    lbC00FE5A
+                    bra.b    FIX_COLBND2
 lbC00FE5A:          rts
 
 LOWER_COLOR:        movem.w   d1/d2,-(a7)
@@ -13925,7 +13918,7 @@ FIX_COLBAND:        lea      USED_BAND1,a0
                     move.l   COLBAND,a1
                     move.w   #144-1,d7
 lbC00FE6C:          move.w   (a1)+,d0
-                    bsr.s    LOWER_COLOR                        ; ****
+                    bsr.b    LOWER_COLOR                        ; ****
                     move.w   d0,(a0)+
                     dbra     d7,lbC00FE6C
                     rts
@@ -13934,19 +13927,19 @@ FIX_COLBND2:        lea      USED_BAND2,a0
                     move.l   COLBAND2,a1
                     move.w   #144-1,d7
 lbC00FE84:          move.w   (a1)+,d0
-                    bsr.s    LOWER_COLOR                        ; ****
+                    bsr.b    LOWER_COLOR                        ; ****
                     move.w   d0,(a0)+
                     dbra     d7,lbC00FE84
                     rts
 
 FADE_COP:           tst.w    FADECOP_CNT
-                    beq.s    lbC00FEE4
+                    beq.b    lbC00FEE4
                     tst.b    FADECOL_ON
-                    bne.s    FADE_COPO
+                    bne.b    FADE_COPO
                     subq.w   #1,FADECOP_CNT
                     tst.b    DOUBLE_COP
-                    beq.s    lbC00FEB4
-                    bsr.s    FADE_COP2
+                    beq.b    lbC00FEB4
+                    bsr.b    FADE_COP2
 lbC00FEB4:          move.w   FADECOP_CNT,d7
                     move.l   COLBAND,a0
                     lea      USED_BAND1,a1
@@ -13971,16 +13964,16 @@ FADE_COP2:          move.w   FADECOP_CNT,d7
                     move.w   #20-1,d3
 lbC00FF0C:          move.w   (a0)+,d0
                     bsr      LOWER_COLOR                    ; ****
-                    bsr.s    ONECOL
+                    bsr.b    ONECOL
                     dbra     d3,lbC00FF0C
                     rts
 
 FADE_COPO:          cmp.w    #32,FADECOP_CNT
-                    beq.s    lbC00FF70
+                    beq.b    lbC00FF70
                     addq.w   #1,FADECOP_CNT
                     tst.b    DOUBLE_COP
-                    beq.s    lbC00FF36
-                    bsr.s    FADE_COP2
+                    beq.b    lbC00FF36
+                    bsr.b    FADE_COP2
 lbC00FF36:          move.w   FADECOP_CNT,d7
                     lea      USED_BAND1,a1
                     move.l   COLBAND,a0
@@ -13991,7 +13984,7 @@ lbC00FF36:          move.w   FADECOP_CNT,d7
                     move.w   #20-1,d3
 lbC00FF5C:          move.w   (a0)+,d0
                     bsr      LOWER_COLOR                    ; ****
-                    bsr.s    ONECOL
+                    bsr.b    ONECOL
                     dbra     d3,lbC00FF5C
                     move.w   #$8080,$DFF096
                     rts
@@ -14003,7 +13996,7 @@ ONECOL:             move.w   d0,d1
                     move.w   d0,d2
                     and.w    #$F00,d0
                     and.w    #$F0,d1
-                    and.w    #15,d2
+                    and.w    #$F,d2
                     lsr.w    #5,d0
                     mulu     d7,d0
                     and.w    #$F00,d0
@@ -14015,9 +14008,9 @@ ONECOL:             move.w   d0,d1
                     or.w     d2,d1
                     or.w     d1,d0
                     tst.l    MASK_PAL
-                    beq.s    lbC00FFB8
+                    beq.b    lbC00FFB8
                     tst.w    (a2)
-                    bpl.s    lbC00FFB6
+                    bpl.b    lbC00FFB6
                     addq.l   #2,a1
                     addq.l   #2,a2
                     rts
@@ -14100,9 +14093,9 @@ CLR_SCRN:
                     move.l   a0,$54(a5)
                     move.l   #CLEAR,$50(a5)
                     move.w   #$8818,$58(a5)
+                    lea      26112(a0),a0
                     WAIT_BLITTER
                     move.l   #CLEAR,$50(a5)
-                    lea      26112(a0),a0
                     move.l   a0,$54(a5)
                     move.w   #$8818,$58(a5)
                     WAIT_BLITTER
@@ -14117,7 +14110,7 @@ KBI:                move.l   d1,-(a7)
                     not.b    d1
                     move.b   d1,KEYREC
                     move.b   d0,KEYVALUE
-                    bpl.s    KEY_REPEAT
+                    bpl.b    KEY_REPEAT
                     sf       KEYREC
                     sf       KEYVALUE
 KEY_REPEAT:         move.l   (a7)+,d1
@@ -14128,7 +14121,7 @@ KEY_REPEAT:         move.l   (a7)+,d1
 VBI:                movem.l  d2-d7/a2/a3/a4,-(sp)
                     addq.w   #1,SWITCH_CNT
                     move.l   COP_LOC(pc),$DFF080
-                    bsr.s    DO_AUDIO
+                    bsr.b    DO_AUDIO
                     bsr      FADE_OFF
                     bsr      FADE_COP
                     movem.l  (sp)+,d2-d7/a2/a3/a4
@@ -14139,9 +14132,9 @@ VBI:                movem.l  d2-d7/a2/a3/a4,-(sp)
 DO_AUDIO:           tst.b    MUSIC_ON(pc)
                     bne.b    MUSIC_CALL
                     cmp.b    #AUDIO_MUSIC_FX,AUDIO
-                    beq.s    SFX_GO
+                    beq.b    SFX_GO
                     tst.b    AUDIO          ; -1 = FX only
-                    bmi.s    SFX_GO
+                    bmi.b    SFX_GO
                     rts
 
 MUSIC_CALL:         bmi.b    _MT_MUSIC
@@ -14184,7 +14177,7 @@ CIAB_GAMEPORT1      equ      7       ; gameport 1, pin 6 (fire button*)
 ;      == 1 - port 1
 READ_JOYSTICK:      movem.l d1-a6,-(a7)
                     cmp.b   #1,JOYSTICK_MODE(pc)
-                    bne.s   NO_CD32_PAD
+                    bne.b   NO_CD32_PAD
                     move.l  GAMEBASE,a6
                     jsr     _LVOReadJoyPort(a6)
                     movem.l (a7)+,d1-a6
@@ -14198,7 +14191,7 @@ NO_CD32_PAD:
                     moveq   #$A,d6
             
                     tst.l   d0
-                    beq.s   .direction
+                    beq.b   .direction
             
                     moveq   #CIAB_GAMEPORT1,d3  ; red port 1
                     moveq   #14,d4              ; blue port 1 
@@ -14253,7 +14246,7 @@ NO_GEN_BUTTON:
                     move.w  d5,$34(a0)
                     moveq   #0,d0
                     moveq   #8-1,d1
-                    bra.s   .in
+                    bra.b   .in
 
 .loop               tst.b   (a1)
                     tst.b   (a1)
@@ -14267,7 +14260,7 @@ NO_GEN_BUTTON:
                     bset    d3,(a1)
                     bclr    d3,(a1)
                     btst    d4,d2
-                    bne.s   .next
+                    bne.b   .next
                     bset    d1,d0
 .next               dbf     d1,.loop
                     bclr    d3,$200(a1)     ;set bit to in at ciapra
@@ -14288,40 +14281,40 @@ READ_JOY:           sf       SPINNING
                     
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_UP,d1
-                    beq.s    lbC16E5FA
+                    beq.b    lbC16E5FA
                     cmp.b    #3,JOYSTICK_MODE(pc)           ; one button mode: always up
-                    beq.s    UP_ONE_BUTTON
+                    beq.b    UP_ONE_BUTTON
                     cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE       ; zool is not climbing
-                    bne.s    lbC16E5FA
+                    bne.b    lbC16E5FA
 UP_ONE_BUTTON:      bset     #0,JOYPOS                      ; joy up
 lbC16E5FA:          
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_DOWN,d1
-                    beq.s    lbC16E60E
+                    beq.b    lbC16E60E
                     bset     #1,JOYPOS                      ; joy down
 lbC16E60E:
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_LEFT,d1
-                    beq.s    lbC16E622
+                    beq.b    lbC16E622
                     bset     #2,JOYPOS                      ; joy left
 lbC16E622:
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_RIGHT,d1
-                    beq.s    lbC16E636
+                    beq.b    lbC16E636
                     bset     #3,JOYPOS                      ; joy right
 lbC16E636:
                     cmp.b    #2,JOYSTICK_MODE(pc)           ; genesis pad
-                    bne.s    JOY_RED
+                    bne.b    JOY_RED
                     btst     #14,$dff016
-                    bne.s    JOY_RED
+                    bne.b    JOY_RED
                     cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE       ; zool is climbing
-                    beq.s    JOY_RED
+                    beq.b    JOY_RED
                     bset     #0,JOYPOS                      ; jump
 JOY_RED:
                     cmp.b    #1,JOYSTICK_MODE(pc)           ; cd32 pad
-                    beq.s    ONE_BUTTON_FIRE
+                    beq.b    ONE_BUTTON_FIRE
                     btst     #7,$BFE001
-                    bne.s    ONE_BUTTON_FIRE
+                    bne.b    ONE_BUTTON_FIRE
                     st       PLAY_CHOOSE
                     sf       PAUSE_MODE
                     bset     #7,JOYPOS
@@ -14329,87 +14322,87 @@ JOY_RED:
                     sne      SPINNING
 ONE_BUTTON_FIRE:
                     cmp.b    #1,JOYSTICK_MODE(pc)
-                    bgt.s    lbC16E64A
+                    bgt.b    lbC16E64A
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_GREEN,d1
-                    beq.s    lbC16E64A
+                    beq.b    lbC16E64A
                     bset     #7,JOYPOS
 lbC16E64A:
                     cmp.b    #1,JOYSTICK_MODE(pc)
-                    bne.s    RELEASE_BLUE
+                    bne.b    RELEASE_BLUE
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_RED,d1
-                    beq.s    lbC16E66A
+                    beq.b    lbC16E66A
                     sf       PAUSE_MODE
                     st       PLAY_CHOOSE
                     cmp.w    #ZOOL_GRIPPING,ZOOL_MOVE      ; zool is climbing
-                    beq.s    lbC16E66A
+                    beq.b    lbC16E66A
                     bset     #0,JOYPOS                     ; jump
 lbC16E66A:
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_BLUE,d1
-                    beq.s    lbC16E67E
+                    beq.b    lbC16E67E
                     sf       PAUSE_MODE
                     tst.b    SMART_JOY(pc)
-                    bne.s    RELEASE_BLUE
+                    bne.b    RELEASE_BLUE
                     move.b   #$95,KEYREC                   ; trigger the smart bomb
                     st.b     SMART_JOY
-                    bra.s    RELEASE_BLUE
+                    bra.b    RELEASE_BLUE
 lbC16E67E:          tst.b    SMART_JOY(pc)
-                    beq.s    RELEASE_BLUE
+                    beq.b    RELEASE_BLUE
                     sf.b     SMART_JOY                      ; one at a time
                     sf.b     OLDKEY
                     sf.b     KEYREC
 RELEASE_BLUE:
                     cmp.b    #1,JOYSTICK_MODE(pc)
-                    bne.s    lbC16E6D0
+                    bne.b    lbC16E6D0
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_PLAY,d1
-                    beq.s    lbC16E692
+                    beq.b    lbC16E692
                     move.b   #$CD,KEYREC
                     st       PAUSE_MODE
 lbC16E692:          
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_FORWARD,d1
-                    beq.s    lbC16E6B2
+                    beq.b    lbC16E6B2
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_REVERSE,d1
-                    beq.s    lbC16E6B2
+                    beq.b    lbC16E6B2
                     move.b   #$75,KEYREC
 lbC16E6B2:          
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_GREEN,d1
-                    beq.s    lbC16E6D0
+                    beq.b    lbC16E6D0
                     move.l   d0,d1
                     and.l    #JPF_BUTTON_RED,d1
-                    beq.s    lbC16E6D0
+                    beq.b    lbC16E6D0
                     st       SPINNING
 lbC16E6D0:          
                     move.b   KEYREC,d0
                     cmp.b    #$FD,d0
-                    beq.s    lbC0103A2
+                    beq.b    lbC0103A2
                     cmp.b    #$EB,d0
-                    beq.s    lbC0103B0
+                    beq.b    lbC0103B0
                     cmp.b    #$9D,d0
-                    beq.s    lbC0103BE
+                    beq.b    lbC0103BE
                     cmp.b    #$B3,d0
-                    beq.s    lbC0103CC
+                    beq.b    lbC0103CC
                     cmp.b    #$DF,d0
-                    beq.s    lbC0103DA
+                    beq.b    lbC0103DA
                     cmp.b    #$BF,d0
-                    beq.s    lbC0103E8
+                    beq.b    lbC0103E8
                     cmp.b    #$D1,d0
-                    beq.s    lbC0103F6
+                    beq.b    lbC0103F6
                     cmp.b    #$CF,d0
-                    beq.s    lbC010404
+                    beq.b    lbC010404
                     cmp.b    #1,JOYSTICK_MODE(pc)
-                    ble.s    SPACEBAR_SMARTB
+                    ble.b    SPACEBAR_SMARTB
                     cmp.b    #$7f,d0
-                    bne.s    CONVERT_SMART
+                    bne.b    CONVERT_SMART
                     move.b   #$95,KEYREC                   ; smart bomb
 CONVERT_SMART:      rts
 SPACEBAR_SMARTB:    cmp.b    #$7F,d0
-                    beq.s    lbC010412
+                    beq.b    lbC010412
                     rts
 
 lbC0103A2:          move.b   #5,JOYPOS
@@ -14447,38 +14440,38 @@ SPINNING:           dc.b     0
                     even
 
 PRO_BADDY:          tst.b    NO_BADDY
-                    bne.s    lbC0104CC
+                    bne.b    lbC0104CC
                     tst.b    BADDY_ON
-                    bmi.s    lbC0104CC
-                    beq.s    lbC010476
+                    bmi.b    lbC0104CC
+                    beq.b    lbC010476
                     subq.b   #1,BADDY_ON
                     cmp.b    #1,BADDY_ON
-                    beq.s    lbC0104CE
-                    bgt.s    lbC0104CC
+                    beq.b    lbC0104CE
+                    bgt.b    lbC0104CC
                     addq.b   #1,BADDY_ON
                     move.l   BADDY_RTN,a0
                     jmp      (a0)
 
 lbC010476:          cmp.b    #99,PERCENT(pc)
-                    bne.s    lbC0104CC
+                    bne.b    lbC0104CC
                     move.w   MAP_LINE,d1
                     move.w   XPOS,d0
                     sub.w    END_X,d0
-                    bmi.s    lbC0104CC
+                    bmi.b    lbC0104CC
                     cmp.w    #16,d0
-                    bpl.s    lbC0104CC
+                    bpl.b    lbC0104CC
                     cmp.w    END_YT,d1
-                    bmi.s    lbC0104CC
+                    bmi.b    lbC0104CC
                     cmp.w    END_YB,d1
-                    bpl.s    lbC0104CC
+                    bpl.b    lbC0104CC
                     st       SCROLL_OFF
                     tst.b    NO_BADDY
-                    bne.s    lbC0104CC
+                    bne.b    lbC0104CC
                     move.b   #100,BADDY_ON
 lbC0104CC:          rts
 
 lbC0104CE:          ;tst.b    AUDIO
-                    ;ble.s    lbC0104F2
+                    ;ble.b    lbC0104F2
                     ;clr.w    MUSICON
                     ;jsr      KILLAUDIO
                     ;moveq    #9,d0
@@ -14495,24 +14488,24 @@ lbC010502:          clr.l    (a0)+
                     sf       (a0)
                     sf       16(a0)
                     sf       32(a0)
-                    ifeq TRAINER
+                ifeq TRAINER
                     clr.w    SMARTS
-                    else
+                else
                     move.w   #3,SMARTS
-                    endif
+                endif
                     st       END_FIGHT
                     move.l   MENTB_AD(pc),a1
                     move.l   MENT_SPDATA(pc),a0
                     move.l   END_MENT(pc),a2
 lbC01053A:          move.l   (a0)+,(a1)+
                     cmp.l    a2,a0
-                    bmi.s    lbC01053A
+                    bmi.b    lbC01053A
                     sf       SAVE_SPACE
                     st       MENTB_MASK
                     bsr      SPRITE_TAB
                     bsr      REMEMBER
                     cmp.b    #5,LEVEL_NUM
-                    bne.s    lbC01057A
+                    bne.b    lbC01057A
                     move.l   #NOZONES,ZONE_TAB
                     clr.w    SPR_CNT
                     clr.w    FIXED_SPRS
@@ -14530,29 +14523,29 @@ LAST_BADDY:         bsr      COL_CSEGS
                     ;rts
 
 SHRINK:             tst.w    BADDY_EN
-                    bpl.s    lbC01071C
+                    bpl.b    lbC01071C
                     tst.b    ANDYFRAME
-                    beq.s    lbC010628
+                    beq.b    lbC010628
                     move.w   SHRINK_X,d0
                     move.w   #272,d1
                     move.w   #18,d7
                     add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     sub.w    #64,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     sub.w    #16,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     neg.w    d0
                     add.w    #2527,d0
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #16,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #64,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     addq.w   #1,SHRINK_X
                     cmp.w    #1233,SHRINK_X
-                    ble.s    lbC01071C
+                    ble.b    lbC01071C
                     subq.w   #1,SHRINK_X
                     rts
 
@@ -14563,16 +14556,16 @@ lbC010628:          move.w   #19,d7
                     sub.w    BACKFX_SPRS,d7
                     move.w   SHRINK_Y,d1
                     move.w   #1152,d0
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #64,d0
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #64,d0
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #32,d0
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     addq.w   #1,SHRINK_Y
                     cmp.w    #276,SHRINK_Y
-                    ble.s    lbC01071C
+                    ble.b    lbC01071C
                     bsr      CLEAR_PERMS
                     move.w   #97,SPRITE
                     move.w   #1232,d0
@@ -14626,7 +14619,7 @@ START_SHAKE:        move.w   #336,BADDY_Y
                     move.l   A_END_MB2(pc),a2
 lbC0107DA:          move.l   (a0)+,(a1)+
                     cmp.l    a2,a0
-                    bmi.s    lbC0107DA
+                    bmi.b    lbC0107DA
                     sf       SAVE_SPACE
                     st       MENTB_MASK
                     bra      SPRITE_TAB
@@ -14635,7 +14628,7 @@ CLEAR_PERMS:        lea      PERM_TAB,a0
 lbC0107F8:          clr.w    (a0)
                     addq.l   #8,a0
                     cmp.l    #END_PERMS,a0
-                    bne.s    lbC0107F8
+                    bne.b    lbC0107F8
                     rts
 
 MOVE_FISTS:         lea      FIST_X,a0
@@ -14645,7 +14638,7 @@ MOVE_FISTS:         lea      FIST_X,a0
                     move.w   FIST1YDIS,(a0)+
                     move.w   FIST1_ACT,(a0)+
                     sf       FIST_NUM
-                    bsr.s    COL_FIST
+                    bsr.b    COL_FIST
                     bsr      GO_FIST
                     lea      FIST_X,a0
                     move.w   (a0)+,FIST1_X
@@ -14660,8 +14653,8 @@ MOVE_FISTS:         lea      FIST_X,a0
                     move.w   FIST2YDIS,(a0)+
                     move.w   FIST2_ACT,(a0)+
                     st       FIST_NUM
-                    bsr.s    COL_FIST
-                    bsr.s    GO_FIST
+                    bsr.b    COL_FIST
+                    bsr.b    GO_FIST
                     lea      FIST_X,a0
                     move.w   (a0)+,FIST2_X
                     move.w   (a0)+,FIST2_Y
@@ -14677,19 +14670,19 @@ COL_FIST:           move.w   ZOOL_X,d0
                     lsr.w    #4,d2
                     lsr.w    #4,d3
                     sub.w    d2,d0
-                    bmi.s    lbC010910
+                    bmi.b    lbC010910
                     cmp.w    #72,d0
-                    bpl.s    lbC010910
+                    bpl.b    lbC010910
                     sub.w    d3,d1
-                    bmi.s    lbC010910
+                    bmi.b    lbC010910
                     cmp.w    #72,d1
-                    bpl.s    lbC010910
+                    bpl.b    lbC010910
                     tst.b    ZOOL_HIT
-                    bne.s    lbC010910
+                    bne.b    lbC010910
                     tst.b    SHADE_ON
-                    bne.s    lbC010910
+                    bne.b    lbC010910
                     tst.w    SHIELD_ON
-                    bne.s    lbC010910
+                    bne.b    lbC010910
                     bra      ZOOL_DAMAGE
 lbC010910:          rts
 
@@ -14699,7 +14692,7 @@ GO_FIST:            tst.w    BADDY_EN
                     beq      lbC010B52
                     cmp.w    #2,FIST_ACT
                     bmi      _RANDOM
-                    beq.s    lbC01093A
+                    beq.b    lbC01093A
                     bra      lbC010ADA
 
 lbC01093A:          move.w   FISTXDIS,d0
@@ -14708,17 +14701,17 @@ lbC01093A:          move.w   FISTXDIS,d0
                     move.w   FISTYDIS,d1
                     add.w    FIST_Y,d1
                     tst.w    FISTYDIS
-                    bpl.s    lbC010970
+                    bpl.b    lbC010970
                     addq.w   #4,FISTYDIS
                     move.w   d1,FIST_Y
                     rts
 
 lbC010970:          add.w    #12,FISTYDIS
                     tst.w    BADDY_EN
-                    beq.s    lbC0109AC
+                    beq.b    lbC0109AC
                     move.w   d1,FIST_Y
                     cmp.w    #4352,d1
-                    ble.s    lbC0109AA
+                    ble.b    lbC0109AA
                     lea      LAND_FX(pc),a5
                     bsr      ADD_SFX
                     move.w   #4352,FIST_Y
@@ -14727,12 +14720,12 @@ lbC0109AA:          rts
 
 lbC0109AC:          move.w   d1,FIST_Y
                     cmp.w    #5888,d1
-                    bmi.s    lbC0109AA
+                    bmi.b    lbC0109AA
                     move.w   #5888,FIST_Y
                     tst.b    FIST_NUM
-                    beq.s    lbC0109AA
+                    beq.b    lbC0109AA
                     cmp.w    #5888,FIST1_Y
-                    bmi.s    lbC0109AA
+                    bmi.b    lbC0109AA
                     move.w   #-1,BADDY_EN
                     move.b   #12,LASTLOOK
                     lea      BADHIT_FX(pc),a5
@@ -14742,11 +14735,11 @@ _RANDOM:            bsr      RANDOM
                     move.b   SEED,d7
                     and.b    #$7F,d7
                     cmp.b    #122,d7
-                    bmi.s    lbC0109AA
+                    bmi.b    lbC0109AA
                     cmp.b    #122,d7
                     beq      lbC010AA6
                     cmp.b    #123,d7
-                    beq.s    lbC010AA6
+                    beq.b    lbC010AA6
 lbC010A16:          addq.w   #1,FIST_ACT
                     move.w   #-88,d1
                     move.w   SEED+2,d7
@@ -14754,26 +14747,26 @@ lbC010A16:          addq.w   #1,FIST_ACT
                     sub.w    d7,d1
                     move.w   d1,FISTYDIS
                     btst     #1,SEED+1
-                    beq.s    lbC010A68
+                    beq.b    lbC010A68
                     tst.b    FIST_NUM
-                    beq.s    lbC010A58
+                    beq.b    lbC010A58
                     cmp.w    #21504,FIST_X
-                    bmi.s    lbC010A9C
-                    bra.s    lbC010A92
+                    bmi.b    lbC010A9C
+                    bra.b    lbC010A92
 
 lbC010A58:          cmp.w    #18944,FIST_X
-                    bmi.s    lbC010A9C
-                    bra.s    lbC010A92
+                    bmi.b    lbC010A9C
+                    bra.b    lbC010A92
 
 lbC010A68:          tst.b    FIST_NUM
-                    beq.s    lbC010A82
+                    beq.b    lbC010A82
                     cmp.w    #20992,FIST_X
-                    bpl.s    lbC010A92
-                    bra.s    lbC010A9C
+                    bpl.b    lbC010A92
+                    bra.b    lbC010A9C
 
 lbC010A82:          cmp.w    #18432,FIST_X
-                    bpl.s    lbC010A92
-                    bra.s    lbC010A9C
+                    bpl.b    lbC010A92
+                    bra.b    lbC010A9C
 
 lbC010A92:          move.w   #-16,FISTXDIS
                     rts
@@ -14796,15 +14789,15 @@ lbC010ADA:          tst.b    FIST_NUM
                     move.w   FISTXDIS,d0
                     add.w    FIST_X,d0
                     cmp.w    #22528,d0
-                    bmi.s    lbC010AFC
+                    bmi.b    lbC010AFC
                     move.w   #22528,d0
 lbC010AFC:          move.w   d0,FIST_X
                     cmp.w    #17152,FIST1_X
-                    ble.s    lbC010B34
+                    ble.b    lbC010B34
                     move.w   FIST1XDIS,d0
                     add.w    FIST1_X,d0
                     cmp.w    #17152,d0
-                    bpl.s    lbC010B2C
+                    bpl.b    lbC010B2C
                     move.w   #17152,FIST1_X
                     rts
 
@@ -14818,11 +14811,11 @@ lbC010B34:          move.w   #48,FIST1XDIS
                     rts
 
 lbC010B52:          tst.b    FIST_NUM
-                    bmi.s    lbC010BA2
+                    bmi.b    lbC010BA2
                     move.w   FISTXDIS,d0
                     add.w    FIST_X,d0
                     cmp.w    #19200,d0
-                    bmi.s    lbC010B92
+                    bmi.b    lbC010B92
                     move.w   #19200,FIST_X
                     clr.w    FISTXDIS
                     addq.w   #1,FIST_ACT
@@ -14836,7 +14829,7 @@ lbC010B92:          add.w    #12,FISTXDIS
 lbC010BA2:          move.w   FISTXDIS,d0
                     add.w    FIST_X,d0
                     cmp.w    #20224,d0
-                    bpl.s    lbC010BCC
+                    bpl.b    lbC010BCC
                     move.w   #20224,FIST_X
                     clr.w    FISTXDIS
                     addq.w   #1,FIST_ACT
@@ -14847,23 +14840,23 @@ lbC010BCC:          sub.w    #12,FISTXDIS
                     rts
 
 COL_CSEGS:          tst.b    INAIR
-                    beq.s    lbC010C66
+                    beq.b    lbC010C66
                     tst.w    Y_FORCE
-                    bpl.s    lbC010C66
+                    bpl.b    lbC010C66
                     move.w   ZOOL_Y,d1
                     cmp.w    #222,d1
-                    bpl.s    lbC010C66
+                    bpl.b    lbC010C66
                     move.w   ZOOL_X,d0
                     sub.w    #1168,d0
-                    bmi.s    lbC010C66
+                    bmi.b    lbC010C66
                     lsr.w    #5,d0
                     cmp.w    #7,d0
-                    bpl.s    lbC010C66
+                    bpl.b    lbC010C66
                     add.w    d0,d0
                     lea      CSEG_TAB,a0
                     lea      0(a0,d0.w),a0
                     cmp.w    #5,(a0)
-                    beq.s    lbC010C66
+                    beq.b    lbC010C66
                     subq.w   #1,BADDY_EN
                     clr.w    Y_FORCE
                     addq.w   #1,(a0)
@@ -14874,7 +14867,7 @@ COL_CSEGS:          tst.b    INAIR
                     lsl.w    #4,d0
                     add.w    #1152,d0
                     move.w   #160,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     lea      BREAK_FX(pc),a5
                     bra      ADD_SFX
 lbC010C66:          rts
@@ -14894,7 +14887,7 @@ DRAW_FISTS:         tst.w    BADDY_EN
                     move.w   #6,d7
                     add.w    BADDY_SPRS,d7
                     tst.w    d0
-                    bmi.s    lbC010CB6
+                    bmi.b    lbC010CB6
                     addq.w   #1,d7
 lbC010CB6:          move.w   d7,SPRITE
                     bsr      DUMPSPRITE
@@ -14909,7 +14902,7 @@ lbC010CB6:          move.w   d7,SPRITE
                     move.w   #8,d7
                     add.w    BADDY_SPRS,d7
                     cmp.w    #$100,d0
-                    bpl.s    lbC010CFE
+                    bpl.b    lbC010CFE
                     addq.w   #1,d7
 lbC010CFE:          move.w   d7,SPRITE
                     bra      DUMPSPRITE
@@ -14919,12 +14912,12 @@ lbC010D0A:          rts
 DRAW_BLOOK:         tst.w    BADDY_EN
                     bmi      lbC010E00
                     cmp.b    #1,LASTLOOK
-                    bgt.s    lbC010D9A
+                    bgt.b    lbC010D9A
                     move.w   ZOOL_X,d0
                     sub.w    #1248,d0
-                    bmi.s    lbC010D86
+                    bmi.b    lbC010D86
                     cmp.w    #64,d0
-                    bmi.s    lbC010D70
+                    bmi.b    lbC010D70
                     tst.b    LASTLOOK
                     beq      lbC010DFE
                     sf       LASTLOOK
@@ -14933,32 +14926,32 @@ lbC010D4A:          add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
                     move.w   #1200,d0
                     move.w   #240,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #64,d0
                     addq.w   #3,d7
-                    jmp      ADD_PERM
+                    bra      ADD_PERM
 
 lbC010D70:          tst.b    LASTLOOK
-                    bgt.s    lbC010DFE
+                    bgt.b    lbC010DFE
                     move.b   #1,LASTLOOK
                     moveq    #0,d7
-                    bra.s    lbC010D4A
+                    bra.b    lbC010D4A
 
 lbC010D86:          tst.b    LASTLOOK
-                    bmi.s    lbC010DFE
+                    bmi.b    lbC010DFE
                     st       LASTLOOK
                     moveq    #1,d7
-                    bra.s    lbC010D4A
+                    bra.b    lbC010D4A
 
 lbC010D9A:          subq.w   #1,BADDY_FRM
-                    bpl.s    lbC010DFE
+                    bpl.b    lbC010DFE
                     tst.w    BADDY_SPR
-                    beq.s    lbC010DC6
+                    beq.b    lbC010DC6
                     clr.w    BADDY_SPR
                     move.w   #14,BADDY_FRM
                     subq.b   #1,LASTLOOK
                     moveq    #0,d7
-                    bra.s    lbC010D4A
+                    bra.b    lbC010D4A
 
 lbC010DC6:          move.w   #1,BADDY_SPR
                     move.w   #7,BADDY_FRM
@@ -14967,20 +14960,20 @@ lbC010DC6:          move.w   #1,BADDY_SPR
                     sub.w    BACKFX_SPRS,d7
                     move.w   #1200,d0
                     move.w   #240,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #64,d0
                     addq.w   #1,d7
-                    jmp      ADD_PERM
+                    bra      ADD_PERM
 
 lbC010DFE:          rts
 
 lbC010E00:          cmp.b    #4,LASTLOOK
-                    beq.s    lbC010DFE
+                    beq.b    lbC010DFE
                     subq.b   #1,LASTLOOK
                     cmp.b    #4,LASTLOOK
-                    beq.s    lbC010E28
+                    beq.b    lbC010E28
                     cmp.b    #11,LASTLOOK
-                    beq.s    lbC010DC6
+                    beq.b    lbC010DC6
                     rts
 
 lbC010E28:          move.w   #20,d7
@@ -14988,12 +14981,12 @@ lbC010E28:          move.w   #20,d7
                     sub.w    BACKFX_SPRS,d7
                     move.w   #1200,d0
                     move.w   #256,d1
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #64,d0
-                    jmp      ADD_PERM
+                    bra      ADD_PERM
 
 ICES_BADDY:         cmp.b    #1,BADDY_ACT
-                    bmi.s    lbC010E72
+                    bmi.b    lbC010E72
                     beq      lbC010EF2
                     cmp.b    #3,BADDY_ACT
                     bmi      lbC010FAA
@@ -15005,21 +14998,21 @@ lbC010E72:          move.w   BADDY_X,d0
                     clr.w    d7                     ; was: move.w   0,d7 *****
                     add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     sub.w    #32,d0
                     sub.w    #16,d1
                     move.w   #10,d7
                     add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     addq.w   #2,d7
                     add.w    #96,d0
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     addq.w   #1,BADDY_Y
                     move.w   MAP_LINE,d1
                     add.w    #15,d1
                     cmp.w    BADDY_Y,d1
-                    bne.s    lbC010E70
+                    bne.b    lbC010E70
                     addq.b   #1,BADDY_ACT
                     move.w   #250,BADDY_FRM
                     lea      COLPOW_FX(pc),a5
@@ -15030,29 +15023,29 @@ lbC010EF2:          move.w   BADDY_X,d0
                     move.w   ZOOL_X,d2
                     sub.w    #32,d2
                     sub.w    d0,d2
-                    bpl.s    lbC010F22
+                    bpl.b    lbC010F22
                     clr.w    d7                     ; was: move.w   0,d7 *****
                     cmp.w    #-40,d2
-                    bpl.s    lbC010F32
+                    bpl.b    lbC010F32
                     move.w   #2,d7
-                    bra.s    lbC010F32
+                    bra.b    lbC010F32
 
 lbC010F22:          clr.w    d7                     ; was: move.w   0,d7 *****
                     cmp.w    #40,d2
-                    bmi.s    lbC010F32
+                    bmi.b    lbC010F32
                     move.w   #1,d7
 lbC010F32:          add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     sub.w    #32,d0
                     sub.w    #16,d1
                     move.w   #10,d7
                     add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     addq.w   #2,d7
                     add.w    #96,d0
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     subq.w   #1,BADDY_FRM
                     bne      lbC010E70
                     addq.b   #1,BADDY_ACT
@@ -15068,7 +15061,7 @@ lbC010F32:          add.w    BADDY_SPRS,d7
                     clr.w    (a0)+
                     rts
 
-lbC010FAA:          bsr.s    lbC010FFE
+lbC010FAA:          bsr.b    lbC010FFE
                     move.w   BADDY_X,d0
                     move.w   BADDY_Y,d1
                     sub.w    #32,d0
@@ -15076,10 +15069,10 @@ lbC010FAA:          bsr.s    lbC010FFE
                     move.w   #11,d7
                     add.w    BADDY_SPRS,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     add.w    #96,d0
                     addq.w   #2,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     subq.w   #1,BADDY_Y
                     cmp.w    #-32,BADDY_Y
                     bne      lbC010E70
@@ -15096,13 +15089,13 @@ lbC011004:          tst.b    (a0)
                     move.w   2(a0),d0
                     add.w    6(a0),d0
                     sub.w    XPOS,d0
-                    bpl.s    lbC01102C
+                    bpl.b    lbC01102C
                     clr.w    d0
                     neg.w    6(a0)
 lbC01102C:          neg.w    d2
                     add.w    #320,d2
                     cmp.w    d2,d0
-                    ble.s    lbC01103E
+                    ble.b    lbC01103E
                     move.w   d2,d0
                     neg.w    6(a0)
 lbC01103E:          add.w    XPOS,d0
@@ -15115,13 +15108,13 @@ lbC01103E:          add.w    XPOS,d0
                     neg.w    d2
                     add.w    #240,d2
                     cmp.w    d2,d1
-                    ble.s    lbC0110AC
+                    ble.b    lbC0110AC
                     lea      LAND_FX(pc),a5
                     cmp.b    #8,1(a0)
-                    bpl.s    _ADD_SFX5
+                    bpl.b    _ADD_SFX5
                     lea      BRICK_FX(pc),a5
                     cmp.b    #4,1(a0)
-                    beq.s    _ADD_SFX5
+                    beq.b    _ADD_SFX5
                     lea      FSTEP_FX(pc),a5
 _ADD_SFX5:          bsr      ADD_SFX
                     move.w   d2,d4
@@ -15131,23 +15124,23 @@ _ADD_SFX5:          bsr      ADD_SFX
                     sub.w    #96,d2
                     move.w   d2,8(a0)
                     tst.w    6(a0)
-                    bne.s    lbC0110AC
+                    bne.b    lbC0110AC
                     move.w   #-2,6(a0)
 lbC0110AC:          move.w   d4,4(a0)
                     addq.w   #2,8(a0)
                     move.w   d4,d1
                     asr.w    #4,d1
-                    bsr.s    ICE_COLBULL
-                    bsr.s    ICE_COLS
+                    bsr.b    ICE_COLBULL
+                    bsr.b    ICE_COLS
 lbC0110C0:          lea      10(a0),a0
                     cmp.l    #CSEG_TAB,a0
                     bne      lbC011004
                     rts
 
 ICE_COLS:           tst.b    ZOOL_HIT
-                    bne.s    lbC011146
+                    bne.b    lbC011146
                     tst.w    SHIELD_ON
-                    bne.s    lbC011146
+                    bne.b    lbC011146
                     move.w   ZOOL_X,d2
                     move.w   ZOOL_Y,d3
                     moveq    #0,d4
@@ -15156,21 +15149,21 @@ ICE_COLS:           tst.b    ZOOL_HIT
                     add.w    #32,d4
                     addq.w   #8,d2
                     sub.w    d0,d2
-                    bmi.s    lbC011146
+                    bmi.b    lbC011146
                     cmp.w    d4,d2
-                    bpl.s    lbC011146
+                    bpl.b    lbC011146
                     add.w    #16,d3
                     sub.w    d1,d3
-                    bmi.s    lbC011146
+                    bmi.b    lbC011146
                     cmp.w    d4,d3
-                    bpl.s    lbC011146
-                    ifeq TRAINER
+                    bpl.b    lbC011146
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     move.b   #80,ZOOL_HIT
                     lea      ZLDAMA_FX(pc),a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX6
+                    bne.b    _ADD_SFX6
                     lea      ZZDAMA_FX(pc),a5
 _ADD_SFX6:          bra      ADD_SFX
 lbC011146:          rts
@@ -15193,16 +15186,16 @@ lbC01114E:          tst.b    (a4)
                     bpl      lbC01120E
                     addq.w   #8,d3
                     sub.w    d1,d3
-                    bmi.s    lbC01120E
+                    bmi.b    lbC01120E
                     cmp.w    d4,d3
-                    bpl.s    lbC01120E
+                    bpl.b    lbC01120E
                     subq.b   #1,(a0)
-                    bne.s    lbC0111DE
+                    bne.b    lbC0111DE
                     moveq    #0,d5
                     move.b   1(a0),d5
                     lsr.b    #1,d5
                     move.b   d5,1(a0)
-                    beq.s    lbC01121E
+                    beq.b    lbC01121E
                     addq.w   #2,ICECUBES
                     lea      EDIE_FX(pc),a5
                     bsr      ADD_SFX
@@ -15214,12 +15207,12 @@ lbC01114E:          tst.b    (a4)
                     lsr.w    #1,d5
                     subq.w   #3,d5
                     cmp.w    #-1,d5
-                    bmi.s    _ADD_ICES
+                    bmi.b    _ADD_ICES
                     move.w   #-2,d5
-_ADD_ICES:          bsr.s    ADD_ICES
+_ADD_ICES:          bsr.b    ADD_ICES
                     neg.w    d5
-                    bsr.s    ADD_ICES
-                    bra.s    lbC0111E0
+                    bsr.b    ADD_ICES
+                    bra.b    lbC0111E0
 
 lbC0111DE:          neg.b    (a0)
 lbC0111E0:          move.w   (sp)+,d3
@@ -15232,12 +15225,12 @@ lbC0111E0:          move.w   (sp)+,d3
                     clr.w    d2
                     move.w   SPLAT_ANIM,d3
                     move.l   a0,-(sp)
-                    jsr      ADD_FXPIX
+                    bsr      ADD_FXPIX
                     move.l   (sp)+,a0
                     move.w   (sp)+,d1
                     move.w   (sp)+,d0
                     tst.b    (a4)
-                    bpl.s    lbC011210
+                    bpl.b    lbC011210
                     sf       (a4)
 lbC01120E:          addq.l   #4,sp
 lbC011210:          addq.l   #8,a4
@@ -15247,7 +15240,7 @@ lbC011210:          addq.l   #8,a4
 
 lbC01121E:          sf       (a0)
                     subq.w   #1,ICECUBES
-                    bne.s    lbC0111DE
+                    bne.b    lbC0111DE
                     move.w   2(a0),d2
                     move.w   4(a0),d3
                     asr.w    #4,d3
@@ -15257,13 +15250,13 @@ lbC01121E:          sf       (a0)
                     move.w   d3,ENDICON_Y
                     st       ENDICON_ON
                     clr.w    ENDIC_YDIS
-                    bra.s    lbC0111DE
+                    bra.b    lbC0111DE
 
 ADD_ICES:           lea      ICEBAD_TAB,a5
 lbC011256:          tst.b    (a5)
-                    beq.s    lbC011262
+                    beq.b    lbC011262
                     lea      10(a5),a5
-                    bra.s    lbC011256
+                    bra.b    lbC011256
 
 lbC011262:          move.w   d2,-(sp)
                     move.w   d3,-(sp)
@@ -15297,35 +15290,35 @@ lbC011296:          tst.b    (a0)
                     add.w    d2,d0
                     add.w    XPOS,d0
                     sub.w    ZOOL_X,d0
-                    bpl.s    lbC0112E8
+                    bpl.b    lbC0112E8
                     cmp.w    #-32,d0
-                    bmi.s    lbC0112F6
+                    bmi.b    lbC0112F6
 lbC0112E0:          move.w   #0,d7
-                    bra.s    lbC0112FA
+                    bra.b    lbC0112FA
 
 lbC0112E8:          cmp.w    #$20,d0
-                    bmi.s    lbC0112E0
+                    bmi.b    lbC0112E0
                     move.w   #2,d7
-                    bra.s    lbC0112FA
+                    bra.b    lbC0112FA
 
 lbC0112F6:          move.w   #1,d7
 lbC0112FA:          cmp.b    #4,1(a0)
-                    bgt.s    lbC011326
-                    beq.s    lbC011322
+                    bgt.b    lbC011326
+                    beq.b    lbC011322
                     cmp.b    #1,1(a0)
-                    bgt.s    lbC01131A
+                    bgt.b    lbC01131A
                     move.w   #9,d7
-                    bra.s    lbC011326
+                    bra.b    lbC011326
 
 lbC01131A:          addq.w   #6,d7
-                    bra.s    lbC011326
+                    bra.b    lbC011326
 
 lbC011322:          addq.w   #3,d7
 lbC011326:          add.w    BADDY_SPRS,d7
                     move.w   d7,SPRITE
                     move.l   a0,-(sp)
                     tst.b    (a0)
-                    bpl.s    _DUMPSPRITE8
+                    bpl.b    _DUMPSPRITE8
                     neg.b    (a0)
                     st       LIGHT_SPR
 _DUMPSPRITE8:       bsr      DUMPSPRITE
@@ -15337,15 +15330,15 @@ lbC011350:          lea      10(a0),a0
                     rts
 
 SNK_BADDY:          cmp.b    #1,BADDY_ACT
-                    bmi.s    lbC011386
-                    beq.s    _GET_BADSPR
+                    bmi.b    lbC011386
+                    beq.b    _GET_BADSPR
                     cmp.b    #3,BADDY_ACT
                     bmi      lbC011434
                     beq      lbC011502
                     bra      lbC0116F0
 
 lbC011386:          subq.w   #1,SLIDE_SND
-                    bpl.s    lbC0113A4
+                    bpl.b    lbC0113A4
                     move.w   #8,SLIDE_SND
                     lea      SLIDE_FX(pc),a5
                     bsr      ADD_SFX
@@ -15353,9 +15346,9 @@ lbC0113A4:          move.w   BADDY_XDIS,d0
                     asr.w    #4,d0
                     add.w    d0,BADDY_X
                     cmp.w    #4666,BADDY_X
-                    bpl.s    lbC0113E0
+                    bpl.b    lbC0113E0
                     addq.w   #8,BADDY_XDIS
-                    bmi.s    lbC0113E0
+                    bmi.b    lbC0113E0
                     addq.b   #1,BADDY_ACT
                     clr.w    BADDY_XDIS
                     clr.w    BADDY_AN
@@ -15364,7 +15357,7 @@ lbC0113E0:          rts
 
 _GET_BADSPR:        bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC01142C
+                    bpl.b    lbC01142C
                     lea      COLPOW_FX(pc),a5
                     bsr      ADD_SFX
                     clr.w    BADDY_FRM
@@ -15379,24 +15372,24 @@ lbC01142C:          addq.w   #1,BADDY_FRM
                     rts
 
 lbC011434:          subq.w   #1,CIRC_CNT
-                    beq.s    lbC011484
+                    beq.b    lbC011484
                     lea      SNBAD_XYS,a0
                     lea      SNK_SEGCIRC,a1
                     move.w   SEGMENTS,d7
 lbC011450:          move.w   (a0),d0
                     move.w   2(a0),d1
                     cmp.w    (a1)+,d0
-                    beq.s    lbC011468
-                    bpl.s    lbC011466
+                    beq.b    lbC011468
+                    bpl.b    lbC011466
                     addq.w   #1,d0
-                    bra.s    lbC011468
+                    bra.b    lbC011468
 
 lbC011466:          subq.w   #1,d0
 lbC011468:          cmp.w    (a1)+,d1
-                    beq.s    lbC01147A
-                    bpl.s    lbC011478
+                    beq.b    lbC01147A
+                    bpl.b    lbC011478
                     addq.w   #1,d1
-                    bra.s    lbC01147A
+                    bra.b    lbC01147A
 
 lbC011478:          subq.w   #1,d1
 lbC01147A:          move.w   d0,(a0)+
@@ -15405,13 +15398,13 @@ lbC01147A:          move.w   d0,(a0)+
                     rts
 
 lbC011484:          lea      SNMB_PATH,a4
-                    move.w   #$4F,d2
+                    move.w   #80-1,d2
                     clr.w    d5
                     clr.w    d6
                     move.w   #220,TEMPW
 lbC01149E:          move.w   TEMPW,d7
                     cmp.w    #360,d7
-                    bmi.s    _GET_XY
+                    bmi.b    _GET_XY
                     sub.w    #360,TEMPW
                     sub.w    #360,d7
 _GET_XY:            bsr      GET_XY
@@ -15430,12 +15423,12 @@ _GET_XY:            bsr      GET_XY
                     rts
 
 lbC011502:          tst.w    BADDY_EN
-                    bpl.s    lbC01151E
+                    bpl.b    lbC01151E
                     subq.w   #1,SEGMENTS
                     beq      lbC01169C
                     move.w   #4,BADDY_EN
 lbC01151E:          subq.w   #1,SLIDE_SND
-                    bpl.s    lbC011548
+                    bpl.b    lbC011548
                     lea      HISS_FX(pc),a5
                     bsr      ADD_SFX
                     move.w   SEED,d0
@@ -15455,34 +15448,34 @@ lbC011548:          move.l   BADDY_LX,d0
                     lsr.l    #4,d0
                     add.w    #24,d0
                     cmp.w    ZOOL_X,d0
-                    bpl.s    lbC0115A4
+                    bpl.b    lbC0115A4
                     addq.w   #4,BADDY_XDIS
                     cmp.w    #64,BADDY_XDIS
-                    ble.s    lbC0115BE
+                    ble.b    lbC0115BE
                     move.w   #64,BADDY_XDIS
-                    bra.s    lbC0115BE
+                    bra.b    lbC0115BE
 
 lbC0115A4:          subq.w   #4,BADDY_XDIS
                     cmp.w    #-64,BADDY_XDIS
-                    bpl.s    lbC0115BE
+                    bpl.b    lbC0115BE
                     move.w   #-64,BADDY_XDIS
 lbC0115BE:          move.l   BADDY_LY,d0
                     asr.w    #4,d0
                     add.w    #24,d0
                     move.w   ZOOL_Y,d1
-                    bpl.s    lbC0115D6
+                    bpl.b    lbC0115D6
                     clr.w    d1
 lbC0115D6:          cmp.w    d1,d0
-                    bpl.s    lbC0115FA
+                    bpl.b    lbC0115FA
                     addq.w   #4,BADDY_YDIS
                     cmp.w    #64,BADDY_YDIS
-                    ble.s    lbC011614
+                    ble.b    lbC011614
                     move.w   #64,BADDY_YDIS
-                    bra.s    lbC011614
+                    bra.b    lbC011614
 
 lbC0115FA:          subq.w   #4,BADDY_YDIS
                     cmp.w    #-64,BADDY_YDIS
-                    bpl.s    lbC011614
+                    bpl.b    lbC011614
                     move.w   #-64,BADDY_YDIS
 lbC011614:          move.w   BADDY_XDIS,d0
                     ext.l    d0
@@ -15496,8 +15489,8 @@ lbC011614:          move.w   BADDY_XDIS,d0
                     lsr.l    #4,d1
                     lea      SNMB_PATH,a0
                     move.w   BADDY_PATH,d7
-                    lsl.w    #2,d7
-                    lea      0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    lea      0(a0,d7.w*4),a0
                     lea      SNBAD_XYS,a1
                     move.w   d0,(a1)+
                     move.w   d1,(a1)+
@@ -15506,11 +15499,11 @@ lbC011614:          move.w   BADDY_XDIS,d0
                     move.w   #7,d2
                     addq.w   #1,BADDY_PATH
                     cmp.w    #80,BADDY_PATH
-                    bne.s    lbC01167E
+                    bne.b    lbC01167E
                     clr.w    BADDY_PATH
 lbC01167E:          lea      -32(a0),a0
                     cmp.l    #SNMB_PATH,a0
-                    bpl.s    lbC011690
+                    bpl.b    lbC011690
                     lea      320(a0),a0
 lbC011690:          move.w   (a0),(a1)+
                     move.w   2(a0),(a1)+
@@ -15539,9 +15532,9 @@ lbC0116F0:          move.l   BADDY_LX,d0
                     move.w   d0,(a0)
                     move.w   d1,2(a0)
                     tst.w    BADDY_YDIS
-                    ble.s    lbC01174A
+                    ble.b    lbC01174A
                     cmp.w    #288,d1
-                    bmi.s    lbC01174A
+                    bmi.b    lbC01174A
                     move.w   #288,2(a0)
                     move.w   #-64,BADDY_YDIS
                     cmp.w    #4864,(a0)
@@ -15572,11 +15565,11 @@ TOOT_BADDY:         tst.b    BADDY_ACT
                     beq      lbC01197E
                     cmp.b    #5,BADDY_ACT
                     bmi      lbC011912
-                    beq.s    lbC0117FC
+                    beq.b    lbC0117FC
                     subq.w   #1,BADDY_Y
                     move.w   BADDY_Y,d0
                     sub.w    MAP_LINE,d0
-                    bpl.s    lbC0117DA
+                    bpl.b    lbC0117DA
                     sf       BADDY_ON
                     st       NO_BADDY
                     rts
@@ -15590,12 +15583,12 @@ lbC0117DA:          cmp.w    #64,d0
 
 lbC0117FC:          addq.w   #1,BADDY_FRM
                     cmp.w    #2,BADDY_FRM
-                    bne.s    _GET_BADSPR0
+                    bne.b    _GET_BADSPR0
                     lea      EDIE_FX(pc),a5
                     bsr      ADD_SFX
 _GET_BADSPR0:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC01183C
+                    bpl.b    lbC01183C
                     move.w   #9,BADDY_SPR
                     clr.w    BADDY_FRM
                     addq.b   #1,BADDY_ACT
@@ -15605,19 +15598,19 @@ lbC01183E:          clr.w    BADDY_AN
                     addq.w   #1,BADDY_FRM
                     bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC011866
+                    bpl.b    lbC011866
                     clr.w    BADDY_FRM
                     clr.w    BADDY_SPR
 lbC011866:          subq.w   #1,BADDY_X
                     cmp.w    #3136,BADDY_X
-                    bne.s    lbC011884
+                    bne.b    lbC011884
                     lea      COLPOW_FX(pc),a5
                     bsr      ADD_SFX
 lbC011884:          subq.w   #2,BADDY_YDIS
                     move.w   BADDY_YDIS,d0
                     ext.l    d0
                     cmp.w    #-512,d0
-                    ble.s    _CONV_FLOOR
+                    ble.b    _CONV_FLOOR
                     add.l    d0,BADDY_Y2
                     move.l   BADDY_Y2,d0
                     lsr.l    #7,d0
@@ -15633,10 +15626,10 @@ lbC0118B4:          clr.w    BADDY_YDIS
 lbC0118CE:          move.w   PILL_X,d0
                     add.w    XPOS,d0
                     cmp.w    BADDY_X,d0
-                    beq.s    lbC0118FA
-                    bmi.s    lbC0118F2
+                    beq.b    lbC0118FA
+                    bmi.b    lbC0118F2
                     addq.w   #4,BADDY_X
-                    bra.s    lbC0118F8
+                    bra.b    lbC0118F8
 
 lbC0118F2:          subq.w   #4,BADDY_X
 lbC0118F8:          rts
@@ -15647,11 +15640,11 @@ lbC0118FA:          move.b   #4,BADDY_ACT
 lbC011910:          rts
 
 lbC011912:          subq.w   #1,BADDY_FRM
-                    bne.s    lbC011910
+                    bne.b    lbC011910
                     cmp.w    #4,BADDY_SPR
-                    beq.s    lbC01196C
+                    beq.b    lbC01196C
                     tst.w    BADDY_YDIS
-                    bne.s    lbC011958
+                    bne.b    lbC011958
                     move.w   #3,BADDY_SPR
                     move.b   #3,BADDY_ACT
                     clr.w    BADDY_YDIS
@@ -15674,7 +15667,7 @@ lbC01196C:          move.b   #1,BADDY_ACT
 lbC01197E:          addq.w   #8,BADDY_YDIS
                     move.w   BADDY_YDIS,d1
                     cmp.w    #256,d1
-                    ble.s    lbC01199C
+                    ble.b    lbC01199C
                     move.w   #256,d1
                     move.w   d1,BADDY_YDIS
 lbC01199C:          ext.l    d1
@@ -15690,13 +15683,13 @@ lbC01199C:          ext.l    d1
                     add.w    d0,d1
                     lea      0(a0,d1.w),a0
                     cmp.b    #6,(a0)
-                    beq.s    lbC0119E0
+                    beq.b    lbC0119E0
                     cmp.b    #17,(a0)
-                    beq.s    lbC0119EA
+                    beq.b    lbC0119EA
                     rts
 
 lbC0119E0:          tst.b    PILL_HIT
-                    beq.s    lbC011A5C
+                    beq.b    lbC011A5C
 lbC0119EA:          and.w    #$FFF0,BADDY_Y
                     and.l    #$FF00,BADDY_Y2
                     move.b   #4,BADDY_ACT
@@ -15723,57 +15716,57 @@ lbC011A5C:          move.w   #4,BADDY_SPR
                     moveq    #2,d2
                     move.b   ROOFEX_ANIM,d3
                     move.w   FILLTILE_SPR,d4
-                    jmp      ADD_TILEFX
+                    bra      ADD_TILEFX
 
 lbC011A92:          lea      PILLS,a0
                     move.w   (a0),d7
                     addq.l   #4,a0
                     cmp.w    (a0),d7
-                    bpl.s    lbC011AA4
+                    bpl.b    lbC011AA4
                     move.w   (a0),d7
 lbC011AA4:          addq.l   #4,a0
                     cmp.w    (a0),d7
-                    bpl.s    lbC011AAE
+                    bpl.b    lbC011AAE
                     move.w   (a0),d7
 lbC011AAE:          addq.l   #4,a0
                     cmp.w    (a0),d7
-                    bpl.s    lbC011AB8
+                    bpl.b    lbC011AB8
                     move.w   (a0),d7
 lbC011AB8:          lea      PILL_RES,a1
                     clr.l    (a1)
                     lea      -12(a0),a0
                     clr.w    d6
                     cmp.w    (a0),d7
-                    bne.s    lbC011AD0
+                    bne.b    lbC011AD0
                     st       (a1)
                     addq.w   #1,d6
 lbC011AD0:          addq.l   #4,a0
                     cmp.w    (a0),d7
-                    bne.s    lbC011ADE
+                    bne.b    lbC011ADE
                     st       1(a1)
                     addq.w   #1,d6
 lbC011ADE:          addq.l   #4,a0
                     cmp.w    (a0),d7
-                    bne.s    lbC011AEC
+                    bne.b    lbC011AEC
                     st       2(a1)
                     addq.w   #1,d6
 lbC011AEC:          addq.l   #4,a0
                     cmp.w    (a0),d7
-                    bne.s    _RANDOM2
+                    bne.b    _RANDOM2
                     st       3(a1)
                     addq.w   #1,d6
 _RANDOM2:           bsr      RANDOM
                     lea      PILL_RES,a1
                     tst.w    d6
-                    beq.s    lbC011B40
+                    beq.b    lbC011B40
                     move.b   SEED+3,d0
                     and.w    #3,d0
 lbC011B14:          tst.b    0(a1,d0.w)
-                    bne.s    lbC011B24
+                    bne.b    lbC011B24
                     subq.w   #1,d0
-                    bpl.s    lbC011B14
+                    bpl.b    lbC011B14
                     moveq    #3,d0
-                    bra.s    lbC011B14
+                    bra.b    lbC011B14
 
 lbC011B24:          move.w   d0,PILL_CRUSH
                     lea      PILLS,a0
@@ -15800,9 +15793,9 @@ CONV_FLOOR:         move.l   REF_MAP,a0
                     mulu     #113,d7
                     add.w    #180,d7
                     lea      0(a0,d7.w),a0
-                    move.w   #19,d7
+                    move.w   #20-1,d7
 lbC011BA8:          cmp.b    #2,(a0)+
-                    bne.s    lbC011BB6
+                    bne.b    lbC011BB6
                     move.b   #7,-1(a0)
 lbC011BB6:          dbra     d7,lbC011BA8
                     rts
@@ -15810,8 +15803,8 @@ lbC011BB6:          dbra     d7,lbC011BA8
 BULB_BADDY:         bsr      PRO_MBGEN
                     bsr      PRO_MBOLTS
                     cmp.b    #1,BADDY_ACT
-                    bmi.s    lbC011BF4
-                    beq.s    _GET_BADSPR1
+                    bmi.b    lbC011BF4
+                    beq.b    _GET_BADSPR1
                     bsr      COL_BADDY
                     cmp.b    #3,BADDY_ACT
                     bmi      _GET_BADSPR2
@@ -15819,7 +15812,7 @@ BULB_BADDY:         bsr      PRO_MBGEN
                     bra      lbC011E70
 
 lbC011BF4:          subq.w   #1,SLIDE_SND
-                    bpl.s    lbC011C12
+                    bpl.b    lbC011C12
                     move.w   #8,SLIDE_SND
                     lea      SLIDE_FX(pc),a5
                     bsr      ADD_SFX
@@ -15827,9 +15820,9 @@ lbC011C12:          move.w   BADDY_XDIS,d0
                     asr.w    #4,d0
                     add.w    d0,BADDY_X
                     cmp.w    #3072,BADDY_X
-                    bpl.s    lbC011C4E
+                    bpl.b    lbC011C4E
                     addq.w   #8,BADDY_XDIS
-                    bmi.s    lbC011C4E
+                    bmi.b    lbC011C4E
                     addq.b   #1,BADDY_ACT
                     clr.w    BADDY_XDIS
                     clr.w    BADDY_AN
@@ -15838,7 +15831,7 @@ lbC011C4E:          rts
 
 _GET_BADSPR1:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC011C8C
+                    bpl.b    lbC011C8C
                     lea      COLPOW_FX(pc),a5
                     bsr      ADD_SFX
                     clr.w    BADDY_FRM
@@ -15853,9 +15846,9 @@ lbC011C8C:          addq.w   #1,BADDY_FRM
 
 _GET_BADSPR2:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bmi.s    lbC011CC0
+                    bmi.b    lbC011CC0
                     cmp.w    #16,BADDY_SPR
-                    bne.s    lbC011CB8
+                    bne.b    lbC011CB8
                     tst.w    BADDY_EN
                     bmi      lbC011E44
 lbC011CB8:          addq.w   #1,BADDY_FRM
@@ -15869,7 +15862,7 @@ lbC011CC0:          clr.w    BADDY_FRM
                     move.w   #-2,BADDY_XDIS
                     move.w   ZOOL_X,d0
                     cmp.w    BADDY_X,d0
-                    bmi.s    lbC011D00
+                    bmi.b    lbC011D00
                     neg.w    BADDY_XDIS
 lbC011D00:          rts
 
@@ -15877,14 +15870,14 @@ lbC011D02:          move.w   BADDY_X,d0
                     add.w    BADDY_XDIS,d0
                     move.w   d0,BADDY_X
                     sub.w    XPOS,d0
-                    bpl.s    lbC011D36
+                    bpl.b    lbC011D36
                     or.w     #15,BADDY_X
                     addq.w   #1,BADDY_X
                     neg.w    BADDY_XDIS
-                    bra.s    lbC011D4C
+                    bra.b    lbC011D4C
 
 lbC011D36:          cmp.w    #320,d0
-                    bmi.s    lbC011D4C
+                    bmi.b    lbC011D4C
                     neg.w    BADDY_XDIS
                     and.w    #$FFF0,BADDY_X
 lbC011D4C:          move.w   BADDY_YDIS,d1
@@ -15894,18 +15887,18 @@ lbC011D4C:          move.w   BADDY_YDIS,d1
                     add.w    d1,BADDY_Y
                     move.w   BADDY_Y,d1
                     tst.b    BADDY_DEAD
-                    beq.s    lbC011D96
+                    beq.b    lbC011D96
                     cmp.w    #304,d1
-                    bmi.s    _GET_BADSPR3
+                    bmi.b    _GET_BADSPR3
                     subq.w   #1,BADDY_FRM
                     cmp.w    #432,d1
-                    bmi.s    _GET_BADSPR3
+                    bmi.b    _GET_BADSPR3
                     sf       BADDY_ON
                     st       NO_BADDY
                     rts
 
 lbC011D96:          cmp.w    #1280,d1
-                    bmi.s    _GET_BADSPR3
+                    bmi.b    _GET_BADSPR3
                     and.w    #$FFF0,d1
                     move.w   d1,BADDY_Y
                     lea      BOING_FX(pc),a5
@@ -15922,7 +15915,7 @@ _GET_BADSPR3:       bsr      GET_BADSPR
                     beq      lbC011F20
 lbC011DE6:          addq.w   #1,BADDY_FRM
                     tst.b    BADDY_DEAD
-                    beq.s    lbC011E3A
+                    beq.b    lbC011E3A
                     tst.b    ENDICON_ON
                     bne      lbC011C4E
                     tst.w    END_OF_STG
@@ -15948,7 +15941,7 @@ lbC011E44:          addq.b   #2,BADDY_ACT
                     bra      ADD_SFX
 
 lbC011E70:          tst.w    BADDY_FRM
-                    bmi.s    lbC011EB4
+                    bmi.b    lbC011EB4
                     subq.w   #1,BADDY_FRM
                     bpl      lbC011C4E
                     st       ENDICON_ON
@@ -15964,7 +15957,7 @@ lbC011E70:          tst.w    BADDY_FRM
 lbC011EB4:          move.w   #24,BADDY_SPR
                     addq.w   #2,BADDY_X
                     cmp.w    #3264,BADDY_X
-                    bpl.s    lbC011F12
+                    bpl.b    lbC011F12
                     move.w   BADDY_YDIS,d1
                     addq.w   #4,d1
                     move.w   d1,BADDY_YDIS
@@ -15986,19 +15979,19 @@ lbC011F12:          st       NO_BADDY
 
 lbC011F20:          move.w   ZOOL_SCRX,d0
                     cmp.w    #80,d0
-                    bmi.s    lbC011F56
+                    bmi.b    lbC011F56
                     cmp.w    #160,d0
-                    bmi.s    lbC011F4E
+                    bmi.b    lbC011F4E
                     cmp.w    #240,d0
-                    bmi.s    lbC011F46
+                    bmi.b    lbC011F46
                     move.w   #3136,d0
-                    bra.s    lbC011F5A
+                    bra.b    lbC011F5A
 
 lbC011F46:          move.w   #3056,d0
-                    bra.s    lbC011F5A
+                    bra.b    lbC011F5A
 
 lbC011F4E:          move.w   #2960,d0
-                    bra.s    lbC011F5A
+                    bra.b    lbC011F5A
 
 lbC011F56:          move.w   #2880,d0
 lbC011F5A:          lea      SPARK_FX(pc),a5
@@ -16014,13 +16007,13 @@ lbC011F5A:          lea      SPARK_FX(pc),a5
                     bra      lbC011DE6
 
 PRO_MBGEN:          tst.b    MBGENER_ON
-                    beq.s    lbC011FC8
+                    beq.b    lbC011FC8
                     subq.b   #1,MBGENER_ON
                     move.w   #1104,d1
                     move.w   MBGENER_X,d0
                     move.w   #187,d7
                     sub.w    BACKFX_SPRS,d7
-                    jmp      ADD_BACKSP
+                    bra      ADD_BACKSP
 
 lbC011FC8:          rts
 
@@ -16035,60 +16028,60 @@ PRO_MBOLTS:         tst.b    MBBOLTS_ON
                     move.w   MBBOLT_FRM,d7
                     lea      MBBOLT_AN,a0
                     move.w   0(a0,d7.w),d7
-                    bpl.s    lbC012016
+                    bpl.b    lbC012016
                     move.w   #-2,MBBOLT_FRM
                     clr.w    d7
 lbC012016:          addq.w   #2,MBBOLT_FRM
                     add.w    #188,d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     move.w   MBBOLT2_X,d0
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     move.w   MBBOLT3_X,d0
-                    jsr      ADD_BACKSP
+                    bsr      ADD_BACKSP
                     tst.b    ZOOL_HIT
-                    bne.s    lbC0120D2
+                    bne.b    lbC0120D2
                     tst.w    SHIELD_ON
-                    bne.s    lbC0120D2
+                    bne.b    lbC0120D2
                     tst.b    SHADE_ON
-                    bne.s    lbC0120D2
+                    bne.b    lbC0120D2
                     move.w   ZOOL_Y,d3
                     add.w    #16,d3
                     sub.w    MBBOLT_Y,d3
-                    bmi.s    lbC0120D2
+                    bmi.b    lbC0120D2
                     cmp.w    #40,d3
-                    bpl.s    lbC0120D2
+                    bpl.b    lbC0120D2
                     move.w   ZOOL_X,d2
                     add.w    #13,d2
                     sub.w    MBBOLT1_X,d2
-                    bmi.s    lbC01209A
+                    bmi.b    lbC01209A
                     cmp.w    #38,d2
-                    bmi.s    lbC0120D4
+                    bmi.b    lbC0120D4
 lbC01209A:          move.w   ZOOL_X,d2
                     add.w    #13,d2
                     sub.w    MBBOLT2_X,d2
-                    bmi.s    lbC0120B6
+                    bmi.b    lbC0120B6
                     cmp.w    #38,d2
-                    bmi.s    lbC0120D4
+                    bmi.b    lbC0120D4
 lbC0120B6:          move.w   ZOOL_X,d2
                     add.w    #13,d2
                     sub.w    MBBOLT3_X,d2
-                    bmi.s    lbC0120D2
+                    bmi.b    lbC0120D2
                     cmp.w    #38,d2
-                    bmi.s    lbC0120D4
+                    bmi.b    lbC0120D4
 lbC0120D2:          rts
 
 lbC0120D4:          move.b   #40,ZOOL_HIT
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     lea      ZLDAMA_FX(pc),a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX7
+                    bne.b    _ADD_SFX7
                     lea      ZZDAMA_FX(pc),a5
 _ADD_SFX7:          bra      ADD_SFX
 
-BIRD_BADDY:         bsr.s    BD_BADDY
+BIRD_BADDY:         bsr.b    BD_BADDY
                     bra      PRO_BADETS
 
 BD_BADDY:           cmp.b    #1,BADDY_ACT
@@ -16118,28 +16111,28 @@ BD_BADDY:           cmp.b    #1,BADDY_ACT
                     sub.w    #16,d0
                     sub.w    #24,d1
                     cmp.b    #6,LEVEL_NUM
-                    beq.s    lbC0121D8
+                    beq.b    lbC0121D8
                     move.w   #41,d2
-                    jsr      NOTOK
+                    bsr      NOTOK
                     addq.w   #8,d0
                     subq.w   #8,d1
                     move.w   #41,d2
-                    jsr      NOTOK
+                    bsr      NOTOK
                     sub.w    #20,d0
                     move.w   #41,d2
-                    jsr      NOTOK
+                    bsr      NOTOK
                     lea      EDIE_FX(pc),a5
                     bra      ADD_SFX
 
 lbC0121D8:          move.w   #17,d2
-                    jsr      NOTOK
+                    bsr      NOTOK
                     addq.w   #8,d0
                     subq.w   #8,d1
                     move.w   #17,d2
-                    jsr      NOTOK
+                    bsr      NOTOK
                     sub.w    #20,d0
                     move.w   #17,d2
-                    jsr      NOTOK
+                    bsr      NOTOK
                     lea      EDIE_FX(pc),a5
                     bra      ADD_SFX
 
@@ -16160,34 +16153,34 @@ lbC012248:          move.w   BADDY_YDIS,d1
                     add.w    d1,BADDY_Y
                     move.w   BADDY_Y,d1
                     cmp.w    #304,d1
-                    bmi.s    lbC0122A8
+                    bmi.b    lbC0122A8
                     lea      LAND_FX(pc),a5
                     bsr      ADD_SFX
                     and.w    #$FFF0,d1
                     move.w   d1,BADDY_Y
                     neg.w    BADDY_YDIS
                     add.w    #48,BADDY_YDIS
-                    bmi.s    lbC0122A8
+                    bmi.b    lbC0122A8
                     clr.w    BADDY_YDIS
                     addq.b   #1,BADDY_ACT
                     move.w   #50,BADDY_FRM
 lbC0122A8:          rts
 
 lbC0122AA:          subq.w   #1,BADDY_FRM
-                    bne.s    lbC0122A8
+                    bne.b    lbC0122A8
                     addq.b   #1,BADDY_ACT
                     clr.w    BADDY_AN
                     rts
 
 _GET_BADSPR4:       bsr      GET_BADSPR
                     tst.w    (a4)
-                    bne.s    lbC0122DE
+                    bne.b    lbC0122DE
                     tst.w    2(a4)
-                    beq.s    lbC0122DE
+                    beq.b    lbC0122DE
                     lea      LANDTOK_FX(pc),a5
                     bsr      ADD_SFX
 lbC0122DE:          move.w   (a4),BADDY_SPR
-                    bpl.s    lbC012304
+                    bpl.b    lbC012304
                     move.w   #3,BADDY_SPR
                     addq.b   #1,BADDY_ACT
                     clr.w    BADDY_FRM
@@ -16199,9 +16192,9 @@ lbC012304:          addq.w   #1,BADDY_FRM
 
 _GET_BADSPR5:       bsr      GET_BADSPR
                     cmp.w    #19,(a4)
-                    beq.s    lbC01233E
+                    beq.b    lbC01233E
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC012354
+                    bpl.b    lbC012354
                     clr.w    BADDY_FRM
                     move.w   #19,BADDY_SPR
                     addq.w   #1,BADDY_AN
@@ -16209,7 +16202,7 @@ _GET_BADSPR5:       bsr      GET_BADSPR
                     rts
 
 lbC01233E:          cmp.w    #18,-2(a4)
-                    bne.s    lbC012354
+                    bne.b    lbC012354
                     lea      COLPOW_FX(pc),a5
                     bsr      ADD_SFX
 lbC012354:          addq.w   #1,BADDY_FRM
@@ -16217,13 +16210,13 @@ lbC012354:          addq.w   #1,BADDY_FRM
 
 _GET_BADSPR6:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC0123A0
+                    bpl.b    lbC0123A0
                     clr.w    BADDY_FRM
                     bsr      RANDOM
                     bchg     #4,SEED
-                    beq.s    lbC01238A
+                    beq.b    lbC01238A
                     bchg     #3,SEED
-                    beq.s    _GET_BADSPR6
+                    beq.b    _GET_BADSPR6
 lbC01238A:          move.w   #28,BADDY_SPR
                     addq.w   #1,BADDY_AN
                     addq.b   #1,BADDY_ACT
@@ -16236,7 +16229,7 @@ lbC0123A0:          tst.w    BADDY_EN
 
 _GET_BADSPR7:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC012402
+                    bpl.b    lbC012402
                     clr.w    BADDY_FRM
                     move.w   #32,BADDY_SPR
                     addq.w   #1,BADDY_AN
@@ -16245,7 +16238,7 @@ _GET_BADSPR7:       bsr      GET_BADSPR
                     move.w   #-2,BADDY_XDIS
                     move.w   ZOOL_X,d0
                     cmp.w    BADDY_X,d0
-                    bmi.s    lbC012400
+                    bmi.b    lbC012400
                     neg.w    BADDY_XDIS
 lbC012400:          rts
 
@@ -16256,14 +16249,14 @@ lbC01240A:          move.w   BADDY_X,d0
                     add.w    BADDY_XDIS,d0
                     move.w   d0,BADDY_X
                     sub.w    XPOS,d0
-                    bpl.s    lbC01243E
+                    bpl.b    lbC01243E
                     or.w     #15,BADDY_X
                     addq.w   #1,BADDY_X
                     neg.w    BADDY_XDIS
-                    bra.s    lbC012454
+                    bra.b    lbC012454
 
 lbC01243E:          cmp.w    #320,d0
-                    bmi.s    lbC012454
+                    bmi.b    lbC012454
                     neg.w    BADDY_XDIS
                     and.w    #$FFF0,BADDY_X
 lbC012454:          move.w   BADDY_YDIS,d1
@@ -16273,35 +16266,35 @@ lbC012454:          move.w   BADDY_YDIS,d1
                     add.w    d1,BADDY_Y
                     move.w   BADDY_Y,d1
                     tst.b    BADDY_DEAD
-                    beq.s    lbC0124DA
+                    beq.b    lbC0124DA
                     cmp.b    #6,LEVEL_NUM
-                    beq.s    lbC0124AA
+                    beq.b    lbC0124AA
                     cmp.w    #304,d1
-                    bmi.s    _GET_BADSPR9
+                    bmi.b    _GET_BADSPR9
                     subq.w   #1,BADDY_FRM
                     cmp.w    #432,d1
-                    bmi.s    _GET_BADSPR9
+                    bmi.b    _GET_BADSPR9
                     sf       BADDY_ON
                     st       NO_BADDY
                     rts
 
 lbC0124AA:          cmp.w    #336,d1
-                    bmi.s    _GET_BADSPR9
+                    bmi.b    _GET_BADSPR9
                     subq.w   #1,BADDY_FRM
                     cmp.w    #464,d1
-                    bmi.s    _GET_BADSPR9
+                    bmi.b    _GET_BADSPR9
                     sf       BADDY_ON
                     st       NO_BADDY
                     rts
 
 lbC0124CE:          cmp.w    #336,d1
-                    bmi.s    _GET_BADSPR9
-                    bra.s    lbC0124EC
+                    bmi.b    _GET_BADSPR9
+                    bra.b    lbC0124EC
 
 lbC0124DA:          cmp.b    #6,LEVEL_NUM
-                    beq.s    lbC0124CE
+                    beq.b    lbC0124CE
                     cmp.w    #304,d1
-                    bmi.s    _GET_BADSPR9
+                    bmi.b    _GET_BADSPR9
 lbC0124EC:          and.w    #$FFF0,d1
                     move.w   d1,BADDY_Y
                     addq.b   #1,BADDY_ACT
@@ -16311,7 +16304,7 @@ _GET_BADSPR9:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
                     addq.w   #1,BADDY_FRM
                     tst.b    BADDY_DEAD
-                    beq.s    lbC012566
+                    beq.b    lbC012566
                     tst.b    ENDICON_ON
                     bne      lbC0122A8
                     tst.w    END_OF_STG
@@ -16327,12 +16320,12 @@ _GET_BADSPR9:       bsr      GET_BADSPR
                     rts
 
 lbC012566:          cmp.w    #37,BADDY_SPR
-                    beq.s    ADD_BADET
+                    beq.b    ADD_BADET
                     rts
 
 _GET_BADSPR8:       bsr      GET_BADSPR
                     move.w   (a4),BADDY_SPR
-                    bpl.s    lbC01259E
+                    bpl.b    lbC01259E
                     clr.w    BADDY_FRM
                     move.w   #45,BADDY_SPR
                     subq.w   #2,BADDY_AN
@@ -16351,10 +16344,10 @@ lbC0125A6:          move.b   #8,BADDY_ACT
 
 ADD_BADET:          lea      BADETS_TAB,a6
 lbC0125DA:          tst.b    (a6)
-                    beq.s    lbC0125EE
+                    beq.b    lbC0125EE
                     lea      10(a6),a6
                     cmp.l    #BIRD_BANIM,a6
-                    bne.s    lbC0125DA
+                    bne.b    lbC0125DA
                     rts
 
 lbC0125EE:          lea      POP_FX(pc),a5
@@ -16376,7 +16369,7 @@ lbC0125EE:          lea      POP_FX(pc),a5
 
 PRO_BADETS:         lea      BADETS_TAB,a0
                     subq.b   #1,BADET_AN
-                    bpl.s    lbC01265C
+                    bpl.b    lbC01265C
                     eor.b    #1,1(a0)
                     eor.b    #1,11(a0)
                     eor.b    #1,$15(a0)
@@ -16400,41 +16393,41 @@ lbC01265C:          tst.b    (a0)
                     cmp.b    #6,LEVEL_NUM
                     beq      lbC012766
                     cmp.w    #288,d3
-                    bmi.s    lbC0126B8
+                    bmi.b    lbC0126B8
                     move.w   #-64,8(a0)
                     and.w    #$FFF0,4(a0)
 lbC0126B8:          add.w    #36,d2
                     sub.w    ZOOL_X,d2
-                    bmi.s    lbC012756
+                    bmi.b    lbC012756
                     cmp.w    #32,d2
-                    bpl.s    lbC012756
+                    bpl.b    lbC012756
                     add.w    #32,d3
                     sub.w    ZOOL_Y,d3
-                    bmi.s    lbC012756
+                    bmi.b    lbC012756
                     cmp.w    #48,d3
-                    bpl.s    lbC012756
+                    bpl.b    lbC012756
                     tst.b    ZOOL_HIT
-                    bne.s    lbC012756
+                    bne.b    lbC012756
                     tst.b    SHADE_ON
-                    bne.s    lbC012756
+                    bne.b    lbC012756
                     tst.w    SHIELD_ON
-                    bne.s    lbC012756
+                    bne.b    lbC012756
                     lea      ZLDAMA_FX(pc),a5
                     tst.b    ITS_ZOOL
-                    bne.s    _ADD_SFX8
+                    bne.b    _ADD_SFX8
                     lea      ZZDAMA_FX(pc),a5
 _ADD_SFX8:          bsr      ADD_SFX
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     move.b   #80,ZOOL_HIT
                     move.l   a0,-(sp)
-                    jsr      INIT_JUMP
+                    bsr      INIT_JUMP
                     move.l   (sp)+,a0
                     move.w   #-112,Y_FORCE
                     move.w   #-64,X_FORCE
                     tst.w    6(a0)
-                    bmi.s    lbC012756
+                    bmi.b    lbC012756
                     move.w   #64,X_FORCE
 lbC012756:          lea      10(a0),a0
                     cmp.l    #BIRD_BANIM,a0
@@ -16448,13 +16441,13 @@ lbC012766:          cmp.w    #320,d3
                     bra      lbC0126B8
 
 lbC01277E:          sf       (a0)
-                    bra.s    lbC012756
+                    bra.b    lbC012756
 
 DRAW_BADETS:        lea      BADETS_TAB,a0
                     cmp.b    #8,BADDY_ACT
-                    bpl.s    lbC0127E0
+                    bpl.b    lbC0127E0
 lbC012794:          tst.b    (a0)
-                    beq.s    lbC0127D4
+                    beq.b    lbC0127D4
                     move.w   2(a0),d0
                     sub.w    XPOS,d0
                     move.w   4(a0),d1
@@ -16470,7 +16463,7 @@ lbC012794:          tst.b    (a0)
                     move.l   (sp)+,a0
 lbC0127D4:          lea      10(a0),a0
                     cmp.l    #BIRD_BANIM,a0
-                    bne.s    lbC012794
+                    bne.b    lbC012794
 lbC0127E0:          rts
 
 COL_BADDY:          tst.w    BADDY_EN
@@ -16492,12 +16485,12 @@ COL_BADDY:          tst.w    BADDY_EN
                     sub.w    d2,d1
                     bmi      lbC0128FE
                     tst.w    Y_FORCE
-                    ble.s    lbC0128B6
+                    ble.b    lbC0128B6
                     cmp.w    #16,d1
-                    bpl.s    lbC0128B6
+                    bpl.b    lbC0128B6
                     tst.b    BADDY_HIT
                     bne      lbC0128FE
-                    jsr      INIT_JUMP
+                    bsr      INIT_JUMP
                     lea      BADHIT_FX(pc),a5
                     bsr      ADD_SFX
                     move.w   #-128,Y_FORCE
@@ -16509,27 +16502,27 @@ COL_BADDY:          tst.w    BADDY_EN
                     add.w    #16,d1
                     move.b   #2,d2
                     cmp.b    #7,LEVEL_NUM
-                    beq.s    lbC0128A4
+                    beq.b    lbC0128A4
                     cmp.b    #5,LEVEL_NUM
-                    bpl.s    lbC0128FE
+                    bpl.b    lbC0128FE
 lbC0128A4:          move.w   #1024,d7
                     clr.w    d2
                     move.w   SPLAT_ANIM,d3
-                    jmp      ADD_FXPIX
+                    bra      ADD_FXPIX
 
 lbC0128B6:          tst.b    BADDY_HIT
-                    bne.s    lbC0128FE
+                    bne.b    lbC0128FE
                     tst.b    ZOOL_HIT
-                    bne.s    lbC0128FE
+                    bne.b    lbC0128FE
                     tst.w    SHIELD_ON
-                    bne.s    lbC0128FE
-                    ifeq TRAINER
+                    bne.b    lbC0128FE
+                ifeq TRAINER
                     subq.w   #1,ENERGY
-                    endif
+                endif
                     move.b   #80,ZOOL_HIT
                     lea      ZZDAMA_FX(pc),a5
                     tst.b    ITS_ZOOL
-                    beq.s    _ADD_SFX9
+                    beq.b    _ADD_SFX9
                     lea      ZLDAMA_FX(pc),a5
 _ADD_SFX9:          bra      ADD_SFX
 lbC0128FE:          rts
@@ -16538,9 +16531,9 @@ BULL_BADDY:         move.w   BADDY_X,d2
                     move.w   BADDY_Y,d3
                     sub.w    #24,d2
                     cmp.b    #3,LEVEL_NUM
-                    beq.s    lbC012924
+                    beq.b    lbC012924
                     sub.w    #80,d3
-                    bra.s    lbC012928
+                    bra.b    lbC012928
 
 lbC012924:          sub.w    #16,d3
 lbC012928:          lea      SHOT_TAB,a4
@@ -16564,31 +16557,31 @@ lbC01292E:          tst.b    (a4)
                     move.w   2(a4),d0
                     move.w   4(a4),d1
                     cmp.b    #7,LEVEL_NUM
-                    beq.s    lbC01298C
+                    beq.b    lbC01298C
                     cmp.b    #5,LEVEL_NUM
-                    bpl.s    lbC01299E
+                    bpl.b    lbC01299E
 lbC01298C:          move.w   #1024,d7
                     clr.w    d2
                     move.w   SPLAT_ANIM,d3
-                    jsr      ADD_FXPIX
+                    bsr      ADD_FXPIX
 lbC01299E:          tst.b    (a4)
-                    bpl.s    lbC012A0C
+                    bpl.b    lbC012A0C
                     sf       (a4)
                     lea      BADHIT_FX(pc),a5
                     bsr      ADD_SFX
                     subq.w   #1,BADDY_EN
                     move.b   #4,BADDY_HIT
                     cmp.b    #2,LEVEL_NUM
-                    beq.s    lbC012A0A
+                    beq.b    lbC012A0A
                     move.w   BADDY_X,d0
                     sub.w    XPOS,d0
                     cmp.w    #304,d0
-                    bpl.s    lbC012A0A
+                    bpl.b    lbC012A0A
                     cmp.w    #16,d0
-                    bmi.s    lbC012A0A
+                    bmi.b    lbC012A0A
                     addq.w   #4,BADDY_X
                     tst.w    6(a4)
-                    bpl.s    lbC0129FC
+                    bpl.b    lbC0129FC
                     subq.w   #8,BADDY_X
 lbC0129FC:          rts
 
@@ -16602,11 +16595,11 @@ lbC012A0C:          subq.w   #8,BADDY_EN
                     lea      BADHIT_FX(pc),a5
                     bsr      ADD_SFX
                     cmp.b    #2,LEVEL_NUM
-                    beq.s    lbC012A0A
+                    beq.b    lbC012A0A
                     add.w    #12,BADDY_X
                     sf       (a4)
                     tst.w    6(a4)
-                    bpl.s    lbC0129FC
+                    bpl.b    lbC0129FC
                     sub.w    #24,BADDY_X
                     rts
 
@@ -16619,7 +16612,7 @@ DRAW_BADDY:         tst.b    END_FIGHT
                     cmp.b    #5,LEVEL_NUM
                     beq      DRAW_LASTBAD
                     tst.b    BADDY_HIT
-                    beq.s    lbC012A86
+                    beq.b    lbC012A86
                     subq.b   #1,BADDY_HIT
 lbC012A86:          tst.w    SEGMENTS
                     bne      lbC012B18
@@ -16629,10 +16622,10 @@ lbC012A86:          tst.w    SEGMENTS
                     sub.w    MAP_LINE,d1
                     move.l   BADDY_FRMS,a0
                     move.w   BADDY_SPR,d7
-                    lsl.w    #2,d7
-                    move.l   0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    move.l   0(a0,d7.w*4),a0
 lbC012ABA:          move.w   (a0)+,d7
-                    bmi.s    lbC012B06
+                    bmi.b    lbC012B06
                     move.w   d0,-(sp)
                     move.w   d1,-(sp)
                     add.w    (a0)+,d0
@@ -16643,14 +16636,14 @@ lbC012ABA:          move.w   (a0)+,d7
                     move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     btst     #0,BADDY_HIT
-                    beq.s    _DUMPSPRITE1
+                    beq.b    _DUMPSPRITE1
                     st       LIGHT_SPR
 _DUMPSPRITE1:       bsr      DUMPSPRITE
                     sf       LIGHT_SPR
                     move.l   (sp)+,a0
                     move.w   (sp)+,d1
                     move.w   (sp)+,d0
-                    bra.s    lbC012ABA
+                    bra.b    lbC012ABA
 
 lbC012B06:          cmp.b    #2,LEVEL_NUM
                     beq      DRAW_TOOTMB
@@ -16662,11 +16655,11 @@ lbC012B18:          move.w   SEGMENTS,TEMPW
                     lea      SNBAD_XYS+4,a0
                     addq.w   #1,BADDY_FRM
                     cmp.w    #16,BADDY_FRM
-                    bne.s    lbC012B40
+                    bne.b    lbC012B40
                     clr.w    BADDY_FRM
 lbC012B40:          move.w   BADDY_FRM,d2
 lbC012B46:          subq.w   #1,TEMPW
-                    beq.s    lbC012BB2
+                    beq.b    lbC012BB2
                     move.w   d2,d7
                     lsr.w    #2,d7
                     add.w    BADDY_SPRS,d7
@@ -16681,16 +16674,16 @@ lbC012B46:          subq.w   #1,TEMPW
                     move.l   a0,-(sp)
                     move.w   d2,-(sp)
                     btst     #0,BADDY_HIT
-                    beq.s    _DUMPSPRITE2
+                    beq.b    _DUMPSPRITE2
                     st       LIGHT_SPR
 _DUMPSPRITE2:       bsr      DUMPSPRITE
                     sf       LIGHT_SPR
                     move.w   (sp)+,d2
                     move.l   (sp)+,a0
                     subq.w   #2,d2
-                    bpl.s    lbC012BB0
+                    bpl.b    lbC012BB0
                     add.w    #16,d2
-lbC012BB0:          bra.s    lbC012B46
+lbC012BB0:          bra.b    lbC012B46
 
 lbC012BB2:          move.w   #17,d7
                     add.w    BADDY_SPRS,d7
@@ -16703,7 +16696,7 @@ lbC012BB2:          move.w   #17,d7
                     move.w   d0,XCOORD
                     move.w   d1,YCOORD
                     btst     #0,BADDY_HIT
-                    beq.s    _DUMPSPRITE3
+                    beq.b    _DUMPSPRITE3
                     st       LIGHT_SPR
 _DUMPSPRITE3:       bsr      DUMPSPRITE
                     sf       LIGHT_SPR
@@ -16715,10 +16708,10 @@ DRAW_TOOTMB:        ;bsr      DRAW_CHAIN
 DRAW_CHAIN:         move.w   BADDY_Y,d1
                     move.w   BADDY_X,d0
                     tst.b    BADDY_ACT
-                    beq.s    lbC012C2C
+                    beq.b    lbC012C2C
                     subq.w   #8,d0
                     sub.w    #96,d1
-                    bra.s    lbC012C34
+                    bra.b    lbC012C34
 
 lbC012C2C:          sub.w    #152,d1
                     sub.w    #32,d0
@@ -16730,15 +16723,15 @@ lbC012C34:          sub.w    MAP_LINE,d1
                     add.w    BADDY_SPRS,d7
                     move.w   d7,SPRITE
 lbC012C5C:          cmp.w    #-16,YCOORD
-                    ble.s    lbC012C76
+                    ble.b    lbC012C76
                     bsr      DUMPSPRITE
                     sub.w    #32,YCOORD
-                    bra.s    lbC012C5C
+                    bra.b    lbC012C5C
 
 lbC012C76:          rts
 
 DRAW_MESS:          tst.b    MESSAGE_ON
-                    beq.s    lbC012CC0
+                    beq.b    lbC012CC0
                     move.w   MESSAGE_X,XCOORD
                     move.w   MESSAGE_Y,YCOORD
                     move.w   MESSAGE_SPR,SPRITE
@@ -16753,11 +16746,11 @@ lbC012CC0:          rts
 
 GET_BADSPR:         move.l   BANIMS_TAB,a4
                     move.w   BADDY_AN,d2
-                    lsl.w    #2,d2
-                    move.l   0(a4,d2.w),a4
+                    ;lsl.w    #2,d2
+                    move.l   0(a4,d2.w*4),a4
                     move.w   BADDY_FRM,d2
-                    add.w    d2,d2
-                    lea      0(a4,d2.w),a4
+                    ;add.w    d2,d2
+                    lea      0(a4,d2.w*2),a4
                     rts
 
 NEWPALET:           lea      $DFF180,a1
@@ -16789,13 +16782,13 @@ lbC012DD6:          move.w   (a0)+,d6
 
 CLRPALET:           move.w   SWITCH_CNT,d0
 lbC012DE8:          cmp.w    SWITCH_CNT,d0
-                    beq.s    lbC012DE8
-                    move.w   #201-1,d7
+                    beq.b    lbC012DE8
+                    move.w   #201-1,d7                  ; !!!! BAD
 lbC012DF4:          dbra     d7,lbC012DF4
                     lea      BLACK_PAL,a0
-                    bsr.s    NEWPALET
+                    bsr.b    NEWPALET
                     lea      BLACK_PAL,a0
-                    bsr.s    UPPERPALET
+                    bsr.b    UPPERPALET
                     clr.w    lbB048BB4
                     clr.w    lbB048BB8
                     clr.w    lbB048BBC
@@ -16804,8 +16797,8 @@ lbC012DF4:          dbra     d7,lbC012DF4
                     clr.w    lbB048BCC
                     move.w   SWITCH_CNT,d0
 lbC012E46:          cmp.w    SWITCH_CNT,d0
-                    beq.s    lbC012E46
-                    move.w   #201-1,d7
+                    beq.b    lbC012E46
+                    move.w   #201-1,d7                  ; !!!! BAD
 lbC012E52:          dbra     d7,lbC012E52
                     move.w   #$100,$DFF096
                     rts
@@ -16816,16 +16809,16 @@ PRO_ZONES:          move.w   XPOS,d0
                     asr.w    #4,d1
                     move.l   ZONE_TAB(pc),a5
 lbC012E76:          move.l   (a5)+,d7                   ; zone pointer
-                    beq.s    END_PRO_ZONES
+                    beq.b    END_PRO_ZONES
                     move.l   d7,a0
                     cmp.w    (a0)+,d0                   ; check zone's boundaries
-                    bmi.s    lbC012E76
+                    bmi.b    lbC012E76
                     cmp.w    (a0)+,d1
-                    bmi.s    lbC012E76
+                    bmi.b    lbC012E76
                     cmp.w    (a0)+,d0
-                    bpl.s    lbC012E76
+                    bpl.b    lbC012E76
                     cmp.w    (a0)+,d1
-                    bpl.s    lbC012E76
+                    bpl.b    lbC012E76
                     move.l   (a0)+,d0                  ; LS1_SPRS
                     lea      SPR_DATA(pc),a1           ; (block with a copy of some data from enemydat)
                     sub.l    STAGE_SPRS(pc),d0         ; PP1_SPRS PP2_SPRS PP3_SPRS
@@ -16843,7 +16836,7 @@ PRINT_PANEL:        bsr      PRINT_SCORE
                     bsr      PRINT_LIVES
                     bsr      PRINT_TIME
                     bsr      PRINT_PERC
-                    bra.s    PRINT_EXIT
+                    bra.b    PRINT_EXIT
 
 INIT_PANEL:         move.l   #-1,OLDSCORE
                     move.w   #-1,OLDEX_DIR
@@ -16864,16 +16857,16 @@ INIT_PANEL:         move.l   #-1,OLDSCORE
                     move.w   #-1,BLINK_CNT
                     rts
 
-PRINT_EXIT:         bsr.s    POINT_EXIT
+PRINT_EXIT:         bsr.b    POINT_EXIT
                     move.w   EXIT_DIR(pc),d0
                     cmp.w    OLDEX_DIR(pc),d0
-                    beq.s    lbC012F98
+                    beq.b    lbC012F98
                     move.w   d0,OLDEX_DIR
                     lea      TOP_PANEL,a1
                     lea      lbL02E70C,a0
                     lsl.w    #7,d0
                     lea      0(a0,d0.w),a0
-                    move.w   #11,d7
+                    move.w   #12-1,d7
 lbC012F86:          move.w   (a0)+,106(a1)
                     move.w   (a0)+,110(a1)
                     lea      148(a1),a1
@@ -16882,20 +16875,20 @@ lbC012F86:          move.w   (a0)+,106(a1)
 lbC012F98:          rts
 
 POINT_EXIT:         cmp.w    #25,TIME_CNT(pc)
-                    bne.s    lbC012FE4
+                    bne.b    lbC012FE4
                     move.w   ENDICON_X,d0
                     move.w   ENDICON_Y,d1
                     add.w    #15,d0
                     sub.w    ZOOL_X,d0
                     bmi      lbC01304E
                     sub.w    ZOOL_Y,d1
-                    ble.s    lbC013034
+                    ble.b    lbC013034
                     cmp.w    d0,d1
-                    beq.s    lbC012FE6
-                    bpl.s    lbC01302C
+                    beq.b    lbC012FE6
+                    bpl.b    lbC01302C
                     asr.w    #1,d0
                     cmp.w    d0,d1
-                    bpl.s    lbC012FE6
+                    bpl.b    lbC012FE6
 lbC012FDC:          move.w   #6,EXIT_DIR
 lbC012FE4:          rts
 
@@ -16922,59 +16915,59 @@ lbC013022:          move.w   #7,EXIT_DIR
 
 lbC01302C:          asr.w    #1,d1
                     cmp.w    d0,d1
-                    bpl.s    lbC012FF0
-                    bra.s    lbC012FE6
+                    bpl.b    lbC012FF0
+                    bra.b    lbC012FE6
 
 lbC013034:          neg.w    d1
                     cmp.w    d0,d1
-                    beq.s    lbC013022
-                    bpl.s    lbC013046
+                    beq.b    lbC013022
+                    bpl.b    lbC013046
                     asr.w    #1,d0
                     cmp.w    d0,d1
-                    bpl.s    lbC013022
-                    bra.s    lbC012FDC
+                    bpl.b    lbC013022
+                    bra.b    lbC012FDC
 
 lbC013046:          asr.w    #1,d1
                     cmp.w    d0,d1
-                    bpl.s    lbC013018
-                    bra.s    lbC013022
+                    bpl.b    lbC013018
+                    bra.b    lbC013022
 
 lbC01304E:          sub.w    ZOOL_Y,d1
-                    ble.s    lbC013072
+                    ble.b    lbC013072
                     neg.w    d0
                     cmp.w    d0,d1
-                    beq.s    lbC012FFA
-                    bpl.s    lbC01306A
+                    beq.b    lbC012FFA
+                    bpl.b    lbC01306A
                     asr.w    #1,d0
                     cmp.w    d0,d1
-                    bpl.s    lbC012FFA
-                    bra.s    lbC013004
+                    bpl.b    lbC012FFA
+                    bra.b    lbC013004
 
 lbC01306A:          asr.w    #1,d1
                     cmp.w    d0,d1
-                    bpl.s    lbC012FF0
-                    bra.s    lbC012FFA
+                    bpl.b    lbC012FF0
+                    bra.b    lbC012FFA
 
 lbC013072:          neg.w    d0
                     neg.w    d1
                     cmp.w    d0,d1
-                    beq.s    lbC01300E
-                    bpl.s    lbC013088
+                    beq.b    lbC01300E
+                    bpl.b    lbC013088
                     asr.w    #1,d0
                     cmp.w    d0,d1
-                    bpl.s    lbC01300E
-                    bra.s    lbC013004
+                    bpl.b    lbC01300E
+                    bra.b    lbC013004
 
 lbC013088:          asr.w    #1,d1
                     cmp.w    d0,d1
-                    bpl.s    lbC013018
-                    bra.s    lbC01300E
+                    bpl.b    lbC013018
+                    bra.b    lbC01300E
 
 PRINT_LIVES:        move.w   LIVES(pc),d0
-                    bpl.s    lbC01309E
+                    bpl.b    lbC01309E
                     clr.w    d0
 lbC01309E:          cmp.w    OLDLIVES(pc),d0
-                    beq.s    lbC013110
+                    beq.b    lbC013110
                     move.w   d0,OLDLIVES
                     lea      DEC_NUMS+16(pc),a1
                     and.l    #$FF,d0
@@ -17009,11 +17002,11 @@ lbC013110:          rts
 
 PRINT_PERC:         move.b   PERCENT(pc),d0
                     cmp.b    #100,d0
-                    bmi.s    lbC01312C
+                    bmi.b    lbC01312C
                     move.b   #99,PERCENT
                     move.b   #99,d0
 lbC01312C:          cmp.b    OLDPERC(pc),d0
-                    beq.s    lbC01319E
+                    beq.b    lbC01319E
                     move.b   d0,OLDPERC
                     lea      DEC_NUMS+16(pc),a1
                     and.l    #$FF,d0
@@ -17047,24 +17040,24 @@ lbC01317A:          move.w   (a3)+,d0
 lbC01319E:          rts
 
 PRINT_TIME:         tst.w    END_OF_STG
-                    bgt.s    lbC0131DA
+                    bgt.b    lbC0131DA
                     subq.w   #1,TIME_CNT
                     bpl      lbC0132A0
                     move.w   #49,TIME_CNT
                     move.w   #2,BLINK_CNT
+                ifeq TRAINER
                     btst     #5,CHEAT+1
-                    bne.s    lbC0131DA
-                    ifeq TRAINER
+                    bne.b    lbC0131DA
                     subq.w   #1,TIME
                     bmi      lbC0132A2
-                    endif
+                endif
 lbC0131DA:          tst.b    BADDY_ON
                     bne      lbC0132A0
                     move.w   TIME(pc),d0
                     cmp.w    OLDTIME(pc),d0
                     beq      lbC0132A0
                     tst.w    END_OF_STG
-                    bne.s    lbC01320A
+                    bne.b    lbC01320A
                     lea      HEART_FX(pc),a5
                     bsr      ADD_SFX
 lbC01320A:          move.w   d0,OLDTIME
@@ -17113,7 +17106,7 @@ lbC0132A0:          rts
 
 lbC0132A2:          clr.w    TIME
                     tst.w    END_OF_STG
-                    beq.s    lbC0132B4
+                    beq.b    lbC0132B4
                     rts
 
 lbC0132B4:          subq.w   #1,LIVES                       ; ****
@@ -17121,31 +17114,31 @@ lbC0132B4:          subq.w   #1,LIVES                       ; ****
                     move.w   START_TIME(pc),TIME
                     st       ZOOL_DIES
                     cmp.l    #NOZONES,ZONE_TAB(pc)
-                    beq.s    lbC0132F6
+                    beq.b    lbC0132F6
                     move.w   ZOOL_X,d0
                     sub.w    #16,d0
                     move.w   ZOOL_Y,d1
                     clr.w    d2
-                    jsr      NOTOK
+                    bsr      NOTOK
 lbC0132F6:          lea      SMART_FX(pc),a5
                     bra      ADD_SFX
 
 PRINT_NRG:          tst.b    REVIVE(pc)
-                    beq.s    lbC01332E
+                    beq.b    lbC01332E
                     addq.w   #1,ENERGY
                     cmp.w    #4,ENERGY(pc)
-                    ble.s    lbC01332E
+                    ble.b    lbC01332E
                     move.w   #4,ENERGY
                     sf       REVIVE
 lbC01332E:          tst.b    ON_BONUS(pc)
-                    beq.s    lbC013340
+                    beq.b    lbC013340
                     clr.w    d0
-                    bra.s    lbC01338A
+                    bra.b    lbC01338A
 
 lbC013340:          tst.w    BLINK_CNT(pc)
-                    bmi.s    lbC013384
+                    bmi.b    lbC013384
                     subq.w   #1,BLINK_CNT
-                    beq.s    lbC013384
+                    beq.b    lbC013384
                     eor.b    #$66,lbB048BB4+1
                     eor.b    #$AA,lbB048BB8+1
                     eor.b    #$EE,lbB048BBC+1
@@ -17154,7 +17147,7 @@ lbC013340:          tst.w    BLINK_CNT(pc)
                     eor.b    #$EE,lbB048BCC+1
 lbC013384:          move.w   ENERGY(pc),d0
 lbC01338A:          cmp.w    OLDENERGY(pc),d0
-                    beq.s    lbC0133D6
+                    beq.b    lbC0133D6
                     move.w   d0,OLDENERGY
                     bmi      lbC013478
                     lea      lbW048DF6,a1
@@ -17162,10 +17155,10 @@ lbC01338A:          cmp.w    OLDENERGY(pc),d0
                     cmp.w    #4,d0
                     bpl      lbC013462
                     cmp.w    #2,d0
-                    bgt.s    lbC013434
-                    beq.s    lbC013406
+                    bgt.b    lbC013434
+                    beq.b    lbC013406
                     tst.w    d0
-                    bne.s    lbC0133D8
+                    bne.b    lbC0133D8
                     moveq    #6-1,d7
 lbC0133C6:          clr.w    58(a1)
                     clr.w    62(a1)
@@ -17224,23 +17217,23 @@ lbC013464:          move.w   (a0)+,94(a1)
                     rts
 
 lbC013478:          tst.w    END_OF_STG
-                    beq.s    lbC013484
+                    beq.b    lbC013484
                     rts
 
 lbC013484:          tst.w    END_OF_STG
-                    bne.s    lbC0134D4
-                    ifeq TRAINER
+                    bne.b    lbC0134D4
+                ifeq TRAINER
                     subq.w   #1,LIVES
-                    endif
+                endif
                     st       ZOOL_DIES
                     clr.w    ENERGY
                     cmp.l    #NOZONES,ZONE_TAB(pc)
-                    beq.s    lbC0134C6
+                    beq.b    lbC0134C6
                     move.w   ZOOL_X,d0
                     sub.w    #16,d0
                     move.w   ZOOL_Y,d1
                     clr.w    d2
-                    jsr      NOTOK
+                    bsr      NOTOK
 lbC0134C6:          lea      SMART_FX(pc),a5
                     bra      ADD_SFX
 
@@ -17335,12 +17328,12 @@ lbC0135F0:          rts
 
 lbC0135F2:          tst.w    TIME(pc)
                     beq      lbC0134E6
-                    ifeq TRAINER
+                ifeq TRAINER
                     subq.w   #2,TIME
-                    bpl.s    lbC01360C
+                    bpl.b    lbC01360C
                     clr.w    TIME
 lbC01360C:          
-                    endif
+                endif
                     add.l    #30,SCORE
                     bra      lbC0134E6
 
@@ -17350,67 +17343,67 @@ CONVTODEC:          lea      DECIMAL(pc),a0
 lbC013626:          moveq    #0,d1
 lbC013628:          addq.b   #1,d1
                     sub.l    (a1),d0
-                    bpl.s    lbC013628
+                    bpl.b    lbC013628
                     subq.b   #1,d1
                     move.b   d1,(a0)+
                     add.l    (a1),d0
-                    beq.s    lbC01363C
+                    beq.b    lbC01363C
                     addq.l   #4,a1
-                    bra.s    lbC013626
+                    bra.b    lbC013626
 
 lbC01363C:          rts
 
 BONUS_CS:           dcb.b    2,0
 
 GO_BONUS:           bsr      INIT_BONUS
-                    jsr      RESET_EBAR
+                    bsr      RESET_EBAR
                     move.l   #DOCOL_BANDS,DOCOL_RTN
                     move.l   #BONUS_PAL,LEV_PAL
-                    jsr      VBL
+                    bsr      VBL
                     st       GAME_FADE
                     tst.b    AUDIO(pc)
-                    ble.s    _INIT_FDON
+                    ble.b    _INIT_FDON
                     bsr      PLAY_MUSIC
 _INIT_FDON:         bsr      INIT_FDON
                     move.l   #COPPER_GAME,COP_LOC
 _MAIN_BON:          bsr      MAIN_BON
                     cmp.b    #$CD,KEYREC
-                    bne.s    NO_PAUSE_BON
+                    bne.b    NO_PAUSE_BON
                     sf       KEYREC
 _READ_JOY_BON:      bsr      READ_JOY
                     tst.b    PAUSE_MODE
-                    beq.s    NO_PAUSE_BON
+                    beq.b    NO_PAUSE_BON
                     cmp.b    #$75,KEYREC
-                    bne.s    EXIT_GAME_BON
-                    jmp      EXIT_GAME
+                    bne.b    EXIT_GAME_BON
+                    bra      EXIT_GAME
 EXIT_GAME_BON:
                     cmp.b    #$CD,KEYREC
-                    beq.s    _READ_JOY_BON
+                    beq.b    _READ_JOY_BON
                     sf       PAUSE_MODE
 NO_PAUSE_BON:
 ;                    cmp.b    #$CD,KEYREC
 ;                    bne      lbC0136CA
 ;_READ_JOY2:         jsr      READ_JOY
 ;                    cmp.b    #$CD,KEYREC
-;                    beq.s    _READ_JOY2
+;                    beq.b    _READ_JOY2
 ;_READ_JOY3:         jsr      READ_JOY
 ;                    cmp.b    #$CD,KEYREC
-;                    bne.s    _READ_JOY3
+;                    bne.b    _READ_JOY3
 ;_READ_JOY4:         jsr      READ_JOY
 ;                    cmp.b    #$CD,KEYREC
-;                    beq.s    _READ_JOY4
+;                    beq.b    _READ_JOY4
 
 lbC0136CA:          tst.w    TILE_CNT(pc)
-                    beq.s    lbC0136E0
+                    beq.b    lbC0136E0
                     tst.w    BALLS_ON(pc)
-                    beq.s    lbC0136E0
-                    bra.s    _MAIN_BON
+                    beq.b    lbC0136E0
+                    bra.b    _MAIN_BON
 
 lbC0136E0:          sf       FADECOL_ON
                     sf       BONUS_CS
                     move.w   #32,FADE_CNT
                     tst.b    MUSIC_ON(pc)
-                    beq.s    _WAIT_FDOFF
+                    beq.b    _WAIT_FDOFF
                     st       MUSIC_ON
 _WAIT_FDOFF:        bsr      WAIT_FDOFF
                     move.w   #$3420,USED_CBANK
@@ -17467,7 +17460,7 @@ COUNT_TLS:          move.l   REF_MAP,a0
                     moveq    #16-1,d1
 lbC013806:          moveq    #10-1,d0
 lbC01380A:          cmp.b    #1,(a0)
-                    ble.s    lbC013818
+                    ble.b    lbC013818
                     addq.w   #1,TILE_CNT
 lbC013818:          addq.l   #2,a0
                     dbra     d0,lbC01380A
@@ -17477,11 +17470,9 @@ lbC013818:          addq.l   #2,a0
 DOWNL_SPRS:         move.l   MENTB_AD(pc),a0
                     move.w   #20000,d7
                     bsr      CLEAR_MEM
-
                     move.l   MENTB_AD(pc),a1
                     lea      BONUS_SPRITES_NAME,a1
                     bsr      LOADFILE
-
                     sf       SAVE_SPACE
                     st       MENTB_MASK
                     bra      SPRITE_TAB
@@ -17500,7 +17491,7 @@ _DUMP_ROW:          bsr      DUMP_ROW
                     lea      3030(a1),a1
                     subq.l   #2,a0
                     subq.w   #1,TEMPW
-                    bne.s    _DUMP_ROW
+                    bne.b    _DUMP_ROW
                     move.l   A_BON_MAP(pc),a0
                     addq.w   #8,a0
                     lea      lbL15455A,a1
@@ -17509,7 +17500,7 @@ _DUMP_ROW0:         bsr      DUMP_ROW
                     lea      3030(a1),a1
                     subq.l   #2,a0
                     subq.w   #1,TEMPW
-                    bne.s    _DUMP_ROW0
+                    bne.b    _DUMP_ROW0
                     move.l   A_BON_MAP(pc),a0
                     addq.w   #8,a0
                     lea      lbL16116A,a1
@@ -17518,80 +17509,80 @@ _DUMP_ROW1:         bsr      DUMP_ROW
                     lea      3030(a1),a1
                     subq.l   #2,a0
                     subq.w   #1,TEMPW
-                    bne.s    _DUMP_ROW1
+                    bne.b    _DUMP_ROW1
                     rts
 
 MAIN_BON:           bsr      READ_JOY
                     btst     #7,JOYPOS
-                    beq.s    lbC013926
+                    beq.b    lbC013926
                     clr.w    BON_START
 lbC013926:          btst     #7,CHEAT
-                    beq.s    _ADD_EYE
+                    beq.b    _ADD_EYE
                     cmp.b    #$93,KEYREC
-                    bne.s    _ADD_EYE
+                    bne.b    _ADD_EYE
                     tst.w    BALLS_ON(pc)
-                    bne.s    _ADD_EYE
+                    bne.b    _ADD_EYE
                     move.w   #1,BALLS_ON
                     move.w   #1,BALLS_TAB
                     move.w   #-2,lbW019FC6
                     clr.w    FASTER
 _ADD_EYE:           bsr      ADD_EYE
                     tst.w    BON_START(pc)
-                    bne.s    _REMOVE_TLS
+                    bne.b    _REMOVE_TLS
                     bsr      PRO_BSPEED
-                    bsr.s    PRO_BALL
+                    bsr.b    PRO_BALL
                     bsr      PRO_BAT
 _REMOVE_TLS:        bsr      REMOVE_TLS
                     eor.b    #1,ANDYFRAME
                     bsr      SCROLL_BUFF
-                    bsr.s    DRAW_BON
-                    jsr      VBL
+                    bsr.b    DRAW_BON
+                    bsr      VBL
                     bsr      SCRO_NOW
                     bra      DOCOL
 
 DRAW_BON:           bsr      UNDRAW
-                    jsr      DRAW_PERMS
-                    jsr      DRAW_BACKSP
+                    bsr      DRAW_PERMS
+                    bsr      DRAW_BACKSP
                     bsr      DRAW_EYES
                     bsr      DRAW_ZOON
                     bsr      DRAW_BALL
-                    jsr      DRAW_ARCHEX
+                    bsr      DRAW_ARCHEX
                     bsr      DRAW_ICONS
                     bra      PRINT_PANEL
 
 PRO_BALL:           lea      BALLS_TAB(pc),a6
 lbC0139DE:          tst.w    (a6)
-                    beq.s    lbC013A28
+                    beq.b    lbC013A28
                     move.w   2(a6),BALL_X
                     move.w   4(a6),BALL_Y
                     move.w   6(a6),BALL_XDIS
                     move.w   8(a6),BALL_YDIS
-                    bsr.s    GOBALL
+                    bsr.b    GOBALL
                     move.w   BALL_X(pc),2(a6)
                     move.w   BALL_Y(pc),4(a6)
                     move.w   BALL_XDIS(pc),6(a6)
                     move.w   BALL_YDIS(pc),8(a6)
 lbC013A28:          lea      10(a6),a6
                     cmp.l    #BALLS_ON,a6
-                    bne.s    lbC0139DE
+                    bne.b    lbC0139DE
                     rts
 
 GOBALL:             move.w   BALL_XDIS(pc),d0
                     move.w   BALL_YDIS(pc),d1
-                    bmi.s    lbC013A98
+                    bmi.b    lbC013A98
                     move.w   BALL_Y(pc),d2
                     addq.w   #6,d2
                     sub.w    #212,d2
-                    bmi.s    lbC013A98
+                    bmi.b    lbC013A98
                     cmp.w    #12,d2
-                    bpl.s    lbC013A98
+                    bpl.b    lbC013A98
                     move.w   BALL_X(pc),d2
                     move.w   ZOON_X(pc),d3
                     lsr.w    #4,d3
                     sub.w    d3,d2
-                    bmi.s    lbC013A98
+                    bmi.b    lbC013A98
                     cmp.w    #48,d2
-                    bpl.s    lbC013A98
+                    bpl.b    lbC013A98
                     lea      SNARL_FX(pc),a5
                     bsr      ADD_SFX
                     neg.w    d1
@@ -17600,45 +17591,45 @@ GOBALL:             move.w   BALL_XDIS(pc),d0
                     lea      BOUNCE_TAB(pc),a0
                     move.w   0(a0,d2.w),d0
 lbC013A98:          tst.w    d0
-                    bmi.s    lbC013ABC
+                    bmi.b    lbC013ABC
                     cmp.w    #$13A,BALL_X(pc)
-                    ble.s    lbC013AD6
+                    ble.b    lbC013AD6
                     neg.w    d0
                     lea      BRICK_FX(pc),a5
                     bsr      ADD_SFX
-                    bra.s    lbC013AD6
+                    bra.b    lbC013AD6
 
 lbC013ABC:          cmp.w    #6,BALL_X(pc)
-                    bpl.s    lbC013AD6
+                    bpl.b    lbC013AD6
                     neg.w    d0
                     lea      BRICK_FX(pc),a5
                     bsr      ADD_SFX
 lbC013AD6:          tst.w    d1
-                    bmi.s    lbC013B12
+                    bmi.b    lbC013B12
                     cmp.w    #256,BALL_Y(pc)
-                    ble.s    lbC013B2C
+                    ble.b    lbC013B2C
                     btst     #5,CHEAT
-                    beq.s    lbC013AFA
+                    beq.b    lbC013AFA
                     neg.w    d1
-                    bra.s    lbC013B2C
+                    bra.b    lbC013B2C
 
 lbC013AFA:          lea      WIMP_FX(pc),a5
                     bsr      ADD_SFX
                     subq.w   #1,BALLS_ON
                     clr.w    (a6)
-                    bra.s    lbC013B2C
+                    bra.b    lbC013B2C
 
 lbC013B12:          cmp.w    #6,BALL_Y(pc)
-                    bpl.s    lbC013B2C
+                    bpl.b    lbC013B2C
                     neg.w    d1
                     lea      BRICK_FX(pc),a5
                     bsr      ADD_SFX
 lbC013B2C:          move.w   BALL_X(pc),d2
                     move.w   BALL_Y(pc),d3
-                    bsr.s    lbC013B66
+                    bsr.b    lbC013B66
                     move.w   BALL_X(pc),d2
                     move.w   BALL_Y(pc),d3
-                    bsr.s    lbC013BAA
+                    bsr.b    lbC013BAA
                     add.w    d0,BALL_X
                     add.w    d1,BALL_Y
                     move.w   d0,BALL_XDIS
@@ -17647,16 +17638,16 @@ lbC013B2C:          move.w   BALL_X(pc),d2
 
 lbC013B66:          move.w   #-1,TILE_HIT
                     tst.w    d0
-                    bmi.s    lbC013B82
+                    bmi.b    lbC013B82
                     addq.w   #6,d2
                     cmp.w    #320,d2
-                    bpl.s    lbC013BA8
-                    bra.s    _READ_TILE
+                    bpl.b    lbC013BA8
+                    bra.b    _READ_TILE
 
 lbC013B82:          subq.w   #6,d2
-                    bmi.s    lbC013BA8
+                    bmi.b    lbC013BA8
 _READ_TILE:         bsr      READ_TILE
-                    beq.s    lbC013BA8
+                    beq.b    lbC013BA8
                     lea      BRICK_FX(pc),a5
                     bsr      ADD_SFX
                     move.w   d3,TILE_HIT
@@ -17665,17 +17656,17 @@ _READ_TILE:         bsr      READ_TILE
 lbC013BA8:          rts
 
 lbC013BAA:          tst.w    d1
-                    bmi.s    lbC013BB6
+                    bmi.b    lbC013BB6
                     addq.w   #6,d3
-                    bra.s    _READ_TILE0
+                    bra.b    _READ_TILE0
 
 lbC013BB6:          subq.w   #6,d3
 _READ_TILE0:        bsr      READ_TILE
-                    beq.s    lbC013BDC
+                    beq.b    lbC013BDC
                     lea      BRICK_FX(pc),a5
                     bsr      ADD_SFX
                     cmp.w    TILE_HIT(pc),d3
-                    beq.s    lbC013BDA
+                    beq.b    lbC013BDA
                     bsr      DEL_TILE
 lbC013BDA:          neg.w    d1
 lbC013BDC:          rts
@@ -17687,17 +17678,17 @@ lbC013BEA:          tst.b    (a0)
                     move.w   2(a0),d0
                     move.w   4(a0),d1
                     tst.w    6(a0)
-                    beq.s    _ADD_GONE
+                    beq.b    _ADD_GONE
                     subq.w   #1,6(a0)
                     move.w   6(a0),d7
                     lsr.w    #1,d7
-                    beq.s    lbC013C96
+                    beq.b    lbC013C96
                     neg.w    d7
                     add.w    #30,d7
                     add.w    BONUS_SP(pc),d7
                     sub.w    BACKFX_SPRS,d7
-                    jsr      ADD_BACKSP
-                    bra.s    lbC013C88
+                    bsr      ADD_BACKSP
+                    bra.b    lbC013C88
 
 _ADD_GONE:          bsr      ADD_GONE
                     lea      BREAK_FX(pc),a5
@@ -17705,21 +17696,21 @@ _ADD_GONE:          bsr      ADD_GONE
                     subq.w   #1,TILES_LEFT
                     sf       (a0)
                     move.w   FILLTILE_SPR,d7
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     add.w    #16,d0
-                    jsr      ADD_PERM
+                    bsr      ADD_PERM
                     clr.w    d2
                     move.l   a0,-(sp)
-                    jsr      NOTOK
+                    bsr      NOTOK
                     move.l   (sp)+,a0
                     move.b   SEED+2,d7
                     bclr     #7,d7
                     cmp.b    #100,d7
-                    bmi.s    lbC013C88
+                    bmi.b    lbC013C88
                     and.b    #3,d7
                     eor.b    d7,SEED+2
                     sub.w    #16,d0
-                    bsr.s    ADD_ICON
+                    bsr.b    ADD_ICON
 lbC013C88:          addq.l   #8,a0
                     cmp.l    #BOUNCE_TAB,a0
                     bne      lbC013BEA
@@ -17731,10 +17722,10 @@ lbC013C96:          sf       (a0)
 
 ADD_ICON:           lea      ICON_TAB(pc),a6
 lbC013CA4:          tst.b    (a6)
-                    beq.s    lbC013CB6
+                    beq.b    lbC013CB6
                     addq.l   #6,a6
                     cmp.l    #LAST_ICON,a6
-                    bne.s    lbC013CA4
+                    bne.b    lbC013CA4
                     rts
 
 lbC013CB6:          move.w   d0,2(a6)
@@ -17746,12 +17737,12 @@ lbC013CB6:          move.w   d0,2(a6)
 
 DRAW_ICONS:         lea      ICON_TAB(pc),a6
 lbC013CD8:          tst.b    (a6)
-                    beq.s    lbC013D1C
+                    beq.b    lbC013D1C
                     move.w   2(a6),XCOORD
                     move.w   4(a6),YCOORD
                     addq.w   #1,4(a6)
                     cmp.w    #256,4(a6)
-                    bpl.s    lbC013D28
+                    bpl.b    lbC013D28
                     moveq    #0,d7
                     move.b   1(a6),d7
                     add.w    BONUS_SP(pc),d7
@@ -17762,20 +17753,20 @@ lbC013CD8:          tst.b    (a6)
                     move.l   (sp)+,a6
 lbC013D1C:          addq.l   #6,a6
                     cmp.l    #LAST_ICON,a6
-                    bne.s    lbC013CD8
+                    bne.b    lbC013CD8
                     rts
 
 lbC013D28:          sf       (a6)
                     lea      WIMP_FX(pc),a5
                     bsr      ADD_SFX
-                    bra.s    lbC013D1C
+                    bra.b    lbC013D1C
 
 ADD_EYE:            lea      EYES_TAB,a6
 lbC013D3E:          tst.b    (a6)
-                    beq.s    lbC013D50
+                    beq.b    lbC013D50
                     addq.l   #8,a6
                     cmp.l    #LAST_EYE,a6
-                    bne.s    lbC013D3E
+                    bne.b    lbC013D3E
 lbC013D4E:          rts
 
 lbC013D50:          move.w   SEED,d0
@@ -17783,14 +17774,14 @@ lbC013D50:          move.w   SEED,d0
                     lsr.w    #7,d1
                     and.w    #$1E,d0
                     cmp.w    #20,d0
-                    bpl.s    lbC013D4E
+                    bpl.b    lbC013D4E
                     and.w    #$F,d1
                     move.w   d1,d2
                     mulu     #20,d1
                     add.w    d0,d1
                     move.l   REF_MAP,a0
                     cmp.b    #1,0(a0,d1.w)
-                    ble.s    lbC013D4E
+                    ble.b    lbC013D4E
                     st       (a6)
                     sf       1(a6)
                     sf       6(a6)
@@ -17806,48 +17797,48 @@ lbC013DA2:          tst.b    (a6)
                     beq      lbC013E8A
                     bsr      lbC013E9C
                     cmp.b    #1,1(a6)
-                    bmi.s    lbC013DE0
-                    beq.s    lbC013E16
+                    bmi.b    lbC013DE0
+                    beq.b    lbC013E16
                     cmp.b    #3,1(a6)
-                    bmi.s    lbC013E4C
+                    bmi.b    lbC013E4C
                     subq.b   #1,7(a6)
-                    bpl.s    lbC013E5A
+                    bpl.b    lbC013E5A
                     move.b   #3,7(a6)
                     subq.b   #1,6(a6)
-                    bpl.s    lbC013E5A
+                    bpl.b    lbC013E5A
                     sf       (a6)
                     bra      lbC013E8A
 
 lbC013DE0:          subq.b   #1,7(a6)
-                    bpl.s    lbC013E5A
+                    bpl.b    lbC013E5A
                     move.b   #3,7(a6)
                     addq.b   #1,6(a6)
                     cmp.b    #3,6(a6)
-                    bne.s    lbC013E5A
+                    bne.b    lbC013E5A
 lbC013DFC:          move.b   #1,1(a6)
                     move.b   SEED+1,d0
                     and.b    #$1F,d0
                     addq.b   #8,d0
                     move.b   d0,7(a6)
-                    bra.s    lbC013E5A
+                    bra.b    lbC013E5A
 
 lbC013E16:          subq.b   #1,7(a6)
-                    bpl.s    lbC013E5A
+                    bpl.b    lbC013E5A
                     btst     #2,SEED+3
-                    beq.s    lbC013E3A
+                    beq.b    lbC013E3A
                     move.b   #3,1(a6)
                     move.b   #1,7(a6)
-                    bra.s    lbC013E5A
+                    bra.b    lbC013E5A
 
 lbC013E3A:          addq.b   #1,1(a6)
                     move.b   #4,7(a6)
                     addq.b   #1,6(a6)
-                    bra.s    lbC013E5A
+                    bra.b    lbC013E5A
 
 lbC013E4C:          subq.b   #1,7(a6)
-                    bpl.s    lbC013E5A
+                    bpl.b    lbC013E5A
                     subq.b   #1,6(a6)
-                    bra.s    lbC013DFC
+                    bra.b    lbC013DFC
 
 lbC013E5A:          move.w   2(a6),XCOORD
                     move.w   4(a6),YCOORD
@@ -17862,22 +17853,22 @@ lbC013E5A:          move.w   2(a6),XCOORD
 lbC013E8A:          addq.l   #8,a6
                     cmp.l    #LAST_EYE,a6
                     bne      lbC013DA2
-                    bra.s    CLR_GONET
+                    bra.b    CLR_GONET
 
 lbC013E9C:          lea      LAST_EYE,a1
 lbC013EA2:          tst.w    (a1)
-                    bne.s    lbC013EB4
+                    bne.b    lbC013EB4
 lbC013EA8:          addq.l   #6,a1
                     cmp.l    #LAST_GONE,a1
-                    bne.s    lbC013EA2
+                    bne.b    lbC013EA2
                     rts
 
 lbC013EB4:          move.w   2(a1),d0
                     move.w   4(a1),d1
                     cmp.w    2(a6),d0
-                    bne.s    lbC013EA8
+                    bne.b    lbC013EA8
                     cmp.w    4(a6),d1
-                    bne.s    lbC013EA8
+                    bne.b    lbC013EA8
                     sf       (a6)
                     rts
 
@@ -17892,10 +17883,10 @@ CLR_GONET:          lea      LAST_EYE,a4
 
 ADD_GONE:           lea      LAST_EYE,a4
 lbC013EF0:          tst.w    (a4)
-                    beq.s    lbC013F02
+                    beq.b    lbC013F02
                     addq.l   #6,a4
                     cmp.l    #LAST_GONE,a4
-                    bne.s    lbC013EF0
+                    bne.b    lbC013EF0
                     rts
 
 lbC013F02:          move.w   d0,2(a4)
@@ -17915,19 +17906,19 @@ READ_TILE:          move.l   REF_MAP,a0
                     rts
 
 DEL_TILE:           cmp.b    #1,d7
-                    beq.s    lbC013FBA
+                    beq.b    lbC013FBA
                     lea      DEL_TILES(pc),a1
 lbC013F40:          tst.b    (a1)
-                    beq.s    lbC013F52
+                    beq.b    lbC013F52
                     addq.l   #8,a1
                     cmp.l    #BOUNCE_TAB,a1
-                    bne.s    lbC013F40
+                    bne.b    lbC013F40
                     rts
 
 lbC013F52:          move.w   TILEX(pc),2(a1)
                     move.w   TILEY(pc),4(a1)
                     btst     #0,d2
-                    beq.s    lbC013F72
+                    beq.b    lbC013F72
                     sub.w    #16,2(a1)
                     subq.l   #1,a0
 lbC013F72:          st       (a1)
@@ -17936,7 +17927,7 @@ lbC013F72:          st       (a1)
                     add.l    #15,SCORE
                     subq.b   #1,d7
                     cmp.b    #1,d7
-                    beq.s    lbC013FA2
+                    beq.b    lbC013FA2
                     move.b   d7,(a0)
                     move.b   d7,1(a0)
                     move.w   #13,6(a1)
@@ -17953,48 +17944,48 @@ PRO_BAT:            move.b   JOYPOS,d7
                     and.w    #12,d7
                     sf       ZOON_FACE
                     btst     #2,d7
-                    beq.s    lbC014008
+                    beq.b    lbC014008
                     tst.w    ZOON_XDIS(pc)
-                    ble.s    lbC013FE4
+                    ble.b    lbC013FE4
                     subq.w   #6,ZOON_XDIS
 lbC013FE4:          subq.w   #6,ZOON_XDIS
                     st       ZOON_FACE
                     cmp.w    #-88,ZOON_XDIS(pc)
-                    bpl.s    lbC014042
+                    bpl.b    lbC014042
                     move.w   #-88,ZOON_XDIS
-                    bra.s    lbC014042
+                    bra.b    lbC014042
 
 lbC014008:          btst     #3,d7
-                    beq.s    lbC014042
+                    beq.b    lbC014042
                     tst.w    ZOON_XDIS(pc)
-                    bpl.s    lbC014020
+                    bpl.b    lbC014020
                     addq.w   #6,ZOON_XDIS
 lbC014020:          addq.w   #6,ZOON_XDIS
                     move.b   #1,ZOON_FACE
                     cmp.w    #88,ZOON_XDIS(pc)
-                    ble.s    lbC014042
+                    ble.b    lbC014042
                     move.w   #88,ZOON_XDIS
 lbC014042:          move.w   ZOON_XDIS(pc),d0
                     tst.w    d7
-                    bne.s    lbC01407C
+                    bne.b    lbC01407C
                     tst.w    d0
-                    beq.s    lbC01407C
-                    bmi.s    lbC01406C
+                    beq.b    lbC01407C
+                    bmi.b    lbC01406C
                     subq.w   #6,ZOON_XDIS
-                    bpl.s    lbC01407C
+                    bpl.b    lbC01407C
                     clr.w    ZOON_XDIS
-                    bra.s    lbC01407C
+                    bra.b    lbC01407C
 
 lbC01406C:          addq.w   #6,ZOON_XDIS
-                    ble.s    lbC01407C
+                    ble.b    lbC01407C
                     clr.w    ZOON_XDIS
 lbC01407C:          move.w   ZOON_X(pc),d1
                     add.w    d0,d1
-                    bpl.s    lbC014090
+                    bpl.b    lbC014090
                     clr.w    ZOON_XDIS
                     clr.w    d1
 lbC014090:          cmp.w    #4352,d1
-                    ble.s    lbC0140A2
+                    ble.b    lbC0140A2
                     move.w   #4352,d1
                     clr.w    ZOON_XDIS
 lbC0140A2:          move.w   d1,ZOON_X
@@ -18018,42 +18009,42 @@ lbC0140B0:          tst.b    (a6)
                     sf       (a6)
                     move.b   1(a6),d7
                     cmp.b    #1,d7
-                    bmi.s    lbC014150
-                    beq.s    lbC014146
+                    bmi.b    lbC014150
+                    beq.b    lbC014146
                     cmp.b    #3,d7
-                    bmi.s    lbC014138
+                    bmi.b    lbC014138
                     tst.w    BALL_YDIS(pc)
-                    bmi.s    lbC01411C
+                    bmi.b    lbC01411C
                     move.w   #2,BALL_YDIS
-                    bra.s    lbC014124
+                    bra.b    lbC014124
 
 lbC01411C:          move.w   #-2,BALL_YDIS
 lbC014124:          move.w   #500,SLOW_TIME
                     move.w   #-1,d7
                     bsr      SET_BALLSPD
-                    bra.s    lbC014190
+                    bra.b    lbC014190
 
 lbC014138:          add.l    #100,SCORE
-                    bra.s    lbC014190
+                    bra.b    lbC014190
 
 lbC014146:          addq.w   #1,LIVES
-                    bra.s    lbC014190
+                    bra.b    lbC014190
 
 lbC014150:          cmp.w    #4,BALLS_ON(pc)
-                    beq.s    lbC014146
+                    beq.b    lbC014146
                     lea      BALLS_TAB(pc),a5
 lbC014160:          tst.w    (a5)
-                    bne.s    lbC014184
+                    bne.b    lbC014184
                     move.w   #1,(a5)
                     move.w   #-2,8(a5)
                     move.w   FASTER(pc),d0
                     sub.w    d0,8(a5)
                     addq.w   #1,BALLS_ON
-                    bra.s    lbC014190
+                    bra.b    lbC014190
 
 lbC014184:          lea      10(a5),a5
                     cmp.l    #BALLS_ON,a5
-                    bne.s    lbC014160
+                    bne.b    lbC014160
 lbC014190:          addq.w   #6,a6
                     cmp.l    #LAST_ICON,a6
                     bne      lbC0140B0
@@ -18062,53 +18053,53 @@ lbC014190:          addq.w   #6,a6
 lbC0141FC:          rts
 
 PRO_BSPEED:         tst.w    TIME(pc)
-                    bne.s    lbC0141DE
+                    bne.b    lbC0141DE
                     move.w   #50,TIME
                     move.w   #49,TIME_CNT
                     tst.w    SLOW_TIME(pc)
-                    bne.s    lbC0141DE
+                    bne.b    lbC0141DE
                     cmp.w    #2,FASTER(pc)
-                    beq.s    lbC0141DE
+                    beq.b    lbC0141DE
                     addq.w   #1,FASTER
                     move.w   FASTER(pc),d7
-                    bsr.s    SET_BALLSPD
+                    bsr.b    SET_BALLSPD
 lbC0141DE:          tst.w    SLOW_TIME(pc)
-                    beq.s    lbC0141FC
+                    beq.b    lbC0141FC
                     subq.w   #1,SLOW_TIME
-                    bne.s    lbC0141FC
+                    bne.b    lbC0141FC
                     move.w   FASTER(pc),d7
-;                    bra.s    SET_BALLSPD
+;                    bra.b    SET_BALLSPD
 
 SET_BALLSPD:        addq.w   #2,d7
                     lea      BALLS_TAB(pc),a4
 lbC014206:          tst.w    (a4)
-                    beq.s    lbC014224
+                    beq.b    lbC014224
                     tst.w    8(a4)
-                    bmi.s    lbC01421C
+                    bmi.b    lbC01421C
                     move.w   d7,8(a4)
-                    bra.s    lbC014224
+                    bra.b    lbC014224
 
 lbC01421C:          move.w   d7,8(a4)
                     neg.w    8(a4)
 lbC014224:          lea      10(a4),a4
                     cmp.l    #BALLS_ON,a4
-                    bne.s    lbC014206
+                    bne.b    lbC014206
                     rts
 
 DRAW_ZOON:          move.w   ZOON_SPR(pc),d7
                     tst.b    ZOON_FACE(pc)
-                    beq.s    lbC0142CE
-                    bmi.s    lbC01428A
+                    beq.b    lbC0142CE
+                    bmi.b    lbC01428A
                     cmp.w    #9,d7
-                    bmi.s    lbC01427C
+                    bmi.b    lbC01427C
                     cmp.w    #16,d7
-                    bgt.s    lbC01427C
+                    bgt.b    lbC01427C
                     subq.w   #1,ZOON_FRM
                     bpl      lbC01433A
                     move.w   #2,ZOON_FRM
                     addq.w   #1,d7
                     cmp.w    #17,d7
-                    bpl.s    lbC01427C
+                    bpl.b    lbC01427C
                     move.w   d7,ZOON_SPR
                     bra      lbC01433A
 
@@ -18117,43 +18108,43 @@ lbC01427C:          move.w   #9,d7
                     bra      lbC01433A
 
 lbC01428A:          cmp.w    #1,d7
-                    bmi.s    lbC0142C0
+                    bmi.b    lbC0142C0
                     cmp.w    #8,d7
-                    bgt.s    lbC0142C0
+                    bgt.b    lbC0142C0
                     subq.w   #1,ZOON_FRM
                     bpl      lbC01433A
                     move.w   #2,ZOON_FRM
                     addq.w   #1,d7
                     cmp.w    #9,d7
-                    bpl.s    lbC0142C0
+                    bpl.b    lbC0142C0
                     move.w   d7,ZOON_SPR
-                    bra.s    lbC01433A
+                    bra.b    lbC01433A
 
 lbC0142C0:          move.w   #1,d7
                     move.w   d7,ZOON_SPR
-                    bra.s    lbC01433A
+                    bra.b    lbC01433A
 
 lbC0142CE:          cmp.w    #17,d7
-                    beq.s    lbC014304
-                    bmi.s    lbC0142E4
+                    beq.b    lbC014304
+                    bmi.b    lbC0142E4
                     subq.w   #1,ZOON_FRM
-                    bpl.s    lbC01433A
+                    bpl.b    lbC01433A
 lbC0142E4:          move.w   #17,d7
                     move.w   d7,ZOON_SPR
                     bsr      RANDOM
                     and.w    #3,d0
                     addq.w   #8,d0
                     move.w   d0,ZOON_FRM
-                    bra.s    lbC01433A
+                    bra.b    lbC01433A
 
 lbC014304:          subq.w   #1,ZOON_FRM
-                    bpl.s    lbC01433A
+                    bpl.b    lbC01433A
                     move.w   #4,ZOON_FRM
                     btst     #2,SEED+3
-                    beq.s    lbC014330
+                    beq.b    lbC014330
                     move.w   #19,d7
                     move.w   d7,ZOON_SPR
-                    bra.s    lbC01433A
+                    bra.b    lbC01433A
 
 lbC014330:          move.w   #18,d7
                     move.w   d7,ZOON_SPR
@@ -18166,25 +18157,25 @@ lbC01433A:          move.w   ZOON_X(pc),d0
                     bsr      DUMPSPRITE
                     move.w   ZOON_SPR(pc),d7
                     cmp.w    #8,d7
-                    ble.s    lbC0143A6
+                    ble.b    lbC0143A6
                     cmp.w    #22,ZOON_SPKSP(pc)
-                    bpl.s    lbC01439A
+                    bpl.b    lbC01439A
                     subq.w   #1,ZOON_SPK
-                    bpl.s    lbC0143D8
+                    bpl.b    lbC0143D8
                     move.w   #1,ZOON_SPK
                     eor.w    #1,ZOON_SPKSP
-                    bra.s    lbC0143D8
+                    bra.b    lbC0143D8
 
 lbC01439A:          move.w   #20,ZOON_SPKSP
-                    bra.s    lbC0143D8
+                    bra.b    lbC0143D8
 
 lbC0143A6:          cmp.w    #22,ZOON_SPKSP(pc)
-                    bmi.s    lbC0143D0
+                    bmi.b    lbC0143D0
                     subq.w   #1,ZOON_SPK
-                    bpl.s    lbC0143D8
+                    bpl.b    lbC0143D8
                     move.w   #1,ZOON_SPK
                     eor.w    #1,ZOON_SPKSP
-                    bra.s    lbC0143D8
+                    bra.b    lbC0143D8
 
 lbC0143D0:          move.w   #22,ZOON_SPKSP
 lbC0143D8:          move.w   ZOON_SPKSP(pc),d7
@@ -18194,7 +18185,7 @@ lbC0143D8:          move.w   ZOON_SPKSP(pc),d7
 
 DRAW_BALL:          lea      BALLS_TAB(pc),a6
 lbC0143F6:          tst.w    (a6)
-                    beq.s    lbC014430
+                    beq.b    lbC014430
                     move.w   2(a6),d0
                     move.w   4(a6),d1
                     subq.w   #6,d0
@@ -18209,30 +18200,30 @@ lbC0143F6:          tst.w    (a6)
                     move.l   (sp)+,a6
 lbC014430:          lea      10(a6),a6
                     cmp.l    #BALLS_ON,a6
-                    bne.s    lbC0143F6
+                    bne.b    lbC0143F6
                     rts
 
-RESTART1:           lea      RESTART_TAB,a0
-                    move.w   STARTX,(a0)+
-                    move.w   STARTY,(a0)+
-                    move.w   ZOOL_SCRX,(a0)+
-                    move.w   ZOOL_SCRY,(a0)+
+RESTART1:           lea      RESTART_TAB(pc),a0
+                    move.w   STARTX(pc),(a0)+
+                    move.w   STARTY(pc),(a0)+
+                    move.w   ZOOL_SCRX(pc),(a0)+
+                    move.w   ZOOL_SCRY(pc),(a0)+
                     move.w   START_TIME(pc),(a0)+
-                    move.b   ZOOL_FACE,(a0)+
+                    move.b   ZOOL_FACE(pc),(a0)+
                     rts
 
 REMEMBER:           move.l   a0,-(sp)
                     move.w   d0,-(sp)
                     move.w   d1,-(sp)
-                    lea      RESTART_TAB,a0
-                    move.w   XPOS,d0
-                    move.w   MAP_LINE,d1
+                    lea      RESTART_TAB(pc),a0
+                    move.w   XPOS(pc),d0
+                    move.w   MAP_LINE(pc),d1
                     lsr.w    #4,d0
                     lsr.w    #4,d1
                     move.w   d0,(a0)+
                     move.w   d1,(a0)+
-                    move.w   ZOOL_SCRX,(a0)+
-                    move.w   ZOOL_SCRY,(a0)+
+                    move.w   ZOOL_SCRX(pc),(a0)+
+                    move.w   ZOOL_SCRY(pc),(a0)+
                     move.w   START_TIME(pc),(a0)+
                     move.w   (sp)+,d1
                     move.w   (sp)+,d0
@@ -18242,16 +18233,16 @@ REMEMBER:           move.l   a0,-(sp)
 REMEMBER2:          move.l   a0,-(sp)
                     move.w   d0,-(sp)
                     move.w   d1,-(sp)
-                    lea      RESTART_TAB,a0
-                    move.w   XPOS,d0
-                    move.w   MAP_LINE,d1
+                    lea      RESTART_TAB(pc),a0
+                    move.w   XPOS(pc),d0
+                    move.w   MAP_LINE(pc),d1
                     lsr.w    #4,d0
                     lsr.w    #4,d1
                     subq.w   #1,d1
                     move.w   d0,(a0)+
                     move.w   d1,(a0)+
-                    move.w   ZOOL_SCRX,(a0)+
-                    move.w   ZOOL_SCRY,(a0)
+                    move.w   ZOOL_SCRX(pc),(a0)+
+                    move.w   ZOOL_SCRY(pc),(a0)
                     sub.w    #16,(a0)
                     and.w    #$FFF0,(a0)+
                     move.w   START_TIME(pc),(a0)+
@@ -18260,7 +18251,7 @@ REMEMBER2:          move.l   a0,-(sp)
                     move.l   (sp)+,a0
                     rts
 
-SET_SPR_ADS:        move.b   LEVEL_NUM,d7
+SET_SPR_ADS:        move.b   LEVEL_NUM(pc),d7
                     ext.w    d7
                     lsl.w    #4,d7
                     lea      SPR_ADS(pc),a0
@@ -18293,54 +18284,54 @@ SPR_ADS:            dc.l     SPSTART,127962
 
 ; Get ZOOL or ZOOLET
 GET_ZZORZL:         tst.b    PLAYER_ON(pc)
-                    beq.s    lbC01461E
+                    beq.b    lbC01461E
                     tst.b    PLAY2_CHAR(pc)
-                    beq.s    lbC014604
-                    tst.b    ITS_ZOOL
-                    beq.s    lbC01465C
+                    beq.b    lbC014604
+                    tst.b    ITS_ZOOL(pc)
+                    beq.b    lbC01465C
                     sf       ITS_ZOOL
                     st       PSPR_CHANGE
                     rts
 
-lbC014604:          tst.b    ITS_ZOOL
-                    bne.s    lbC01465C
+lbC014604:          tst.b    ITS_ZOOL(pc)
+                    bne.b    lbC01465C
                     st       ITS_ZOOL
                     st       PSPR_CHANGE
                     rts
 
 lbC01461E:          tst.b    PLAY1_CHAR(pc)
-                    beq.s    lbC014642
-                    tst.b    ITS_ZOOL
-                    beq.s    lbC01465C
+                    beq.b    lbC014642
+                    tst.b    ITS_ZOOL(pc)
+                    beq.b    lbC01465C
                     sf       ITS_ZOOL
                     st       PSPR_CHANGE
                     rts
 
-lbC014642:          tst.b    ITS_ZOOL
-                    bne.s    lbC01465C
+lbC014642:          tst.b    ITS_ZOOL(pc)
+                    bne.b    lbC01465C
                     st       ITS_ZOOL
                     st       PSPR_CHANGE
 
 lbC01465C:          rts
 
 ; GET_DISK:           tst.b    DISK_IN(pc)
-                    ; beq.s    lbC014680
+                    ; beq.b    lbC014680
                     ; tst.b    LEVEL_NUM
-                    ; beq.s    GET_DISK1
+                    ; beq.b    GET_DISK1
                     ; cmp.b    #7,LEVEL_NUM
-                    ; beq.s    GET_DISK1
+                    ; beq.b    GET_DISK1
                     ; rts
 
 ; lbC014680:          cmp.b    #1,LEVEL_NUM
-                    ; beq.s    lbC0146A4
+                    ; beq.b    lbC0146A4
                     ; cmp.b    #7,LEVEL_NUM
-                    ; beq.s    lbC0146A2
+                    ; beq.b    lbC0146A2
                     ; tst.b    LEVEL_NUM
-                    ; bne.s    GET_DISK2
+                    ; bne.b    GET_DISK2
 ; lbC0146A2:          rts
 
 ; lbC0146A4:          tst.b    ON_BONUS(pc)
-                    ; beq.s    GET_DISK2
+                    ; beq.b    GET_DISK2
                     ; rts
 
 ; GET_DISK1:          sf       DISK_IN
@@ -18352,9 +18343,9 @@ lbC01465C:          rts
 LOAD_DSCRN:         bsr      INIT_SCRNS
                     bsr      INIT_SCRO
                     bsr      CLEAR_ALLFX
-                    move.l   PHYSADR,a0
+                    move.l   PHYSADR(pc),a0
                     bsr      CLR_SCRN
-                    move.l   LOGADR,a0
+                    move.l   LOGADR(pc),a0
                     bsr      CLR_SCRN
                     lea      BUFF3_START,a0
                     bsr      CLR_SCRN
@@ -18363,7 +18354,7 @@ LOAD_DSCRN:         bsr      INIT_SCRNS
                     move.l   #COPPER2,COP_LOC
                     jsr      VBL
                     move.w   #$8080,$DFF096
-                    move.l   #STAGE_PAL,a0
+                    lea      STAGE_PAL(pc),a0
                     bra      NEWPALET
 
 END_SEQ:            st       JUST_ENDED
@@ -18424,10 +18415,10 @@ END_SEQ:            st       JUST_ENDED
                     bsr      SETSCREEN
                     move.l   #END_PAL,LEV_PAL
                     tst.b    MUSIC_ON(pc)
-                    bne.s    lbC014B3A
+                    bne.b    lbC014B3A
                     bsr      PLAY_MUSIC
 lbC014B3A:          move.w   #$8080,$DFF096
-                    jsr      VBL
+                    bsr      VBL
                     bsr      INIT_FADE
                     clr.w    _PAGE
                     move.l   #TEXT1,TEXT_PTR
@@ -18436,9 +18427,9 @@ lbC014B3A:          move.w   #$8080,$DFF096
                     clr.w    WATER_SPR
                     move.b   #1,WATER_AN
                     move.w   #100,TEMPW
-_SCROLL_BUFF:       jsr      SCROLL_BUFF
-                    move.l   LOGADR,BUFF_PTR
-                    move.l   LOGADR,SCROLL
+_SCROLL_BUFF:       bsr      SCROLL_BUFF
+                    move.l   LOGADR(pc),BUFF_PTR
+                    move.l   LOGADR(pc),SCROLL
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     bsr      UNDRAW
@@ -18446,12 +18437,12 @@ _SCROLL_BUFF:       jsr      SCROLL_BUFF
                     bsr      FLIP
                     clr.w    SWITCH_CNT
 lbC014BBE:          cmp.w    #2,SWITCH_CNT
-                    bne.s    lbC014BBE
+                    bne.b    lbC014BBE
                     subq.w   #1,TEMPW
-                    bne.s    _SCROLL_BUFF
-_SCROLL_BUFF0:      jsr      SCROLL_BUFF
-                    move.l   LOGADR,BUFF_PTR
-                    move.l   LOGADR,SCROLL
+                    bne.b    _SCROLL_BUFF
+_SCROLL_BUFF0:      bsr      SCROLL_BUFF
+                    move.l   LOGADR(pc),BUFF_PTR
+                    move.l   LOGADR(pc),SCROLL
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     bsr      UNDRAW
@@ -18459,10 +18450,10 @@ _SCROLL_BUFF0:      jsr      SCROLL_BUFF
                     bsr      FLIP
                     clr.w    SWITCH_CNT
 lbC014C0A:          cmp.w    #2,SWITCH_CNT
-                    bne.s    lbC014C0A
+                    bne.b    lbC014C0A
                     bsr      READ_JOY
                     btst     #7,JOYPOS
-                    beq.s    _SCROLL_BUFF0
+                    beq.b    _SCROLL_BUFF0
                     move.w   #1,MUSIC_VOL
                     st       MUSIC_ON
                     bsr      INS_HISCORE
@@ -18471,13 +18462,13 @@ lbC014C0A:          cmp.w    #2,SWITCH_CNT
                     move.l   #NULLCOP,COP_LOC
                     move.l   #$FFFFFFFE,WRITE_COP
                     bsr      CLRPALET
-                    jsr      LOAD_INTRO
+                    bsr      LOAD_INTRO
                     move.l   #COPPER2,COP_LOC
                     move.l   #$FFFFFFFE,COL_SCROLL2
                     bsr      CLRPALET
                     move.l   #NULLCOP,COP_LOC
                     bsr      INIT_SCRO
-                    jsr      SCRO_NOW
+                    bsr      SCRO_NOW
                     bsr      DOCOL
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
@@ -18489,12 +18480,12 @@ lbC014C0A:          cmp.w    #2,SWITCH_CNT
                     bsr      INIT_SCRNS
                     clr.w    XREM
                     clr.w    YSCRO
-                    jmp      STOPGAME
+                    bra      STOPGAME
 
 lbC014CE0:          move.l   #NULLCOP,COP_LOC
                     move.l   #$FFFFFFFE,WRITE_COP
                     bsr      CLRPALET
-                    jsr      LOAD_INTRO
+                    bsr      LOAD_INTRO
                     move.l   #COPPER2,COP_LOC
                     move.l   #$FFFFFFFE,COL_SCROLL2
                     bsr      CLRPALET
@@ -18504,7 +18495,7 @@ lbC014CE0:          move.l   #NULLCOP,COP_LOC
                     bsr      INIT_SCRNS
                     clr.w    XREM
                     clr.w    YSCRO
-                    jmp      STOPGAME
+                    bra      STOPGAME
 
 DRAW_WATER:         st       P_DRAW
                     move.w   WATER_SPR(pc),SPRITE
@@ -18516,11 +18507,11 @@ DRAW_WATER:         st       P_DRAW
                     bsr      DUMPSPRITE
                     sf       P_DRAW
                     subq.b   #1,WATER_AN
-                    bpl.s    lbC014DB8
+                    bpl.b    lbC014DB8
                     move.b   #1,WATER_AN
                     addq.w   #1,WATER_SPR
                     cmp.w    #3,WATER_SPR(pc)
-                    bne.s    lbC014DB8
+                    bne.b    lbC014DB8
                     clr.w    WATER_SPR
 lbC014DB8:          rts
 
@@ -18536,29 +18527,29 @@ DRAW_TXT:           move.l   TEXT_PTR(pc),a5
                     beq      lbC014E94
                     bmi      lbC014EAA
                     cmp.b    #63,d5
-                    bne.s    lbC014DFA
+                    bne.b    lbC014DFA
                     move.w   #13,d5
-                    bra.s    lbC014E44
+                    bra.b    lbC014E44
 
 lbC014DFA:          cmp.b    #45,d5
-                    bne.s    lbC014E0A
+                    bne.b    lbC014E0A
                     move.w   #11,d5
-                    bra.s    lbC014E44
+                    bra.b    lbC014E44
 
 lbC014E0A:          cmp.b    #33,d5
-                    bne.s    lbC014E1A
+                    bne.b    lbC014E1A
                     move.w   #12,d5
-                    bra.s    lbC014E44
+                    bra.b    lbC014E44
 
 lbC014E1A:          cmp.b    #32,d5
-                    bne.s    lbC014E2A
+                    bne.b    lbC014E2A
                     move.w   #16,d5
-                    bra.s    lbC014E44
+                    bra.b    lbC014E44
 
 lbC014E2A:          cmp.b    #46,d5
-                    bne.s    lbC014E3A
+                    bne.b    lbC014E3A
                     move.w   #10,d5
-                    bra.s    lbC014E44
+                    bra.b    lbC014E44
 
 lbC014E3A:          sub.b    #65,d5
                     add.b    #17,d5
@@ -18567,11 +18558,11 @@ lbC014E44:          addq.w   #6,d5
                     move.w   d5,SPRITE
                     st       P_DRAW
                     bsr      DUMPSPRITE
-                    move.l   PHYSADR,BUFF_PTR
-                    move.l   PHYSADR,SCROLL
+                    move.l   PHYSADR(pc),BUFF_PTR
+                    move.l   PHYSADR(pc),SCROLL
                     bsr      DUMPSPRITE
-                    move.l   LOGADR,BUFF_PTR
-                    move.l   LOGADR,SCROLL
+                    move.l   LOGADR(pc),BUFF_PTR
+                    move.l   LOGADR(pc),SCROLL
                     addq.l   #1,TEXT_PTR
                     addq.w   #1,MARKER_X
 lbC014E92:          rts
@@ -18587,25 +18578,25 @@ lbC014EAA:          move.w   #2,MARKER_Y
                     bsr      WAIT_SECS
                     addq.w   #1,_PAGE
                     cmp.w    #2,_PAGE(pc)
-                    bmi.s    lbC014EFA
-                    beq.s    lbC014EE2
+                    bmi.b    lbC014EFA
+                    beq.b    lbC014EE2
                     move.w   #-1,MARKER_X
                     rts
 
 lbC014EE2:          move.w   #14,MARKER_Y
                     move.l   #TEXT3,TEXT_PTR
-                    bra.s    CLR_TEXT
+                    bra.b    CLR_TEXT
 
 lbC014EFA:          move.l   #TEXT2,TEXT_PTR
                     ;bsr      CLR_TEXT
                     ;rts
 
 CLR_TEXT:           lea      BUFF3_START,a0
-                    move.l   LOGADR,a1
+                    move.l   LOGADR(pc),a1
                     bsr      COPY_SCRN
                     jsr      VBL
                     lea      BUFF3_START,a0
-                    move.l   PHYSADR,a1
+                    move.l   PHYSADR(pc),a1
                     bra      COPY_SCRN
 
 TEXT1:              dc.b     ' WELL DONE NINJA! MENTAL BLOCK HAS  ',0
@@ -18647,8 +18638,8 @@ NEXT_STAGE:         move.w   #$A0,$DFF096
                     st       SCROLL_OFF
                     clr.w    XSCROLL
                     clr.w    YSCROLL
-                    cmp.b    #6,LEVEL_NUM
-                    bne.s    _GET_DISK0
+                    cmp.b    #6,LEVEL_NUM(pc)
+                    bne.b    _GET_DISK0
                     bsr      END_SEQ
 
 _GET_DISK0:         ;bsr      GET_DISK
@@ -18659,15 +18650,15 @@ _GET_DISK0:         ;bsr      GET_DISK
                     bsr      CLEAR_ALLFX
                     move.w   #116,LEVNAME_X
                     
-                    move.l   LOGADR,a0
+                    move.l   LOGADR(pc),a0
                     lea      4608(a0),a0
                     
-                    tst.b    ITS_ZOOL
-                    beq.s    lbC0152E8
+                    tst.b    ITS_ZOOL(pc)
+                    beq.b    lbC0152E8
                     lea      ZOOL_STAGE_NAME,a1
                     bsr      LOADFILE
                     
-                    bra.s    lbC015308
+                    bra.b    lbC015308
 
 lbC0152E8:          lea      ZOOZ_STAGE_NAME,a1
                     bsr      LOADFILE
@@ -18697,7 +18688,7 @@ lbC015308:          move.b   #1,ANDYFRAME
                     lea      12384(a0),a0
                     bsr      LOADFILE
                     
-                    move.l   LOGADR,a0
+                    move.l   LOGADR(pc),a0
                     lea      BUFF3_START,a1
                     bsr      COPY_SCRN
                     sf       SAVE_SPACE
@@ -18706,7 +18697,7 @@ lbC015308:          move.b   #1,ANDYFRAME
                     bsr      SET_CSCRO
                     move.l   #COPPER2,COP_LOC
                     clr.w    SWITCH_CNT
-                    jsr      SYNCRO
+                    bsr      SYNCRO
                     bsr      CLRPALET
                     move.w   #50,d7
                     bsr      WAIT_SECS
@@ -18714,23 +18705,23 @@ lbC015308:          move.b   #1,ANDYFRAME
                     move.l   PHYSADR,a1
                     bsr      COPY_SCRN
                     clr.w    SWITCH_CNT
-                    jsr      SYNCRO
+                    bsr      SYNCRO
                     move.w   #$8080,$DFF096
                     move.l   #STAGE_PAL,LEV_PAL
                     bsr      INIT_FADE
                     bsr      PLAY_MUSIC
                     move.w   #-46,LEVNAME_Y
                     tst.b    ON_BONUS(pc)
-                    beq.s    lbC0154C8
+                    beq.b    lbC0154C8
                     move.w   #24,LEVNAME_S
-                    bra.s    lbC0154EE
+                    bra.b    lbC0154EE
 
 lbC0154C8:          moveq    #0,d7
-                    move.b   LEVEL_NUM,d7
+                    move.b   LEVEL_NUM(pc),d7
                     cmp.b    #7,d7
-                    bne.s    lbC0154E4
+                    bne.b    lbC0154E4
                     move.w   #22,LEVNAME_S
-                    bra.s    lbC0154EE
+                    bra.b    lbC0154EE
 
 lbC0154E4:          add.w    d7,d7
                     addq.w   #3,d7
@@ -18739,7 +18730,7 @@ lbC0154EE:          clr.w    BLINK_WAIT
                     move.w   #20,FOOT_TAP
                     move.w   #20,ZOONB_WAIT
                     clr.w    ZOONB_DRAWN
-HERE:               jsr      SCROLL_BUFF
+HERE:               bsr      SCROLL_BUFF
                     move.l   LOGADR,BUFF_PTR
                     bsr      UNDRAW
                     bsr      DRAW_ZEYES
@@ -18749,12 +18740,12 @@ HERE:               jsr      SCROLL_BUFF
                     bsr      FLIP
                     bsr      READ_JOY
                     tst.b    PLAY_CHOOSE(pc)
-                    bne.s    LETS_GO
-                    btst     #7,JOYPOS
-                    beq.s    HERE
+                    bne.b    LETS_GO
+                    btst     #7,JOYPOS(pc)
+                    beq.b    HERE
 LETS_GO:
-                    cmp.w    #96,LEVNAME_Y
-                    bne.s    HERE
+                    cmp.w    #96,LEVNAME_Y(pc)
+                    bne.b    HERE
                     move.l   SPRITE_AD(pc),a6
                     lea      BOT_CHIP,a5
                     move.l   #12400,d7
@@ -18767,23 +18758,23 @@ LETS_GO:
                     tst.b    ON_BONUS(pc)
                     beq      _SET_SPR_ADS
                     st       MUSIC_ON
-                    tst.b    STAGE_NUM
-                    bne.s    _LOAD_LSPRS
+                    tst.b    STAGE_NUM(pc)
+                    bne.b    _LOAD_LSPRS
                     subq.b   #1,LEVEL_NUM
-                    bpl.s    _LOAD_LSPRS0
+                    bpl.b    _LOAD_LSPRS0
                     move.b   #7,LEVEL_NUM
 _LOAD_LSPRS0:       bsr      LOAD_LSPRS
                     bsr      LOAD_AUDIO
                     addq.b   #1,LEVEL_NUM
-                    cmp.b    #8,LEVEL_NUM
-                    bne.s    lbC0155E6
+                    cmp.b    #8,LEVEL_NUM(pc)
+                    bne.b    lbC0155E6
                     sf       LEVEL_NUM
-                    bra.s    lbC0155E6
+                    bra.b    lbC0155E6
 
 _LOAD_LSPRS:        bsr      LOAD_LSPRS
                     bsr      LOAD_AUDIO
 lbC0155E6:          tst.b    AUDIO(pc)
-                    bne.s    lbC0155FA
+                    bne.b    lbC0155FA
                     move.w   #50,d7
                     bsr      WAIT_SECS
 lbC0155FA:          sf       ON_BONUS
@@ -18797,15 +18788,15 @@ lbC0155FA:          sf       ON_BONUS
                     move.l   #NULLCOP,COP_LOC
                     tst.b    PLAYERS(pc)
                     beq      NEXT_STAGE
-                    tst.b    STAGE_NUM
-                    bne.s    _INIT_LEVEL
+                    tst.b    STAGE_NUM(pc)
+                    bne.b    _INIT_LEVEL
                     move.w   #-1,END_OF_STG
                     move.b   #2,STAGE_NUM
                     subq.b   #1,LEVEL_NUM
-                    bpl.s    lbC015672
+                    bpl.b    lbC015672
                     move.b   #7,LEVEL_NUM
 lbC015672:          addq.l   #4,sp
-                    jmp      STORE_GUY
+                    bra      STORE_GUY
 
 _INIT_LEVEL:        bsr      INIT_LEVEL
                     bsr      INIT_LDATA
@@ -18813,7 +18804,7 @@ _INIT_LEVEL:        bsr      INIT_LEVEL
                     bsr      SET_PERC
                     addq.l   #4,sp
                     clr.w    END_OF_STG
-                    jmp      NEW_PLAYER
+                    bra      NEW_PLAYER
 
 _SET_SPR_ADS:       bsr      SET_SPR_ADS
                     bsr      SET_MBPNTRS
@@ -18822,20 +18813,20 @@ _SET_SPR_ADS:       bsr      SET_SPR_ADS
                     bsr      LOAD_MBDATA
                     bsr      LOAD_MAPS
                     bsr      LOAD_ENEMY
-                    jsr      REP_CALLS
+                    bsr      REP_CALLS
                     bsr      LOAD_LSPRS
                     sf       MUSIC_ON
-                    bsr.s    LOAD_AUDIO
+                    bsr.b    LOAD_AUDIO
                     move.l   #$FFFFFFFE,WRITE_COP
                     move.l   #NULLCOP,COP_LOC
                     bra      CLRPALET
 
 LOAD_AUDIO:         sf       MUSIC_ON
                     lea      LEVMUS_TAB(pc),a0
-                    move.b   LEVEL_NUM,d7
+                    move.b   LEVEL_NUM(pc),d7
                     ext.w    d7
-                    lsl.w    #2,d7
-                    move.l   (a0,d7.w),a1
+                    ;lsl.w    #2,d7
+                    move.l   (a0,d7.w*4),a1
                     move.l   #MUSICHERE,a0
                     move.l   a0,MUSIC_AD
                     bsr      LOADFILE
@@ -18843,14 +18834,14 @@ LOAD_AUDIO:         sf       MUSIC_ON
                     move.l   #BUFF2_START,DISK_BUFFER_ADDR
                     lea      PSAMS_NAME1,a1
                     lea      PSAMS,a0
-                    move.b   LEVEL_NUM,d7
+                    move.b   LEVEL_NUM(pc),d7
                     beq      _START_DISK
                     cmp.b    #2,d7
                     bmi      _START_DISK0
-                    beq.s    _START_DISK1
+                    beq.b    _START_DISK1
                     cmp.b    #4,d7
-                    bmi.s    _START_DISK2
-                    beq.s    _START_DISK3
+                    bmi.b    _START_DISK2
+                    beq.b    _START_DISK3
                     rts
 
 _START_DISK3:       move.l   #BUFF2_START,DISK_BUFFER_ADDR
@@ -18901,9 +18892,9 @@ LEVMUS_TAB:         dc.l     BIRMUS_NAME
 
 GET_READY:          move.l   #lbL148548,a0
                     tst.b    PLAYER_ON(pc)
-                    beq.s    lbC0159BC
+                    beq.b    lbC0159BC
                     lea      READY2_NAME1,a1
-                    bra.s    _LOADFILE
+                    bra.b    _LOADFILE
 
 lbC0159BC:          lea      READY_NAME1,a1
 _LOADFILE:          bsr      LOADFILE
@@ -18911,39 +18902,39 @@ _LOADFILE:          bsr      LOADFILE
                     move.l   a2,PHYSADR
                     bsr      SETSCREEN
                     move.l   PHYSADR,BUFF_PTR
-                    jsr      SCRO_NOW
+                    bsr      SCRO_NOW
                     clr.w    YSCRO
                     
                     bsr      SET_CSCRO
                     move.l   #COPPER2,COP_LOC
-                    jsr      VBL
+                    bsr      VBL
                     move.w   #$8080,$DFF096
-                    move.l   #STAGE_PAL,a0
+                    lea      STAGE_PAL(pc),a0
                     bra      NEWPALET
 
 LOAD_MAPS:          lea      LEV_MAPS,a0
                     lea      LEVMAPS_TAB(pc),a5
-                    move.b   LEVEL_NUM,d7
+                    move.b   LEVEL_NUM(pc),d7
                     ext.w    d7
-                    lsl.w    #2,d7
-                    move.l   (a5,d7.w),a1
+                    ;lsl.w    #2,d7
+                    move.l   (a5,d7.w*4),a1
                     bra      LOADFILE
 
 LOAD_TILES:         lea      BOT_CHIP,a0
                     lea      LEVTLS_TAB(pc),a5
-                    move.b   LEVEL_NUM,d7
+                    move.b   LEVEL_NUM(pc),d7
                     ext.w    d7
-                    lsl.W    #2,d7
-                    move.l   (a5,d7.w),a1
+                    ;lsl.W    #2,d7
+                    move.l   (a5,d7.w*4),a1
                     bra      LOADFILE
 
 LOAD_LSPRS:         move.l   SPRITE_AD(pc),a0
                     add.l    #94800,a0
                     lea      LEVSPRS_TAB(pc),a5
-                    move.b   LEVEL_NUM,d7
+                    move.b   LEVEL_NUM(pc),d7
                     ext.w    d7
-                    lsl.W    #2,d7
-                    move.l   (a5,d7.w),a1
+                    ;lsl.W    #2,d7
+                    move.l   (a5,d7.w*4),a1
                     bra      LOADFILE
 
 LEVSPRS_TAB:        dc.l     BIRSPR_NAME
@@ -18965,10 +18956,10 @@ LEVTLS_TAB:         dc.l     BIRTLS_NAME
                     dc.l     PAPTLS_NAME
 
 LOAD_PSPRS:         move.l   SPRITE_AD(pc),a0
-                    tst.b    ITS_ZOOL
-                    bne.s    lbC015C4E
+                    tst.b    ITS_ZOOL(pc)
+                    bne.b    lbC015C4E
                     lea      PERM2_NAME1,a1
-                    bra.s    _LOADFILE0
+                    bra.b    _LOADFILE0
 
 lbC015C4E:          lea      PERM_NAME1,a1
 _LOADFILE0:         bra      LOADFILE
@@ -18986,18 +18977,18 @@ LOAD_ENEMY:         move.l   #BD1_SPRS,a0
                     lea      ENEMY_NAME1,a1
                     bra      LOADFILE
 
-LOAD_MBDATA:        move.b   LEVEL_NUM,d7
-                    beq.s    lbC015EAC
+LOAD_MBDATA:        move.b   LEVEL_NUM(pc),d7
+                    beq.b    lbC015EAC
                     cmp.b    #2,d7
-                    bmi.s    lbC015E72
-                    beq.s    lbC015E38
+                    bmi.b    lbC015E72
+                    beq.b    lbC015E38
                     cmp.b    #4,d7
-                    bmi.s    lbC015DFE
-                    beq.s    lbC015DC4
+                    bmi.b    lbC015DFE
+                    beq.b    lbC015DC4
                     cmp.b    #7,d7
-                    beq.s    lbC015EAC
+                    beq.b    lbC015EAC
                     
-                    move.l   #lbL09F234,a0
+                    lea      lbL09F234,a0
                     lea      LASMB_NAME,a1
                     bra      LOADFILE
 
@@ -19021,23 +19012,23 @@ lbC015EAC:          move.l   A_MBLK_SPRS(pc),a0
                     lea      BIRMB_NAME,a1
                     bra      LOADFILE
 
-CLEAR_ALLFX:        bsr.s    CLEAR_FX
-                    bsr.s    CLEAR_ARCH
+CLEAR_ALLFX:        bsr.b    CLEAR_FX
+                    bsr.b    CLEAR_ARCH
                     bsr      CLEAR_PERMS
-                    bra.s    CLEAR_UNDS
+                    bra.b    CLEAR_UNDS
 
 CLEAR_FX:           lea      TILEFX_TAB,a0
 lbC015EFE:          sf       (a0)
                     lea      14(a0),a0
                     cmp.l    #END_TILEFX,a0
-                    bne.s    lbC015EFE
+                    bne.b    lbC015EFE
                     rts
 
 CLEAR_ARCH:         lea      ARCHEX_TAB,a0
 lbC015F14:          sf       (a0)
                     lea      26(a0),a0
                     cmp.l    #DEL_ARCH,a0
-                    bne.s    lbC015F14
+                    bne.b    lbC015F14
                     rts
 
 CLEAR_UNDS:         clr.w    SPRITES_CNTA
@@ -19057,11 +19048,11 @@ lbC015F42:          move.l   (a5)+,(a6)+
                     rts
 
 DRAW_ZONBS:         subq.w   #1,ZOONB_WAIT
-                    bpl.s    lbC015FCE
+                    bpl.b    lbC015FCE
                     move.w   #50,ZOONB_WAIT
-                    move.w   ZOONB_DRAWN,d7
-                    cmp.w    ZOONB_GOT,d7
-                    beq.s    lbC015FCE
+                    move.w   ZOONB_DRAWN(pc),d7
+                    cmp.w    ZOONB_GOT(pc),d7
+                    beq.b    lbC015FCE
                     addq.w   #1,ZOONB_DRAWN
                     mulu     #48,d7
                     add.w    #48,d7
@@ -19069,75 +19060,75 @@ DRAW_ZONBS:         subq.w   #1,ZOONB_WAIT
                     move.w   #248,XCOORD
                     move.w   #21,SPRITE
                     st       P_DRAW
-                    jsr      DUMPSPRITE
-                    move.l   BUFF_PTR,-(sp)
+                    bsr      DUMPSPRITE
+                    move.l   BUFF_PTR(pc),-(sp)
                     move.l   PHYSADR,BUFF_PTR
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     move.l   #BUFF3_START,BUFF_PTR
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     sf       P_DRAW
                     move.l   (sp)+,BUFF_PTR
 lbC015FCE:          rts
 
 DRAW_TEXT:          cmp.w    #96,LEVNAME_Y
-                    beq.s    lbC015FE2
+                    beq.b    lbC015FE2
                     addq.w   #2,LEVNAME_Y
 lbC015FE2:          move.w   LEVNAME_X,XCOORD
                     move.w   LEVNAME_Y,YCOORD
                     move.w   LEVNAME_S,SPRITE
                     st       LIGHT_SPR
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     add.w    #64,XCOORD
                     addq.w   #1,SPRITE
                     st       LIGHT_SPR
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     addq.w   #6,XCOORD
                     subq.w   #6,YCOORD
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     sub.w    #64,XCOORD
                     subq.w   #1,SPRITE
-                    jsr      DUMPSPRITE
-                    cmp.w    #24,LEVNAME_S
-                    beq.s    lbC016094
+                    bsr      DUMPSPRITE
+                    cmp.w    #24,LEVNAME_S(pc)
+                    beq.b    lbC016094
                     move.b   STAGE_NUM,lbB01F0F5
                     subq.w   #6,XCOORD
                     neg.w    YCOORD
                     add.w    #210,YCOORD
                     st       LIGHT_SPR
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     addq.w   #6,XCOORD
                     subq.w   #6,YCOORD
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 lbC016094:          rts
 
-DRAW_ZEYES:         tst.b    ITS_ZOOL
+DRAW_ZEYES:         tst.b    ITS_ZOOL(pc)
                     beq      lbC016154
-                    tst.w    BLINK_WAIT
-                    beq.s    _RANDOM0
-                    bmi.s    lbC0160D4
+                    tst.w    BLINK_WAIT(pc)
+                    beq.b    _RANDOM0
+                    bmi.b    lbC0160D4
                     subq.w   #1,BLINK_WAIT
                     move.w   #72,XCOORD
                     move.w   #80,YCOORD
                     move.w   #17,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
 lbC0160D4:          addq.w   #1,BLINK_WAIT
                     move.w   #72,XCOORD
                     move.w   #80,YCOORD
                     move.w   #16,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
-_RANDOM0:           jsr      RANDOM
+_RANDOM0:           bsr      RANDOM
                     move.w   SEED+2,d0
                     and.w    #$7F,d0
                     cmp.w    #7,d0
-                    bgt.s    lbC016152
+                    bgt.b    lbC016152
                     btst     #6,SEED+2
-                    beq.s    lbC016152
+                    beq.b    lbC016152
                     btst     #7,SEED+2
-                    beq.s    lbC016152
+                    beq.b    lbC016152
                     btst     #1,d0
-                    bne.s    lbC01614A
+                    bne.b    lbC01614A
                     move.w   SEED,d0
                     and.w    #$1F,d0
                     add.w    #20,d0
@@ -19148,28 +19139,28 @@ _RANDOM0:           jsr      RANDOM
 lbC01614A:          move.w   #4,BLINK_WAIT
 lbC016152:          rts
 
-lbC016154:          tst.w    BLINK_WAIT
-                    beq.s    _RANDOM0
-                    bmi.s    lbC016186
+lbC016154:          tst.w    BLINK_WAIT(pc)
+                    beq.b    _RANDOM0
+                    bmi.b    lbC016186
                     subq.w   #1,BLINK_WAIT
                     move.w   #64,XCOORD
                     move.w   #72,YCOORD
                     move.w   #19,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
 lbC016186:          addq.w   #1,BLINK_WAIT
                     move.w   #64,XCOORD
                     move.w   #72,YCOORD
                     move.w   #18,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
-DRAW_ZTAP:          tst.b    ITS_ZOOL
-                    beq.s    lbC01621A
-                    tst.w    FOOT_TAP
-                    bpl.s    lbC016206
+DRAW_ZTAP:          tst.b    ITS_ZOOL(pc)
+                    beq.b    lbC01621A
+                    tst.w    FOOT_TAP(pc)
+                    bpl.b    lbC016206
                     addq.w   #1,FOOT_TAP
-                    bmi.s    lbC0161E6
-_RANDOM1:           jsr      RANDOM
+                    bmi.b    lbC0161E6
+_RANDOM1:           bsr      RANDOM
                     move.w   SEED,d0
                     and.w    #$3F,d0
                     add.w    #15,d0
@@ -19179,21 +19170,21 @@ _RANDOM1:           jsr      RANDOM
 lbC0161E6:          move.w   #24,XCOORD
                     move.w   #72,YCOORD
                     move.w   #15,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
 lbC016206:          subq.w   #1,FOOT_TAP
-                    bpl.s    lbC016218
+                    bpl.b    lbC016218
                     move.w   #-5,FOOT_TAP
 lbC016218:          rts
 
-lbC01621A:          tst.w    FOOT_TAP
-                    bpl.s    lbC016206
+lbC01621A:          tst.w    FOOT_TAP(pc)
+                    bpl.b    lbC016206
                     addq.w   #1,FOOT_TAP
-                    bpl.s    _RANDOM1
+                    bpl.b    _RANDOM1
                     move.w   #64,XCOORD
                     move.w   #136,YCOORD
                     move.w   #20,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
 SETSCREEN:          move.l   PHYSADR,a0
                     subq.l   #2,a0
@@ -19208,22 +19199,22 @@ lbC01625A:          move.l   a0,d0
                     dbra     d1,lbC01625A
                     rts
 
-FLIP:               jsr      VBL
+FLIP:               bsr      VBL
                     move.l   PHYSADR,a0
                     move.l   LOGADR,PHYSADR
                     move.l   a0,LOGADR
                     eor.b    #1,ANDYFRAME
-                    bra.s    SETSCREEN
+                    bra.b    SETSCREEN
 
 WAIT_SECS:          dbra     d7,lbC0162A0
                     rts
 
 lbC0162A0:          move.w   d7,-(sp)
-                    jsr      VBL
+                    bsr      VBL
                     move.w   (sp)+,d7
-                    move.w   #1001-1,d6
+                    move.w   #1001-1,d6                 ; !!!! BAD
 lbC0162AE:          dbra     d6,lbC0162AE
-                    bra.s    WAIT_SECS
+                    bra.b    WAIT_SECS
 
 FWAIT_SECS:         dbra     d7,lbC0162BA
                     rts
@@ -19232,14 +19223,14 @@ lbC0162BA:          move.w   d7,-(sp)
                     jsr      VBL
                     bsr      READ_JOY
                     btst     #7,JOYPOS
-                    beq.s    lbC0162D8
+                    beq.b    lbC0162D8
                     move.w   (sp)+,d7
                     rts
 
 lbC0162D8:          move.w   (sp)+,d7
-                    move.w   #$3E8,d6
+                    move.w   #$3E8,d6                   ; !!!! BAD
 lbC0162DE:          dbra     d6,lbC0162DE
-                    bra.s    FWAIT_SECS
+                    bra.b    FWAIT_SECS
 
 ; ---------------------------------
 ; CHARACTER SELECTION
@@ -19289,24 +19280,24 @@ CHOOSE_SCR:         bsr      INIT_SCRNS
                     bsr      INIT_FADE
                     sf       PLAY_CHOOSE
 
-STOPPP:             jsr      SCROLL_BUFF
+STOPPP:             bsr      SCROLL_BUFF
                     move.l   LOGADR,BUFF_PTR
                     move.l   LOGADR,SCROLL
-                    jsr      UNDRAW
+                    bsr      UNDRAW
                     bsr      DRAW_PLYCHS
                     bsr      READ_JOY
                     bsr      FLIP
                     bsr      PRO_JOYSEL
                     tst.b    PLAY_CHOOSE(pc)
-                    bmi.s    lbC01647C
-                    bra.s    STOPPP
+                    bmi.b    lbC01647C
+                    bra.b    STOPPP
 
 lbC01647C:          move.w   #50,d7
                     bsr      WAIT_SECS
                     move.w   #32,FADE_CNT
                     sf       FADECOL_ON
-lbC016494:          tst.w    FADE_CNT
-                    bne.s    lbC016494
+lbC016494:          tst.w    FADE_CNT(pc)
+                    bne.b    lbC016494
                     st       MUSIC_ON
                     move.w   #$A0,$DFF096
                     move.l   #LAST_ICON,$DFF120
@@ -19319,7 +19310,7 @@ lbC016494:          tst.w    FADE_CNT
                     move.l   #LAST_ICON,$DFF13C
                     bsr      CLRPALET
                     move.l   #NULLCOP,COP_LOC
-                    jmp      CHEAT_START
+                    bra      CHEAT_START
 
 DRAW_PLYCHS:        move.w   #64,XCOORD
                     move.w   #16,YCOORD
@@ -19336,28 +19327,28 @@ PL2_CHS_TXT:        dc.b     'PLAYER TWO CHOOSE...'
                     dc.b     -1
                     even
 
-PRO_JOYSEL:         btst     #2,JOYPOS
-                    beq.s    lbC016592
-                    cmp.w    #$18E,COL_MOVE
-                    bne.s    lbC016592
+PRO_JOYSEL:         btst     #2,JOYPOS(pc)
+                    beq.b    lbC016592
+                    cmp.w    #$18E,COL_MOVE(pc)
+                    bne.b    lbC016592
                     move.w   #$18C,COL_MOVE
                     move.w   #$CCC,$DFF18E
                     bsr      INIT_CSCRO
-lbC016592:          btst     #3,JOYPOS
-                    beq.s    lbC0165BE
-                    cmp.w    #$18C,COL_MOVE
-                    bne.s    lbC0165BE
+lbC016592:          btst     #3,JOYPOS(pc)
+                    beq.b    lbC0165BE
+                    cmp.w    #$18C,COL_MOVE(pc)
+                    bne.b    lbC0165BE
                     move.w   #$18E,COL_MOVE
                     move.w   #$CCC,$DFF18C
                     bsr      INIT_CSCRO
-lbC0165BE:          btst     #7,JOYPOS
+lbC0165BE:          btst     #7,JOYPOS(pc)
                     beq      lbC0166A4
                     tst.b    PLAYERS(pc)
                     beq      lbC016674
                     tst.b    PLAY_CHOOSE(pc)
-                    beq.s    lbC01660E
-                    cmp.w    #$18C,COL_MOVE
-                    beq.s    lbC0165FC
+                    beq.b    lbC01660E
+                    cmp.w    #$18C,COL_MOVE(pc)
+                    beq.b    lbC0165FC
                     st       PLAY2_CHAR
                     move.w   #$FFF,$DFF18C
                     bra      lbC0166A6
@@ -19367,34 +19358,34 @@ lbC0165FC:          sf       PLAY2_CHAR
                     bra      lbC0166A6
 
 lbC01660E:          addq.b   #1,PLAY_CHOOSE
-                    cmp.w    #$18C,COL_MOVE
-                    beq.s    lbC016632
+                    cmp.w    #$18C,COL_MOVE(pc)
+                    beq.b    lbC016632
                     st       PLAY1_CHAR
                     move.w   #$FFF,$DFF18C
-                    bra.s    _READ_JOY5
+                    bra.b    _READ_JOY5
 
 lbC016632:          sf       PLAY1_CHAR
                     move.w   #$FFF,$DFF18E
 _READ_JOY5:         bsr      READ_JOY
-                    btst     #7,JOYPOS
-                    bne.s    _READ_JOY5
-                    cmp.w    #$18E,COL_MOVE
-                    beq.s    lbC016668
+                    btst     #7,JOYPOS(pc)
+                    bne.b    _READ_JOY5
+                    cmp.w    #$18E,COL_MOVE(pc)
+                    beq.b    lbC016668
                     move.w   #$CCC,$DFF18E
-                    bra.s    lbC0166A4
+                    bra.b    lbC0166A4
 
 lbC016668:          move.w   #$CCC,$DFF18C
-                    bra.s    lbC0166A4
+                    bra.b    lbC0166A4
 
-lbC016674:          cmp.w    #$18C,COL_MOVE
-                    beq.s    lbC016692
+lbC016674:          cmp.w    #$18C,COL_MOVE(pc)
+                    beq.b    lbC016692
                     st       PLAY1_CHAR
                     move.w   #$FFF,$DFF18C
-                    bra.s    lbC0166A6
+                    bra.b    lbC0166A6
 
 lbC016692:          sf       PLAY1_CHAR
                     move.w   #$FFF,$DFF18E
-                    bra.s    lbC0166A6
+                    bra.b    lbC0166A6
 
 lbC0166A4:          rts
 
@@ -19427,7 +19418,7 @@ lbC016712:          clr.l    (a0)+
                     bsr      LOADFILE
                     
                     sf       SAVE_SPACE
-                    jsr      SPRITE_TAB
+                    bsr      SPRITE_TAB
                     move.l   MUSIC_PTR(pc),a0
                     lea      INTMUS_NAME,a1
                     bsr      LOADFILE
@@ -19446,10 +19437,10 @@ GOAGAIN:            move.l   #GREM_PAL,LEV_PAL
                     bsr      LOADFILE
                     
                     tst.b    MUSIC_ON(pc)
-                    bne.s    lbC016824
+                    bne.b    lbC016824
                     bsr      PLAY_MUSIC
 lbC016824:          move.w   #$8180,$DFF096
-                    jsr      VBL
+                    bsr      VBL
                     bsr      INIT_FADE
                     move.w   #200,d7
                     bsr      FWAIT_SECS
@@ -19458,26 +19449,22 @@ lbC016824:          move.w   #$8180,$DFF096
                     bsr      WAIT_FDOFF
                     move.l   #WARP_PAL,LEV_PAL
                     bsr      CLR_ALLSCR
-                    
                     move.l   #lbL148B48,a0
                     lea      WARP_NAME,a1
                     bsr      LOADFILE
-                    
                     move.l   #lbL155758,a0
                     lea      WARP_NAME,a1
                     bsr      LOADFILE
-                    
                     move.l   #lbL162368,a0
                     lea      WARP_NAME,a1
                     bsr      LOADFILE
-                    
                     clr.w    XSCROLL
                     clr.w    YSCROLL
                     clr.w    OLD_YSCR
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     bsr      INIT_SCRO
-                    jsr      VBL
+                    bsr      VBL
                     bsr      INIT_FADE
                     bsr      LOGO_APP
                     move.w   #100,d7
@@ -19487,13 +19474,11 @@ lbC016824:          move.w   #$8180,$DFF096
                     bsr      WAIT_FDOFF
                     move.l   #CHUP_PAL,LEV_PAL
                     bsr      CLR_ALLSCR
-                    
                     move.l   PHYSADR,a0
                     lea      3072(a0),a0
                     lea      CHPS_NAME,a1
                     bsr      LOADFILE
-                    
-                    jsr      VBL
+                    bsr      VBL
                     bsr      INIT_FADE
                     move.w   #200,d7
                     bsr      FWAIT_SECS
@@ -19503,19 +19488,19 @@ lbC016824:          move.w   #$8180,$DFF096
                     move.w   #50,d7
                     bsr      FWAIT_SECS
 TITLE_SCR:          bsr      INIT_SCRO
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     move.l   #INTRO_SPSTART,SPRITE_AD
                     move.l   SPRITE_AD(pc),a5
                     lea      SNAKE_R,a6
 lbC0169CA:          move.l   (a6)+,(a5)+
                     cmp.l    #SNAKE_R,a6
-                    bmi.s    lbC0169CA
+                    bmi.b    lbC0169CA
                     sf       SAVE_SPACE
-                    jsr      SPRITE_TAB
+                    bsr      SPRITE_TAB
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     tst.b    MUSIC_ON(pc)
-                    bne.s    lbC016A02
+                    bne.b    lbC016A02
                     bsr      PLAY_MUSIC
 lbC016A02:          sf       GAME_FADE
                     sf       P_DRAW
@@ -19549,10 +19534,10 @@ lbC016A02:          sf       GAME_FADE
                     move.l   #BUFF1_START,BUFF_PTR
                     bsr      DRAW_ZI
                     move.w   #$8080,$DFF096
-                    jsr      VBL
+                    bsr      VBL
                     move.w   #$8080,$DFF096
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
                     move.l   #ZEYES_PAL,LEV_PAL
                     bsr      INIT_FADE
                     clr.w    SPRITES_CNTA
@@ -19564,31 +19549,31 @@ lbC016A02:          sf       GAME_FADE
                     move.w   #256,MARKER_Y
                     sf       P_DRAW
 lbC016B42:          eor.b    #1,ANDYFRAME
-                    jsr      SCROLL_BUFF
-                    jsr      UNDRAW
+                    bsr      SCROLL_BUFF
+                    bsr      UNDRAW
                     bsr      DRAW_ZL
-                    jsr      VBL
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
+                    bsr      VBL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
                     tst.w    MARKER_Y(pc)
-                    bmi.s    lbC016BEE
+                    bmi.b    lbC016BEE
                     subq.w   #2,MARKER_Y
                     cmp.w    #100,MARKER_Y(pc)
-                    bpl.s    lbC016B42
+                    bpl.b    lbC016B42
                     addq.w   #2,MARKER_Y
                     eor.b    #1,ANDYFRAME
-                    jsr      SCROLL_BUFF
-                    jsr      UNDRAW
+                    bsr      SCROLL_BUFF
+                    bsr      UNDRAW
                     bsr      DRAW_ZL
-                    jsr      VBL
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
+                    bsr      VBL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
                     eor.b    #1,ANDYFRAME
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     bsr      DRAW_ZL
-                    jsr      VBL
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
+                    bsr      VBL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     move.w   #-1,MARKER_Y
@@ -19604,76 +19589,76 @@ lbC016BEE:          move.l   #SPSAVE,MAP_PTR_A
 lbC016C30:          dbra     d7,lbC016C30
                     cmp.w    #80,YSCRO
                     bne      lbC016B42
-                    ;bra.s    lbC016C48
+                    ;bra.b    lbC016C48
 
 lbC016C48:          move.w   #50,d7
                     bsr      FWAIT_SECS
                     clr.w    TEMPW
 lbC016C5A:          eor.b    #1,ANDYFRAME
                     clr.w    YSCROLL
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
-                    jsr      UNDRAW
+                    bsr      UNDRAW
                     tst.b    ANDYFRAME
-                    beq.s    _VBL
+                    beq.b    _VBL
                     move.l   BUFF_PTR_A,BUFF_PTR
                     bsr      DRAW_2BITZ
                     move.l   BUFF_PTR_B,BUFF_PTR
                     bsr      DRAW_2BITZ
-_VBL:               jsr      VBL
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
+_VBL:               bsr      VBL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
                     tst.b    ANDYFRAME
-                    beq.s    lbC016C5A
+                    beq.b    lbC016C5A
                     addq.w   #1,TEMPW
                     cmp.w    #8,TEMPW
-                    bne.s    lbC016C5A
+                    bne.b    lbC016C5A
                     eor.b    #1,ANDYFRAME
                     clr.w    YSCROLL
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
-                    jsr      UNDRAW
+                    bsr      UNDRAW
                     bsr      DRAW_COPY
-                    jsr      VBL
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
+                    bsr      VBL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
                     eor.b    #1,ANDYFRAME
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     bsr      DRAW_COPY
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     move.w   #20,TEMPW
                     move.w   #600,MARKER_Y
 lbC016D3A:          subq.w   #1,MARKER_Y
-                    bmi.s    lbC016DC6
+                    bmi.b    lbC016DC6
                     bsr      READ_JOY
                     btst     #7,JOYPOS
                     bne      lbC016DE2
                     bsr      PRO_CHEATS
                     eor.b    #1,ANDYFRAME
-                    jsr      SCROLL_BUFF
-                    jsr      UNDRAW
+                    bsr      SCROLL_BUFF
+                    bsr      UNDRAW
                     tst.w    TEMPW
-                    bmi.s    lbC016D96
+                    bmi.b    lbC016D96
                     subq.w   #1,TEMPW
-                    bne.s    _DRAW_GMESS
+                    bne.b    _DRAW_GMESS
                     move.w   #-20,TEMPW
-                    bra.s    lbC016D96
+                    bra.b    lbC016D96
 
 _DRAW_GMESS:        bsr      DRAW_GMESS
-                    bra.s    _VBL0
+                    bra.b    _VBL0
 
-lbC016D96:          move.w   #1001-1,d7
+lbC016D96:          move.w   #1001-1,d7                     ; !!!! BAD
 lbC016D9A:          dbra     d7,lbC016D9A
                     addq.w   #1,TEMPW
-                    bne.s    _VBL0
+                    bne.b    _VBL0
                     move.w   #30,TEMPW
-_VBL0:              jsr      VBL
-                    jsr      SCRO_NOW3
-                    jsr      DOCOL
-                    bra.s    lbC016D3A
+_VBL0:              bsr      VBL
+                    bsr      SCRO_NOW3
+                    bsr      DOCOL
+                    bra.b    lbC016D3A
 
 lbC016DC6:          sf       INSERT_HSCR
                     sf       FADECOL_ON
@@ -19690,25 +19675,25 @@ PRO_CHEATS:         move.w   #$1420,$DFF106
                     move.w   #6,$DFF180
                     move.b   KEYREC,d7
                     cmp.b    OLDKEY,d7
-                    beq.s    lbC016E9A
+                    beq.b    lbC016E9A
                     move.b   d7,OLDKEY
                     btst     #0,d7
-                    beq.s    lbC016E9A
+                    beq.b    lbC016E9A
                     lea      CHEATS_TAB(pc),a0
                     move.w   CHEAT_SEQ(pc),d0
-                    beq.s    lbC016EAA
+                    beq.b    lbC016EAA
                     subq.w   #1,d0
-                    lsl.w    #2,d0
-                    move.l   0(a0,d0.w),a1
+                    ;lsl.w    #2,d0
+                    move.l   0(a0,d0.w*4),a1
                     move.w   CHEAT_LETT(pc),d1
                     cmp.b    0(a1,d1.w),d7
-                    beq.s    lbC016E8A
-                    bsr.s    lbC016E9C
-                    bra.s    lbC016EAA
+                    beq.b    lbC016E8A
+                    bsr.b    lbC016E9C
+                    bra.b    lbC016EAA
 
 lbC016E8A:          addq.w   #1,d1
                     tst.b    0(a1,d1.w)
-                    beq.s    lbC016ECA
+                    beq.b    lbC016ECA
                     move.w   d1,CHEAT_LETT
 lbC016E9A:          rts
 
@@ -19720,25 +19705,25 @@ lbC016EAA:          move.w   #1,CHEAT_SEQ
                     clr.w    d1
 lbC016EB4:          move.l   (a0)+,a1
                     cmp.b    (a1),d7
-                    beq.s    lbC016E8A
+                    beq.b    lbC016E8A
                     cmp.l    #CHEAT1,a0
-                    beq.s    lbC016E9C
+                    beq.b    lbC016E9C
                     addq.w   #1,CHEAT_SEQ
-                    bra.s    lbC016EB4
+                    bra.b    lbC016EB4
 
 lbC016ECA:          move.w   CHEAT_SEQ(pc),d0
                     move.w   #$1420,$DFF106
                     move.w   #$F00,$DFF180
                     subq.w   #1,d0
                     cmp.w    #7,d0
-                    bmi.s    lbC016EFA
+                    bmi.b    lbC016EFA
                     cmp.w    #12,d0
-                    bgt.s    lbC016EFA
+                    bgt.b    lbC016EFA
                     and.w    #$E07F,CHEAT
 lbC016EFA:          move.w   CHEAT,d1
                     bset     d0,d1
                     move.w   d1,CHEAT
-                    bra.s    lbC016E9C
+                    bra.b    lbC016E9C
 
 CHEATS_TAB:         dc.l     CHEAT1
                     dc.l     CHEAT2
@@ -19814,8 +19799,8 @@ COPY_MESS:          dc.b     '$ 1993 GREMLIN GRAPHICS SOFTWARE LTD.'
 
 DRAW_2BITZ:         lea      BTAB2(pc),a0
                     move.w   TEMPW,d7
-                    lsl.w    #2,d7
-                    move.l   0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    move.l   0(a0,d7.w*4),a0
                     jmp      (a0)
 
 BTAB2:              dc.l     BITZ_1
@@ -19891,7 +19876,7 @@ BITZ_8:             move.w   #208,XCOORD
                     move.w   #64,SPRITE
                     jmp      DUMPSPRITE
 
-;HOLDIT:             bra.s    HOLDIT
+;HOLDIT:             bra.b    HOLDIT
 
 DRAW_ZL:            move.w   MARKER_Y(pc),YCOORD
                     bmi      lbC0172F2
@@ -19951,28 +19936,28 @@ CLR_ALLSCR:         lea      BUFF1_START,a0
                     bra      CLR_SCRN
 
 LOGO_APP:           tst.w    FADE_CNT(pc)
-                    bne.s    LOGO_APP
+                    bne.b    LOGO_APP
                     move.w   #65,TEMPW
-_SCROLL_BUFF1:      jsr      SCROLL_BUFF
+_SCROLL_BUFF1:      bsr      SCROLL_BUFF
                     move.l   LOGADR,BUFF_PTR
                     move.l   LOGADR,SCROLL
-                    jsr      UNDRAW
-                    bsr.s    DRAW_LOGO
+                    bsr      UNDRAW
+                    bsr.b    DRAW_LOGO
                     bsr      FLIP
-                    tst.b    ANDYFRAME
-                    beq.s    _SCROLL_BUFF1
+                    tst.b    ANDYFRAME(pc)
+                    beq.b    _SCROLL_BUFF1
                     addq.w   #1,TEMPW
                     cmp.w    #78,TEMPW
-                    bne.s    _SCROLL_BUFF1
+                    bne.b    _SCROLL_BUFF1
                     rts
 
 DRAW_LOGO:          move.w   #112,XCOORD
                     move.w   #72,YCOORD
                     move.w   TEMPW,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
 WAIT_FDOFF:         tst.w    FADE_CNT(pc)
-                    bne.s    WAIT_FDOFF
+                    bne.b    WAIT_FDOFF
                     rts
 
 ; ---------------------------------
@@ -20011,8 +19996,8 @@ OPTIONS_SCR:        bsr      INIT_SCRNS
                     sf       JOYSTICK_MODE
                     sf       START_SEL
                     bsr      INIT_FADE
-                   
-LOOPH:              jsr      STOOSLOW
+
+LOOPH:              bsr      STOOSLOW
 
                     move.l   PHYSADR,a0
                     move.l   LOGADR,PHYSADR
@@ -20020,14 +20005,14 @@ LOOPH:              jsr      STOOSLOW
                     bsr      PRO_PNTR
                     move.l   PHYSADR,BUFF_PTR
                     move.l   PHYSADR,SCROLL
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     move.l   PHYSADR,BUFF_PTR
                     move.l   PHYSADR,a0
                     bsr      CLR_SCRN
-                    WAIT_BLITTER_2
                     move.w   #34,XCOORD
                     move.w   #34+5,YCOORD
                     lea      OPTIONS_TXT(pc),a0
+                    WAIT_BLITTER_2
                     bsr      WRITE_TEXT
 
                     move.w   #34,XCOORD
@@ -20061,56 +20046,56 @@ LOOPH:              jsr      STOOSLOW
                     bsr.w    SETSCREEN
                     
                     tst.b    START_SEL(pc)
-                    bne.s    lbC01766A
+                    bne.b    lbC01766A
                     bra.w    LOOPH
 lbC01766A:          
-                    WAIT_BLITTER_2
                     move.w   #$20,FADE_CNT
                     sf       FADECOL_ON
+                    WAIT_BLITTER_2
                     bsr      WAIT_FDOFF
                     bra      CHOOSE_SCR
 
 PRO_PNTR:           move.w   #ZOOL_GRIPPING,ZOOL_MOVE
                     bsr      READ_JOY
                     clr.w    ZOOL_MOVE
-                    btst     #0,JOYPOS
-                    beq.s    lbC0176DE
+                    btst     #0,JOYPOS(pc)
+                    beq.b    lbC0176DE
                     bset     #0,OLDJOY
-                    beq.s    lbC0176D4
+                    beq.b    lbC0176D4
                     subq.b   #1,JOY_REPT
-                    bpl.s    lbC0176E6
+                    bpl.b    lbC0176E6
                     move.b   #2,JOY_REPT
 lbC0176BE:          subq.w   #1,MARKER_Y
-                    bpl.s    lbC0176E6
+                    bpl.b    lbC0176E6
                     move.w   #4,MARKER_Y
-                    bra.s    lbC0176E6
+                    bra.b    lbC0176E6
 
 lbC0176D4:          move.b   #18,JOY_REPT
-                    bra.s    lbC0176BE
+                    bra.b    lbC0176BE
 
 lbC0176DE:          bclr     #0,OLDJOY
-lbC0176E6:          btst     #1,JOYPOS
-                    beq.s    lbC017736
+lbC0176E6:          btst     #1,JOYPOS(pc)
+                    beq.b    lbC017736
                     bset     #1,OLDJOY
-                    beq.s    lbC01772C
+                    beq.b    lbC01772C
                     subq.b   #1,JOY_REPT
-                    bpl.s    lbC01773E
+                    bpl.b    lbC01773E
                     move.b   #2,JOY_REPT
 lbC017710:          addq.w   #1,MARKER_Y
                     cmp.w    #5,MARKER_Y(pc)
-                    bne.s    lbC01773E
+                    bne.b    lbC01773E
                     clr.w    MARKER_Y
-                    bra.s    lbC01773E
+                    bra.b    lbC01773E
 
 lbC01772C:          move.b   #18,JOY_REPT
-                    bra.s    lbC017710
+                    bra.b    lbC017710
 
 lbC017736:          bclr     #1,OLDJOY
 lbC01773E:          cmp.w    #3,MARKER_Y(pc)
-                    bne.s    lbC017756
-                    cmp.b    #$CD,KEYREC
-                    beq.s    lbC017762
-lbC017756:          btst     #7,JOYPOS
+                    bne.b    lbC017756
+                    cmp.b    #$CD,KEYREC(pc)
+                    beq.b    lbC017762
+lbC017756:          btst     #7,JOYPOS(pc)
                     beq      lbC017820
 lbC017762:          bset     #7,JOYPOS
                     bset     #7,OLDJOY
@@ -20119,11 +20104,11 @@ lbC017762:          bset     #7,JOYPOS
                     bpl      lbC017828
                     move.b   #2,JOY_REPT
 lbC017788:          cmp.w    #1,MARKER_Y(pc)
-                    bmi.s    lbC0177DA
-                    beq.s    lbC0177BC
+                    bmi.b    lbC0177DA
+                    beq.b    lbC0177BC
                     cmp.w    #3,MARKER_Y(pc)
-                    bmi.s    lbC0177B0
-                    beq.s    lbC0177F8
+                    bmi.b    lbC0177B0
+                    beq.b    lbC0177F8
                     st       START_SEL
                     ; Validate the joystick mode
                     move.b   SEL_JOYSTICK_MODE(pc),JOYSTICK_MODE
@@ -20131,26 +20116,27 @@ lbC017788:          cmp.w    #1,MARKER_Y(pc)
                     rts
 
 lbC0177B0:          eor.b    #1,PLAYERS
-                    bra.s    lbC017828
+                    bra.b    lbC017828
 
 lbC0177BC:          addq.b   #1,DIFFICULTY
                     cmp.b    #2,DIFFICULTY(pc)
-                    bne.s    lbC017828
+                    bne.b    lbC017828
                     move.b   #-1,DIFFICULTY
-                    bra.s    lbC017828
+                    bra.b    lbC017828
 
 lbC0177DA:          addq.b   #1,AUDIO
                     cmp.b    #3,AUDIO(pc)
-                    bne.s    lbC017828
+                    bne.b    lbC017828
                     move.b   #AUDIO_FX,AUDIO
-                    bra.s    lbC017828
+                    bra.b    lbC017828
 
 lbC0177F8:          
                     addq.b   #1,SEL_JOYSTICK_MODE
                     cmp.b    #3,SEL_JOYSTICK_MODE(pc)
-                    bne.s    lbC017828
+                    bne.b    lbC017828
                     sf       SEL_JOYSTICK_MODE
-                    bra.s    lbC017828
+                    rts
+                    ;bra.b    lbC017828
 
                     ;addq.b   #1,MUSIC_TEST
                     ;cmp.b    #10,MUSIC_TEST
@@ -20168,7 +20154,7 @@ lbC017828:          rts
 
 DRAW_PNTR:          move.w   MARKER_Y(pc),d1
                     cmp.w    #4,MARKER_Y(pc)
-                    bne.s    lbC017842
+                    bne.b    lbC017842
                     move.w   #5,d1
 lbC017842:          lsl.w    #3,d1
                     move.w   d1,d2
@@ -20176,7 +20162,7 @@ lbC017842:          lsl.w    #3,d1
                     add.w    d2,d1
                     add.w    #80,d1
                     cmp.w    #4,MARKER_Y(pc)
-                    bne.s    GAP_START
+                    bne.b    GAP_START
                     subq.w   #8,d1
 GAP_START:
                     move.w   d1,YCOORD
@@ -20187,46 +20173,46 @@ GAP_START:
 DRAW_OPTS:          move.w   #192,XCOORD
                     move.w   #80,YCOORD
                     tst.b    AUDIO(pc)
-                    bmi.s    lbC0178B0
-                    beq.s    lbC0178BE
+                    bmi.b    lbC0178B0
+                    beq.b    lbC0178BE
                     cmp.b    #AUDIO_MUSIC_FX,AUDIO(pc)
-                    bne.s    lbC0178A2
+                    bne.b    lbC0178A2
                     lea      MUSFX_TXT(pc),a0
                     bsr      WRITE_TEXT
-                    bra.s    lbC0178C8
+                    bra.b    lbC0178C8
 
 lbC0178A2:          lea      MUSIC_TXT(pc),a0
                     bsr      WRITE_TEXT
-                    bra.s    lbC0178C8
+                    bra.b    lbC0178C8
 
 lbC0178B0:          lea      FX_TXT(pc),a0
                     bsr      WRITE_TEXT
-                    bra.s    lbC0178C8
+                    bra.b    lbC0178C8
 
 lbC0178BE:          lea      NONE_TXT(pc),a0
                     bsr      WRITE_TEXT
 lbC0178C8:          move.w   #192,XCOORD
                     move.w   #104,YCOORD
                     tst.b    DIFFICULTY(pc)
-                    bmi.s    lbC0178F4
-                    beq.s    lbC017902
+                    bmi.b    lbC0178F4
+                    beq.b    lbC017902
                     lea      HARD_TXT(pc),a0
                     bsr      WRITE_TEXT
-                    bra.s    lbC01790C
+                    bra.b    lbC01790C
 
 lbC0178F4:          lea      EASY_TXT(pc),a0
                     bsr      WRITE_TEXT
-                    bra.s    lbC01790C
+                    bra.b    lbC01790C
 
 lbC017902:          lea      NORM_TXT(pc),a0
                     bsr      WRITE_TEXT
 lbC01790C:          move.w   #192,XCOORD
                     move.w   #128,YCOORD
                     tst.b    PLAYERS(pc)
-                    beq.s    lbC017934
+                    beq.b    lbC017934
                     lea      TWO_TXT(pc),a0
                     bsr      WRITE_TEXT
-                    bra.s    _SELECT_JOYSTICK
+                    bra.b    _SELECT_JOYSTICK
 
 lbC017934:          lea      ONE_TXT(pc),a0
                     bsr      WRITE_TEXT
@@ -20237,8 +20223,8 @@ _SELECT_JOYSTICK:   ;bsr      PLAY_MTEST
                     lea      JOYSEL_TAB(pc),a0
                     move.b   SEL_JOYSTICK_MODE(pc),d7
                     ext.w    d7
-                    lsl.w    #2,d7
-                    move.l   0(a0,d7.w),a0
+                    ;lsl.w    #2,d7
+                    move.l   0(a0,d7.w*4),a0
                     bra      WRITE_TEXT
 
 ;OLDPLAY:            dcb.b    2,0
@@ -20312,36 +20298,36 @@ HARD_TXT:           dc.b     'HARD',$FF
                     even
 
 WRITE_TEXT:         move.b   (a0)+,d5
-                    bmi.s    lbC017ADA
+                    bmi.b    lbC017ADA
                     cmp.b    #'$',d5
-                    bne.s    lbC017A66
+                    bne.b    lbC017A66
                     move.w   #'+',d5
-                    bra.s    lbC017AC0
+                    bra.b    lbC017AC0
 
 lbC017A66:          cmp.b    #'?',d5
-                    bne.s    lbC017A76
+                    bne.b    lbC017A76
                     move.w   #13,d5
-                    bra.s    lbC017AC0
+                    bra.b    lbC017AC0
 
 lbC017A76:          cmp.b    #'-',d5
-                    bne.s    lbC017A86
+                    bne.b    lbC017A86
                     move.w   #11,d5
-                    bra.s    lbC017AC0
+                    bra.b    lbC017AC0
 
 lbC017A86:          cmp.b    #'!',d5
-                    bne.s    lbC017A96
+                    bne.b    lbC017A96
                     move.w   #12,d5
-                    bra.s    lbC017AC0
+                    bra.b    lbC017AC0
 
 lbC017A96:          cmp.b    #' ',d5
-                    bne.s    lbC017AA6
+                    bne.b    lbC017AA6
                     move.w   #16,d5
-                    bra.s    lbC017AC0
+                    bra.b    lbC017AC0
 
 lbC017AA6:          cmp.b    #'.',d5
-                    bne.s    lbC017AB6
+                    bne.b    lbC017AB6
                     move.w   #10,d5
-                    bra.s    lbC017AC0
+                    bra.b    lbC017AC0
 
 lbC017AB6:          sub.b    #'A',d5
                     add.b    #17,d5
@@ -20351,7 +20337,7 @@ lbC017AC0:          move.w   d5,SPRITE
                     jsr      DUMPSPRITE
                     move.l   (sp)+,a0
                     addq.w   #8,XCOORD
-                    bra.s    WRITE_TEXT
+                    bra.b    WRITE_TEXT
 
 lbC017ADA:          rts
 
@@ -20383,13 +20369,13 @@ HISCORE_SCR:        sf       P_DRAW
                     lea      BUFF3_START,a1
                     bsr      COPY_SCRN
                     sf       SAVE_SPACE
-                    jsr      SPRITE_TAB
+                    bsr      SPRITE_TAB
                     bsr      SETSCREEN
                     clr.w    SPRITES_CNTA
                     clr.w    SPRITES_CNTB
                     move.l   #COPPER2,COP_LOC
                     move.l   #$FFFFFFFE,COL_SCROLL2
-                    jsr      VBL
+                    bsr      VBL
                     move.w   #$8080,$DFF096
                     clr.w    XREM
                     move.l   #HISC_PAL,LEV_PAL
@@ -20410,7 +20396,7 @@ HISCORE_SCR:        sf       P_DRAW
                     move.b   #1,ANDYFRAME
                     bsr      INIT_FADE
                     tst.b    MUSIC_ON(pc)
-                    bne.s    lbC017C80
+                    bne.b    lbC017C80
                     bsr      PLAY_MUSIC
 lbC017C80:          clr.w    XREM_A
                     clr.w    XREM_B
@@ -20419,24 +20405,24 @@ lbC017C80:          clr.w    XREM_A
 lbC017C98:          clr.w    CHARACTER
                     bsr      PRO_MARKER
                     cmp.w    #100,CHARACTER(pc)
-                    beq.s    lbC017CE6
+                    beq.b    lbC017CE6
                     clr.w    XSCROLL
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     move.l   LOGADR,BUFF_PTR
                     move.l   LOGADR,SCROLL
-                    jsr      UNDRAW
+                    bsr      UNDRAW
                     bsr      DRAW_MARKER
                     bsr      DRAW_CHAR
                     bsr      DRAW_NAME
                     bsr      FLIP
-                    bra.s    lbC017C98
+                    bra.b    lbC017C98
 
 lbC017CE6:          move.b   LAST_CHAR(pc),lbB01A18D
                     subq.b   #1,lbB01A18D
-                    jsr      SCROLL_BUFF
+                    bsr      SCROLL_BUFF
                     move.l   LOGADR,BUFF_PTR
                     move.l   LOGADR,SCROLL
-                    jsr      UNDRAW
+                    bsr      UNDRAW
                     bsr      DRAW_NAME
                     bsr      FLIP
                     bsr      POS1
@@ -20445,14 +20431,14 @@ lbC017CE6:          move.b   LAST_CHAR(pc),lbB01A18D
                     move.w   #32,FADE_CNT
                     sf       FADECOL_ON
                     tst.b    INSERT_HSCR(pc)
-                    bne.s    SAVE_HISCORE
+                    bne.b    SAVE_HISCORE
 GO_TITLE:           
                     move.l   SPRITE_AD(pc),a0
                     lea      INTSP_NAME,a1
                     bsr      LOADFILE
                     
                     sf       SAVE_SPACE
-                    jsr      SPRITE_TAB
+                    bsr      SPRITE_TAB
                     bsr      CLEAR_UNDS
                     move.l   #BOT_CHIP,a0
                     move.l   a0,TILES
@@ -20467,7 +20453,7 @@ SAVE_HISCORE:       bsr      WAIT_FDOFF
                     moveq    #112,d0
                     bra      SAVEFILE
 
-REAL_RAND:          jsr      RANDOM
+REAL_RAND:          bsr      RANDOM
                     lea      0.w,a0
                     move.w   $DFF006,d0
                     move.w   SEED,d1
@@ -20486,41 +20472,41 @@ POS1:               move.l   HISC_HERE(pc),a1
                     lea      HISC_NAME(pc),a0
 lbC01858C:          move.b   (a0)+,d0
                     cmp.b    #9,d0
-                    ble.s    lbC0185AC
+                    ble.b    lbC0185AC
                     cmp.b    #$10,d0
-                    ble.s    lbC0185B6
+                    ble.b    lbC0185B6
                     sub.b    #$11,d0
                     add.b    #'A',d0
                     move.b   d0,(a1)+
-                    bra.s    lbC0185FA
+                    bra.b    lbC0185FA
 
 lbC0185AC:          add.b    #'0',d0
                     move.b   d0,(a1)+
-                    bra.s    lbC0185FA
+                    bra.b    lbC0185FA
 
 lbC0185B6:          cmp.b    #10,d0
-                    bne.s    lbC0185C6
+                    bne.b    lbC0185C6
                     move.b   #'.',(a1)+
-                    bra.s    lbC0185FA
+                    bra.b    lbC0185FA
 
 lbC0185C6:          cmp.b    #11,d0
-                    bne.s    lbC0185D6
+                    bne.b    lbC0185D6
                     move.b   #'-',(a1)+
-                    bra.s    lbC0185FA
+                    bra.b    lbC0185FA
 
 lbC0185D6:          cmp.b    #12,d0
-                    bne.s    lbC0185E6
+                    bne.b    lbC0185E6
                     move.b   #'!',(a1)+
-                    bra.s    lbC0185FA
+                    bra.b    lbC0185FA
 
 lbC0185E6:          cmp.b    #13,d0
-                    bne.s    lbC0185F6
+                    bne.b    lbC0185F6
                     move.b   #'?',(a1)+
-                    bra.s    lbC0185FA
+                    bra.b    lbC0185FA
 
 lbC0185F6:          move.b   #' ',(a1)+
 lbC0185FA:          cmp.l    #ZONE,a0
-                    bne.s    lbC01858C
+                    bne.b    lbC01858C
                     rts
 
 COPY_SCRN:          move.w   #3264-1,d7
@@ -20535,11 +20521,11 @@ INS_HISCORE:        move.l   SCORE(pc),d0
                     lea      HISCR_TAB(pc),a0
                     clr.w    d1
 lbC018624:          cmp.l    (a0),d0
-                    bgt.s    lbC01863E
+                    bgt.b    lbC01863E
                     lea      14(a0),a0
                     addq.w   #1,d1
                     cmp.w    #8,d1
-                    bne.s    lbC018624
+                    bne.b    lbC018624
                     sf       INSERT_HSCR
                     rts
 
@@ -20552,14 +20538,14 @@ lbC01863E:          move.w   d1,CURSOR_Y
                     move.w   #$A0A,lbB01A18C
                     lea      HILAST_NAME(pc),a1
 lbC018678:          cmp.w    #7,d1
-                    beq.s    lbC01869E
+                    beq.b    lbC01869E
                     move.l   -14(a1),(a1)
                     move.l   -10(a1),4(a1)
                     move.l   -6(a1),8(a1)
                     move.w   -2(a1),12(a1)
                     lea      -14(a1),a1
                     addq.w   #1,d1
-                    bra.s    lbC018678
+                    bra.b    lbC018678
 
 lbC01869E:          move.l   d0,(a0)+
                     move.l   a0,HISC_HERE
@@ -20571,7 +20557,7 @@ lbC01869E:          move.l   d0,(a0)+
 
 DRAW_CHAR:          tst.w    CHARACTER(pc)
                     beq      lbC018778
-                    bmi.s    lbC018716
+                    bmi.b    lbC018716
                     clr.w    MARKER_AN
 lbC0186D2:          lea      HISC_NAME(pc),a0
                     move.w   CHARACTER(pc),d7
@@ -20580,10 +20566,10 @@ lbC0186D2:          lea      HISC_NAME(pc),a0
                     move.b   d7,0(a0,d0.w)
                     addq.w   #1,CURSOR_X
                     cmp.w    #10,CURSOR_X(pc)
-                    bne.s    lbC018714
+                    bne.b    lbC018714
                     addq.b   #1,d7
                     tst.w    MARKER_AN(pc)
-                    bmi.s    lbC01870E
+                    bmi.b    lbC01870E
                     move.b   d7,LAST_CHAR
 lbC01870E:          subq.w   #1,CURSOR_X
 lbC018714:          rts
@@ -20591,26 +20577,26 @@ lbC018714:          rts
 lbC018716:          move.w   CURSOR_X(pc),TEMPW
                     move.w   #11,CHARACTER
                     cmp.w    #9,CURSOR_X(pc)
-                    beq.s    lbC018758
-lbC018734:          bsr.s    lbC0186D2
+                    beq.b    lbC018758
+lbC018734:          bsr.b    lbC0186D2
                     move.b   #11,LAST_CHAR
                     move.w   TEMPW(pc),CURSOR_X
                     subq.w   #1,CURSOR_X
-                    bpl.s    lbC018714
+                    bpl.b    lbC018714
                     clr.w    CURSOR_X
                     rts
 
 lbC018758:          cmp.b    #11,LAST_CHAR(pc)
-                    beq.s    lbC018734
-                    bsr.s    lbC0186D2
+                    beq.b    lbC018734
+                    bsr.b    lbC0186D2
                     move.w   #9,CURSOR_X
                     move.b   #11,LAST_CHAR
                     rts
 
 lbC018778:          tst.w    MARKER_AN(pc)
-                    bmi.s    lbC0187B6
+                    bmi.b    lbC0187B6
                     subq.w   #1,MARKER_AN
-                    bpl.s    lbC0187C8
+                    bpl.b    lbC0187C8
                     move.w   #-6,MARKER_AN
                     move.w   #17,CHARACTER
                     move.w   CURSOR_X(pc),TEMPW
@@ -20623,7 +20609,7 @@ lbC0187B6:          addq.w   #1,MARKER_AN
                     move.w   #6,MARKER_AN
 lbC0187C8:          move.w   CURSOR_X(pc),TEMPW
                     cmp.w    #9,TEMPW(pc)
-                    bne.s    lbC0187F8
+                    bne.b    lbC0187F8
                     move.b   LAST_CHAR(pc),lbB01A0FB
                     bsr      lbC0186D2
                     move.w   TEMPW(pc),CURSOR_X
@@ -20644,83 +20630,83 @@ lbC01882E:          move.b   (a0)+,d7
                     ext.w    d7
                     move.w   d7,SPRITE
                     move.l   a0,-(sp)
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     move.l   (sp)+,a0
                     addq.w   #8,XCOORD
                     cmp.l    #ZONE,a0
-                    bne.s    lbC01882E
+                    bne.b    lbC01882E
                     rts
 
 PRO_MARKER:         bsr      READ_JOY
                     btst     #2,JOYPOS
-                    beq.s    lbC0188A2
+                    beq.b    lbC0188A2
                     bset     #2,OLDJOY
-                    beq.s    lbC018898
+                    beq.b    lbC018898
                     subq.b   #1,JOY_REPT
-                    bpl.s    lbC0188AA
+                    bpl.b    lbC0188AA
                     move.b   #2,JOY_REPT
 lbC018882:          subq.w   #1,MARKER_X
-                    bpl.s    lbC0188AA
+                    bpl.b    lbC0188AA
                     move.w   #32,MARKER_X
-                    bra.s    lbC0188AA
+                    bra.b    lbC0188AA
 
 lbC018898:          move.b   #18,JOY_REPT
-                    bra.s    lbC018882
+                    bra.b    lbC018882
 
 lbC0188A2:          bclr     #2,OLDJOY
 lbC0188AA:          btst     #3,JOYPOS
-                    beq.s    lbC0188FA
+                    beq.b    lbC0188FA
                     bset     #3,OLDJOY
-                    beq.s    lbC0188F0
+                    beq.b    lbC0188F0
                     subq.b   #1,JOY_REPT
-                    bpl.s    lbC018902
+                    bpl.b    lbC018902
                     move.b   #2,JOY_REPT
 lbC0188D4:          addq.w   #1,MARKER_X
                     cmp.w    #33,MARKER_X(pc)
-                    bne.s    lbC018902
+                    bne.b    lbC018902
                     clr.w    MARKER_X
-                    bra.s    lbC018902
+                    bra.b    lbC018902
 
 lbC0188F0:          move.b   #$12,JOY_REPT
-                    bra.s    lbC0188D4
+                    bra.b    lbC0188D4
 
 lbC0188FA:          bclr     #3,OLDJOY
 lbC018902:          btst     #7,JOYPOS
                     beq      lbC0189B4
                     bset     #7,OLDJOY
-                    beq.s    lbC0189A8
+                    beq.b    lbC0189A8
                     subq.b   #1,JOY_REPT
-                    bpl.s    lbC0189BC
+                    bpl.b    lbC0189BC
                     move.b   #2,JOY_REPT
 lbC01892C:          cmp.w    #32,MARKER_X(pc)
-                    beq.s    lbC01899C
+                    beq.b    lbC01899C
                     cmp.w    #31,MARKER_X(pc)
-                    beq.s    lbC018990
+                    beq.b    lbC018990
                     cmp.w    #26,MARKER_X(pc)
-                    beq.s    lbC018970
+                    beq.b    lbC018970
                     cmp.w    #27,MARKER_X(pc)
-                    bpl.s    lbC01897C
+                    bpl.b    lbC01897C
                     move.w   MARKER_X(pc),d7
                     add.w    #18,d7
                     move.w   d7,CHARACTER
-                    bra.s    lbC0189BC
+                    bra.b    lbC0189BC
 
 lbC018970:          move.w   #17,CHARACTER
-                    bra.s    lbC0189BC
+                    bra.b    lbC0189BC
 
 lbC01897C:          move.w   MARKER_X(pc),d7
                     sub.w    #16,d7
                     move.w   d7,CHARACTER
-                    bra.s    lbC0189BC
+                    bra.b    lbC0189BC
 
 lbC018990:          move.w   #-1,CHARACTER
-                    bra.s    lbC0189BC
+                    bra.b    lbC0189BC
 
 lbC01899C:          move.w   #100,CHARACTER
-                    bra.s    lbC0189BC
+                    bra.b    lbC0189BC
 
 lbC0189A8:          move.b   #18,JOY_REPT
-                    bra.s    lbC01892C
+                    bra.b    lbC01892C
 
 lbC0189B4:          bclr     #7,OLDJOY
 lbC0189BC:          rts
@@ -20731,25 +20717,25 @@ DRAW_MARKER:        move.w   MARKER_X(pc),d0
                     move.w   d0,XCOORD
                     move.w   #200,YCOORD
                     move.w   #44,SPRITE
-                    jmp      DUMPSPRITE
+                    bra      DUMPSPRITE
 
 DISP_LETTS:         move.w   #17,SPRITE
                     move.w   #16,XCOORD
                     move.w   #208,YCOORD
-_DUMPSPRITE6:       jsr      DUMPSPRITE
+_DUMPSPRITE6:       bsr      DUMPSPRITE
                     addq.w   #8,XCOORD
                     addq.w   #1,SPRITE
                     cmp.w    #43,SPRITE(pc)
-                    bne.s    _DUMPSPRITE6
+                    bne.b    _DUMPSPRITE6
                     move.w   #16,SPRITE
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     addq.w   #8,XCOORD
                     move.w   #10,SPRITE
-_DUMPSPRITE7:       jsr      DUMPSPRITE
+_DUMPSPRITE7:       bsr      DUMPSPRITE
                     addq.w   #8,XCOORD
                     addq.w   #1,SPRITE
                     cmp.w    #16,SPRITE(pc)
-                    bne.s    _DUMPSPRITE7
+                    bne.b    _DUMPSPRITE7
                     rts
 
 JUST_DISP:          move.l   #BUFF1_START,BUFF_PTR
@@ -20759,38 +20745,38 @@ JUST_DISP:          move.l   #BUFF1_START,BUFF_PTR
                     move.l   #BUFF3_START,BUFF_PTR
                     bsr      SETUP_HSCR
                     bsr      CLEAR_UNDS
-                    jsr      VBL
+                    bsr      VBL
                     move.w   #$8080,$DFF096
                     bsr      INIT_FADE
                     move.w   #20,TEMPW
                     move.l   #DOCOL_BAND3,DOCOL_RTN
                     move.w   #400,MARKER_Y
 lbC018AB4:          eor.b    #1,ANDYFRAME
-                    jsr      SCROLL_BUFF
-                    jsr      UNDRAW
+                    bsr      SCROLL_BUFF
+                    bsr      UNDRAW
                     tst.w    TEMPW(pc)
-                    bmi.s    lbC018AF0
+                    bmi.b    lbC018AF0
                     subq.w   #1,TEMPW
-                    bne.s    _DRAW_FMESS
+                    bne.b    _DRAW_FMESS
                     move.w   #-20,TEMPW
-                    bra.s    lbC018AF0
+                    bra.b    lbC018AF0
 
-_DRAW_FMESS:        bsr.s    DRAW_FMESS
-                    bra.s    _VBL1
+_DRAW_FMESS:        bsr.b    DRAW_FMESS
+                    bra.b    _VBL1
 
-lbC018AF0:          move.w   #1001-1,d7
+lbC018AF0:          move.w   #1001-1,d7                 ; !!!! BAD
 lbC018AF4:          dbra     d7,lbC018AF4
                     addq.w   #1,TEMPW
-                    bne.s    _VBL1
+                    bne.b    _VBL1
                     move.w   #30,TEMPW
-_VBL1:              jsr      VBL
-                    jsr      SCRO_NOW
-                    jsr      DOCOL
+_VBL1:              bsr      VBL
+                    bsr      SCRO_NOW
+                    bsr      DOCOL
                     subq.w   #1,MARKER_Y
-                    bmi.s    lbC018B4E
+                    bmi.b    lbC018B4E
                     bsr      READ_JOY
                     btst     #7,JOYPOS
-                    beq.s    lbC018AB4
+                    beq.b    lbC018AB4
                     move.w   #32,FADE_CNT
                     sf       FADECOL_ON
                     bsr      WAIT_FDOFF
@@ -20819,21 +20805,21 @@ lbC018B88:          move.l   (a5)+,d0
                     move.w   (sp),d7
                     move.l   2(sp),a5
                     move.w   #12,d6
-                    bsr.s    DISP_NAME
+                    bsr.b    DISP_NAME
                     move.w   (sp)+,d7
                     move.l   (sp)+,a5
                     lea      10(a5),a5
                     addq.w   #1,d7
-                    tst.b    ANDYFRAME
-                    beq.s    lbC018BDC
+                    tst.b    ANDYFRAME(pc)
+                    beq.b    lbC018BDC
                     move.l   #UNDRAW_TABB,UNDRAW_PTR
                     clr.w    SPRITES_CNTB
-                    bra.s    lbC018BEC
+                    bra.b    lbC018BEC
 
 lbC018BDC:          move.l   #UNDRAW_TABA,UNDRAW_PTR
                     clr.w    SPRITES_CNTA
 lbC018BEC:          cmp.w    #11,d7
-                    bne.s    lbC018B88
+                    bne.b    lbC018B88
                     rts
 
 DISP_NAME:          move.w   #10,TEMPW
@@ -20843,40 +20829,40 @@ DISP_NAME:          move.w   #10,TEMPW
                     move.w   d6,XCOORD
 lbC018C0C:          move.b   (a5)+,d5
                     cmp.b    #63,d5
-                    bne.s    lbC018C1E
+                    bne.b    lbC018C1E
                     move.w   #13,d5
-                    bra.s    lbC018C68
+                    bra.b    lbC018C68
 
 lbC018C1E:          cmp.b    #45,d5
-                    bne.s    lbC018C2E
+                    bne.b    lbC018C2E
                     move.w   #11,d5
-                    bra.s    lbC018C68
+                    bra.b    lbC018C68
 
 lbC018C2E:          cmp.b    #33,d5
-                    bne.s    lbC018C3E
+                    bne.b    lbC018C3E
                     move.w   #12,d5
-                    bra.s    lbC018C68
+                    bra.b    lbC018C68
 
 lbC018C3E:          cmp.b    #32,d5
-                    bne.s    lbC018C4E
+                    bne.b    lbC018C4E
                     move.w   #16,d5
-                    bra.s    lbC018C68
+                    bra.b    lbC018C68
 
 lbC018C4E:          cmp.b    #46,d5
-                    bne.s    lbC018C5E
+                    bne.b    lbC018C5E
                     move.w   #10,d5
-                    bra.s    lbC018C68
+                    bra.b    lbC018C68
 
 lbC018C5E:          sub.b    #65,d5
                     add.b    #17,d5
                     ext.w    d5
 lbC018C68:          move.w   d5,SPRITE
                     move.l   a5,-(sp)
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     move.l   (sp)+,a5
                     addq.w   #8,XCOORD
                     subq.w   #1,TEMPW
-                    bne.s    lbC018C0C
+                    bne.b    lbC018C0C
                     rts
 
 DISP_SCORE:         sf       LAST_CHAR
@@ -20887,18 +20873,18 @@ DISP_SCORE:         sf       LAST_CHAR
                     move.w   d6,XCOORD
 lbC018CA6:          move.b   (a0)+,d5
                     tst.b    LAST_CHAR(pc)
-                    bne.s    lbC018CC0
+                    bne.b    lbC018CC0
                     tst.b    d5
-                    beq.s    lbC018CD2
+                    beq.b    lbC018CD2
                     move.b   #11,LAST_CHAR
 lbC018CC0:          ext.w    d5
                     move.w   d5,SPRITE
                     move.l   a0,-(sp)
-                    jsr      DUMPSPRITE
+                    bsr      DUMPSPRITE
                     move.l   (sp)+,a0
 lbC018CD2:          addq.w   #8,XCOORD
                     subq.w   #1,TEMPW
-                    bne.s    lbC018CA6
+                    bne.b    lbC018CA6
                     rts
 
 FIRST_HISC:         lea      FIRST_HTAB(pc),a0
@@ -20933,7 +20919,7 @@ SET_CSCRO:          move.l   #STAGE_COL,SK_PAL
                     move.b   #6,BAND_HGT
                     move.w   #$18E,COL_MOVE
                     move.w   #$18C,COL_MOVE2
-                    bra.s    INIT_CSCRO
+                    bra.b    INIT_CSCRO
 
 STAGE_COL:          dc.w     0,$F00,0,0
 STAGE_COL2:         dc.w     0,$F80,$E80,$D80,$C80,$B80,$A80,$980,$880,0
@@ -20961,18 +20947,18 @@ lbC018DE8:          move.w   d2,(a0)+
                     move.w   d1,(a0)+
                     add.w    BAND_HGT(pc),d2
                     bcs.s    lbC018E24
-                    bsr.s    COL_BLEND
-                    bra.s    lbC018DE8
+                    bsr.b    COL_BLEND
+                    bra.b    lbC018DE8
 
 lbC018E24:          move.l   #$FFFFFFFE,(a0)
                     rts
 
 COL_BLEND:          tst.b    BAND_REP(pc)
-                    bne.s    lbC018EC0
+                    bne.b    lbC018EC0
                     tst.w    2(a1)
-                    bmi.s    lbC018EA6
+                    bmi.b    lbC018EA6
                     cmp.w    2(a1),d0
-                    beq.s    lbC018EA6
+                    beq.b    lbC018EA6
                     move.w   2(a1),d7
                     move.b   d7,d6
                     move.b   d7,d5
@@ -20982,26 +20968,26 @@ COL_BLEND:          tst.b    BAND_REP(pc)
                     move.b   d0,d4
                     and.b    #$F,d4
                     cmp.b    d4,d5
-                    beq.s    lbC018E72
-                    bpl.s    lbC018E6E
+                    beq.b    lbC018E72
+                    bpl.b    lbC018E6E
                     subq.w   #1,d0
-                    bra.s    lbC018E72
+                    bra.b    lbC018E72
 
 lbC018E6E:          addq.w   #1,d0
 lbC018E72:          move.b   d0,d4
                     lsr.b    #4,d4
                     cmp.b    d4,d6
-                    beq.s    lbC018E8C
-                    bpl.s    lbC018E88
+                    beq.b    lbC018E8C
+                    bpl.b    lbC018E88
                     sub.w    #16,d0
-                    bra.s    lbC018E8C
+                    bra.b    lbC018E8C
 
 lbC018E88:          add.w    #16,d0
 lbC018E8C:          move.w   d0,d4
                     lsr.w    #8,d4
                     cmp.b    d4,d7
-                    beq.s    lbC018EA4
-                    bpl.s    lbC018EA0
+                    beq.b    lbC018EA4
+                    bpl.b    lbC018EA0
                     sub.w    #256,d0
                     rts
 
@@ -21010,7 +20996,7 @@ lbC018EA4:          rts
 
 lbC018EA6:          addq.l   #2,a1
                     move.w   (a1),d0
-                    bmi.s    lbC018EB0
+                    bmi.b    lbC018EB0
                     rts
 
 lbC018EB0:          move.w   d0,d1
@@ -21020,7 +21006,7 @@ lbC018EB0:          move.w   d0,d1
                     rts
 
 lbC018EC0:          addq.w   #1,d1
-                    bmi.s    lbC018EA4
+                    bmi.b    lbC018EA4
                     clr.b    BAND_REP
                     bra      COL_BLEND
 
@@ -21076,18 +21062,18 @@ lbC018F7A:          move.w   (a0)+,d7
                     dbra     d4,lbC018F7A
                     addq.w   #8,d2
                     bclr     #7,d2
-                    bne.s    lbC018FA0
+                    bne.b    lbC018FA0
                     sub.l    d0,a0
                     sub.l    d0,a0
-                    bra.s    lbC018F76
+                    bra.b    lbC018F76
 
 lbC018FA0:          addq.w   #1,d5
                     cmp.w    d5,d1
-                    bne.s    lbC018F76
+                    bne.b    lbC018F76
                     addq.w   #2,d3
                     lea      (a4),a0
                     cmp.w    #6,d3
-                    bne.s    lbC018F72
+                    bne.b    lbC018F72
                     clr.l    PRLX_XDIS
                     clr.l    PRLX_YDIS
                     clr.w    PARA_XREM
@@ -21142,14 +21128,14 @@ INIT_DUAL:          bsr      SETPANEL
                     move.w   #$3420,USED_CBANK
                     move.w   #$24,SPRITES_PRIO
                     move.w   PLAY_MOD,BPLMOD2
-                    jsr      CONV_COL7
+                    bsr      CONV_COL7
                     cmp.b    #1,LEVEL_NUM(pc)
-                    beq.s    _CONV_COL6
+                    beq.b    _CONV_COL6
                     cmp.b    #5,LEVEL_NUM(pc)
-                    beq.s    _CONV_COL6
+                    beq.b    _CONV_COL6
                     rts
 
-_CONV_COL6:         jmp      CONV_COL6
+_CONV_COL6:         bra      CONV_COL6
 
 SETPANEL:           lea      PANEL,a0
                     lea      PANELBPLS,a1
@@ -21158,7 +21144,7 @@ lbC019108:          move.l   a0,d0
                     move.w   d0,6(a1)
                     swap     d0
                     move.w   d0,2(a1)
-                    lea      $30(a0),a0
+                    lea      48(a0),a0
                     addq.l   #8,a1
                     dbra     d7,lbC019108
                     rts
@@ -21170,10 +21156,10 @@ UNMANGLE:           move.b   (a0)+,d7
                     btst     #6,d7
                     beq      UNMANGLE_STRING
                     btst     #5,d7
-                    bne.s    UNMANGLE_SEQUENCE
+                    bne.b    UNMANGLE_SEQUENCE
 UNMANGLE_DIFFERENCE:
                     btst     #4,d7
-                    bne.s    UNMANGLE_D_WORD
+                    bne.b    UNMANGLE_D_WORD
 UNMANGLE_D_BYTE:    and.w    #$F,d7
                     addq.w   #2,d7
                     move.b   -2(a1),d6
@@ -21206,16 +21192,16 @@ UNMANGLE_NX_D_WORD: move.w   d6,d4
                     addq.l   #2,a1
                     add.w    d5,d6
                     dbra     d7,UNMANGLE_NX_D_WORD
-                    bra.s    UNMANGLE_CONT
+                    bra.b    UNMANGLE_CONT
 
 UNMANGLE_SEQUENCE:  btst     #4,d7
-                    bne.s    UNMANGLE_S_WORD
+                    bne.b    UNMANGLE_S_WORD
 UNMANGLE_S_BYTE:    and.w    #$F,d7
                     addq.w   #2,d7
                     move.b   -1(a1),d6
 UNMANGLE_NX_S_BYTE: move.b   d6,(a1)+
                     dbra     d7,UNMANGLE_NX_S_BYTE
-                    bra.s    UNMANGLE_CONT
+                    bra.b    UNMANGLE_CONT
 
 UNMANGLE_S_WORD:    and.w    #$F,d7
                     addq.w   #1,d7
@@ -21228,19 +21214,19 @@ UNMANGLE_NX_S_WORD: move.w   d6,d4
                     move.b   d4,(a1)
                     addq.l   #2,a1
                     dbra     d7,UNMANGLE_NX_S_WORD
-                    bra.s    UNMANGLE_CONT
+                    bra.b    UNMANGLE_CONT
 
 UNMANGLE_STRING:    and.w    #$3F,d7
-                    beq.s    UNMANGLE_TERMINATE
+                    beq.b    UNMANGLE_TERMINATE
                     subq.w   #1,d7
 UNMANGLE_NX_STRING: move.b   (a0)+,(a1)+
                     dbra     d7,UNMANGLE_NX_STRING
-                    bra.s    UNMANGLE_CONT
+                    bra.b    UNMANGLE_CONT
 
 UNMANGLE_BLOCK:     btst     #6,d7
-                    beq.s    UNMANGLE_SHORT
+                    beq.b    UNMANGLE_SHORT
                     btst     #5,d7
-                    beq.s    UNMANGLE_MEDIUM
+                    beq.b    UNMANGLE_MEDIUM
 UNMANGLE_LONG:      and.w    #$1F,d7
                     lsl.w    #8,d7
                     move.w   d7,d5
@@ -21269,13 +21255,13 @@ UNMANGLE_MEDIUM:    move.b   d7,d6
                     lsr.w    #2,d7
                     addq.b   #4,d7
                     and.w    #$FF,d7
-                    bra.s    UNMANGLE_COPY_BLOCK
+                    bra.b    UNMANGLE_COPY_BLOCK
 
 UNMANGLE_SHORT:     and.w    #$3F,d7
                     move.w   d7,d5
                     addq.w   #3,d5
                     moveq    #3,d7
-                    bra.s    UNMANGLE_COPY_BLOCK
+                    bra.b    UNMANGLE_COPY_BLOCK
 
 UNMANGLE_TERMINATE: rts
 ; ---------------------------------------------------
@@ -21295,7 +21281,7 @@ MT_LOP4:            move.l   d0,(a1)+
                     moveq    #0,d2
 MT_LOP2:            move.b   (a1)+,d1
                     cmp.b    d2,d1
-                    ble.s    MT_LOP
+                    ble.b    MT_LOP
                     move.l   d1,d2
 MT_LOP:             dbra     d0,MT_LOP2
                     addq.w   #1,d2
@@ -21373,7 +21359,7 @@ MT_MUSIC:           move.l   MT_DATAP(pc),a0
                     lea      MT_VOICE4(pc),a4
                     jsr      (a6)
                     move.w   MT_DMACON(pc),d0
-                    beq.s    MT_NODMA
+                    beq.b    MT_NODMA
                     lea      $BFD000,a3
                     move.b   #$7F,$D00(a3)
                     move.w   #$2000,$DFF09C
@@ -21391,17 +21377,17 @@ MT_MUSIC:           move.l   MT_DATAP(pc),a0
                     move.b   #$81,$D00(a3)
 MT_NODMA:           add.w    #$10,-$D6(a4)
                     cmp.w    #$400,-$D6(a4)
-                    bne.s    MT_EXIT
+                    bne.b    MT_EXIT
 MT_NEXT:            clr.w    -$D6(a4)
                     clr.b    -$D3(a4)
                     addq.b   #1,-$D4(a4)
                     and.b    #$7F,-$D4(a4)
                     move.b   -2(a2),d0
                     cmp.b    MT_SONGPOS(pc),d0
-                    bne.s    MT_EXIT
+                    bne.b    MT_EXIT
                     move.b   -1(a2),-$D4(a4)
 MT_EXIT:            tst.b    -$D3(a4)
-                    bne.s    MT_NEXT
+                    bne.b    MT_NEXT
                     rts
 
 MT_NONEW:           lea      $DFF0A0,a5
@@ -21417,7 +21403,7 @@ MT_NONEW:           lea      $DFF0A0,a5
                     lea      $DFF0D0,a5
                     jsr      (a6)
                     tst.b    -211(a4)
-                    bne.s    MT_NEXT
+                    bne.b    MT_NEXT
                     rts
 
 MT_IRQ1:            tst.b    $BFDD00
@@ -21487,13 +21473,13 @@ MT_OLDINSTR:        move.w   (a4),d3
                     and.w    #$FFF,d3
                     beq      MT_COM2
                     tst.w    8(a4)
-                    beq.s    MT_STOPSOUND
+                    beq.b    MT_STOPSOUND
                     move.b   2(a4),d0
                     and.b    #15,d0
                     cmp.b    #5,d0
-                    beq.s    MT_SETPORT
+                    beq.b    MT_SETPORT
                     cmp.b    #3,d0
-                    beq.s    MT_SETPORT
+                    beq.b    MT_SETPORT
                     move.w   d3,$10(a4)
                     move.w   $1A(a4),$DFF096
                     clr.b    $19(a4)
@@ -21513,7 +21499,7 @@ MT_SETPORT:         move.w   (a4),d2
                     move.w   $10(a4),d0
                     clr.b    $14(a4)
                     cmp.w    d0,d2
-                    beq.s    MT_CLRPORT
+                    beq.b    MT_CLRPORT
                     bge      MT_COM2
                     move.b   #1,$14(a4)
                     bra      MT_COM2
@@ -21523,18 +21509,18 @@ MT_CLRPORT:         clr.w    $16(a4)
 
 MT_PORT:            moveq    #0,d0
                     move.b   3(a4),d2
-                    beq.s    MT_PORT2
+                    beq.b    MT_PORT2
                     move.b   d2,$15(a4)
                     move.b   d0,3(a4)
 MT_PORT2:           tst.w    $16(a4)
-                    beq.s    MT_RTS
+                    beq.b    MT_RTS
                     move.b   $15(a4),d0
                     tst.b    $14(a4)
-                    bne.s    MT_SUB
+                    bne.b    MT_SUB
                     add.w    d0,$10(a4)
                     move.w   $16(a4),d0
                     cmp.w    $10(a4),d0
-                    bgt.s    MT_PORTOK
+                    bgt.b    MT_PORTOK
                     move.w   $16(a4),$10(a4)
                     clr.w    $16(a4)
 MT_PORTOK:          move.w   $10(a4),6(a5)
@@ -21555,7 +21541,7 @@ MT_SIN:             dc.b     0,$18
                     dc.b     $8D,$78,$61,$4A,$31,$18
 
 MT_VIB:             move.b   3(a4),d0
-                    beq.s    MT_VIB2
+                    beq.b    MT_VIB2
                     move.b   d0,$18(a4)
 MT_VIB2:            move.b   $19(a4),d0
                     lsr.w    #2,d0
@@ -21568,9 +21554,9 @@ MT_VIB2:            move.b   $19(a4),d0
                     lsr.w    #7,d2
                     move.w   $10(a4),d0
                     tst.b    $19(a4)
-                    bmi.s    MT_VIBSUB
+                    bmi.b    MT_VIBSUB
                     add.w    d2,d0
-                    bra.s    MT_VIB3
+                    bra.b    MT_VIB3
 
 MT_VIBSUB:          sub.w    d2,d0
 MT_VIB3:            move.w   d0,6(a5)
@@ -21586,12 +21572,12 @@ MT_ARPLIST:         dc.b     0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0,1,2,0
 MT_ARP:             moveq    #0,d0
                     move.b   MT_COUNTER(pc),d0
                     move.b   MT_ARPLIST(pc,d0.w),d0
-                    beq.s    MT_NORMPER
+                    beq.b    MT_NORMPER
                     cmp.b    #2,d0
-                    beq.s    MT_ARP2
+                    beq.b    MT_ARP2
 MT_ARP1:            move.b   3(a4),d0
                     lsr.w    #4,d0
-                    bra.s    MT_ARPDO
+                    bra.b    MT_ARPDO
 
 MT_ARP2:            move.b   3(a4),d0
                     and.w    #15,d0
@@ -21608,25 +21594,25 @@ MT_NORMPER:         move.w   $10(a4),6(a5)
 
 MT_COM:             move.w   2(a4),d0
                     and.w    #$FFF,d0
-                    beq.s    MT_NORMPER
+                    beq.b    MT_NORMPER
                     move.b   2(a4),d0
                     and.b    #15,d0
-                    beq.s    MT_ARP
+                    beq.b    MT_ARP
                     cmp.b    #6,d0
-                    beq.s    MT_VOLVIB
+                    beq.b    MT_VOLVIB
                     cmp.b    #4,d0
                     beq      MT_VIB
                     cmp.b    #5,d0
-                    beq.s    MT_VOLPORT
+                    beq.b    MT_VOLPORT
                     cmp.b    #3,d0
                     beq      MT_PORT
                     cmp.b    #1,d0
-                    beq.s    MT_PORTUP
+                    beq.b    MT_PORTUP
                     cmp.b    #2,d0
-                    beq.s    MT_PORTDOWN
+                    beq.b    MT_PORTDOWN
                     move.w   $10(a4),6(a5)
                     cmp.b    #10,d0
-                    beq.s    MT_VOLSLIDE
+                    beq.b    MT_VOLSLIDE
                     rts
 
 MT_PORTUP:          moveq    #0,d0
@@ -21634,7 +21620,7 @@ MT_PORTUP:          moveq    #0,d0
                     sub.w    d0,$10(a4)
                     move.w   $10(a4),d0
                     cmp.w    #$71,d0
-                    bpl.s    MT_PORTUP2
+                    bpl.b    MT_PORTUP2
                     move.w   #$71,$10(a4)
 MT_PORTUP2:         move.w   $10(a4),6(a5)
                     rts
@@ -21644,22 +21630,22 @@ MT_PORTDOWN:        moveq    #0,d0
                     add.w    d0,$10(a4)
                     move.w   $10(a4),d0
                     cmp.w    #$358,d0
-                    bmi.s    MT_PORTDOWN2
+                    bmi.b    MT_PORTDOWN2
                     move.w   #$358,$10(a4)
 MT_PORTDOWN2:       move.w   $10(a4),6(a5)
                     rts
 
 MT_VOLVIB:          bsr      MT_VIB2
-                    bra.s    MT_VOLSLIDE
+                    bra.b    MT_VOLSLIDE
 
 MT_VOLPORT:         bsr      MT_PORT2
 MT_VOLSLIDE:        moveq    #0,d0
                     move.b   3(a4),d0
                     lsr.b    #4,d0
-                    beq.s    MT_VOL3
+                    beq.b    MT_VOL3
                     add.b    d0,$13(a4)
                     cmp.b    #64,$13(a4)
-                    bmi.s    MT_VOL2
+                    bmi.b    MT_VOL2
                     move.b   #64,$13(a4)
 MT_VOL2:            move.w   $12(a4),8(a5)
                     rts
@@ -21667,7 +21653,7 @@ MT_VOL2:            move.w   $12(a4),8(a5)
 MT_VOL3:            move.b   3(a4),d0
                     and.b    #15,d0
                     sub.b    d0,$13(a4)
-                    bpl.s    MT_VOL4
+                    bpl.b    MT_VOL4
                     clr.b    $13(a4)
 MT_VOL4:            move.w   $12(a4),8(a5)
                     rts
@@ -21676,15 +21662,15 @@ MT_COM2:            move.b   2(a4),d0
                     and.b    #15,d0
                     beq      MT_RTS
                     cmp.b    #14,d0
-                    beq.s    MT_FILTER
+                    beq.b    MT_FILTER
                     cmp.b    #13,d0
-                    beq.s    MT_PATTBREAK
+                    beq.b    MT_PATTBREAK
                     cmp.b    #11,d0
-                    beq.s    MT_SONGJMP
+                    beq.b    MT_SONGJMP
                     cmp.b    #12,d0
-                    beq.s    MT_SETVOL
+                    beq.b    MT_SETVOL
                     cmp.b    #15,d0
-                    beq.s    MT_SETSPEED
+                    beq.b    MT_SETSPEED
                     rts
 
 MT_FILTER:          move.b   3(a4),d0
@@ -21718,7 +21704,7 @@ MT_SETSPEED:        moveq    #0,d0
                     bls.s    MT_SP2
                     moveq    #31,d0
 MT_SP2:             tst.w    d0
-                    bne.s    MT_SP3
+                    bne.b    MT_SP3
                     moveq    #1,d0
 MT_SP3:             move.b   d0,$446(a6)
                     rts
@@ -21784,68 +21770,68 @@ SAVEFILE:           movem.l  d1-d7/a0-a6,-(sp)
 PRO_SFX:            clr.w    d6
                     addq.w   #1,CLOCK
                     move.w   CLOCK(pc),d5
-                    bpl.s    lbC019BA6
+                    bpl.b    lbC019BA6
                     clr.w    CLOCK
 lbC019BA6:          move.w   $DFF002,d7
                     btst     #0,d7
-                    beq.s    lbC019BC0
+                    beq.b    lbC019BC0
                     cmp.w    AUD0DUR(pc),d5
                     bmi.b    lbC019BC0
                     addq.w   #1,d6
 lbC019BC0:          btst     #1,d7
-                    beq.s    lbC019BD4
+                    beq.b    lbC019BD4
                     cmp.w    AUD1DUR(pc),d5
-                    bmi.s    lbC019BD4
+                    bmi.b    lbC019BD4
                     addq.w   #2,d6
 lbC019BD4:          btst     #2,d7
-                    beq.s    lbC019BE8
+                    beq.b    lbC019BE8
                     cmp.w    AUD2DUR(pc),d5
-                    bmi.s    lbC019BE8
+                    bmi.b    lbC019BE8
                     addq.w   #4,d6
 lbC019BE8:          btst     #3,d7
-                    beq.s    lbC019BFC
+                    beq.b    lbC019BFC
                     cmp.w    AUD3DUR(pc),d5
-                    bmi.s    lbC019BFC
+                    bmi.b    lbC019BFC
                     addq.w   #8,d6
 lbC019BFC:          move.w   d6,$DFF096
                     rts
 
 ADD_SFX:            cmp.b    #AUDIO_MUSIC_FX,AUDIO(pc)
-                    beq.s    lbC019C1A
+                    beq.b    lbC019C1A
                     tst.b    AUDIO(pc)
                     bpl      MUTED_SFX
 lbC019C1A:          movem.l  d6/d7/a4,-(sp)
                     bsr      GET_CHANNEL
                     beq      NO_FREE_CHANNEL
 PLAY_FORCED_SFX:    btst     #0,d6
-                    beq.s    PLAY_SFX_CHAN1
+                    beq.b    PLAY_SFX_CHAN1
                     move.w   CLOCK(pc),d7
                     add.w    (a5),d7
                     move.w   d7,AUD0DUR
                     moveq    #1,d6
                     lea      $DFF0A0,a4
-                    bra.s    PLAY_SFX
+                    bra.b    PLAY_SFX
 
 PLAY_SFX_CHAN1:     btst     #1,d6
-                    beq.s    PLAY_SFX_CHAN2
+                    beq.b    PLAY_SFX_CHAN2
                     move.w   CLOCK(pc),d7
                     add.w    (a5),d7
                     move.w   d7,AUD1DUR
                     moveq    #2,d6
                     lea      $DFF0B0,a4
-                    bra.s    PLAY_SFX
+                    bra.b    PLAY_SFX
 
 PLAY_SFX_CHAN2:     btst     #2,d6
-                    beq.s    PLAY_SFX_CHAN3
+                    beq.b    PLAY_SFX_CHAN3
                     move.w   CLOCK(pc),d7
                     add.w    (a5),d7
                     move.w   d7,AUD2DUR
                     moveq    #4,d6
                     lea      $DFF0C0,a4
-                    bra.s    PLAY_SFX
+                    bra.b    PLAY_SFX
 
 PLAY_SFX_CHAN3:     btst     #3,d6
-                    beq.s    PLAY_SFX_CHAN4
+                    beq.b    PLAY_SFX_CHAN4
                     move.w   CLOCK(pc),d7
                     add.w    (a5),d7
                     move.w   d7,AUD3DUR
@@ -21866,7 +21852,7 @@ PLAY_SFX_CHAN4:     movem.l  (sp)+,d6/d7/a4
 MUTED_SFX:          rts
 
 NO_FREE_CHANNEL:    subq.w   #1,FORCE_CHAN
-                    bpl.s    ROUND_SEL_CHANNEL
+                    bpl.b    ROUND_SEL_CHANNEL
                     move.w   #3,FORCE_CHAN
 ROUND_SEL_CHANNEL:  moveq    #0,d6
                     move.w   FORCE_CHAN(pc),d7
@@ -22152,7 +22138,7 @@ UNDRAW_TABB:        dcb.w    440,0
                     ; i don't know why it didn't trigger on the cd32
                     ; as it's been overwriting the data below
                     ; maybe it's because of the absence of fastmem.
-                    dcb.w    3000,0
+                    dcb.w    6000,0
 
 ; ---
 NOZONES:            dc.l     NO_ZONE
@@ -24556,21 +24542,21 @@ OPEN_LIBRARIES:     move.l   4.w,a6
                     lea      DOSNAME(pc),a1
                     jsr      _LVOOpenLibrary(a6)
                     move.l   d0,DOSBASE
-                    beq.s    FATAL_ERROR
+                    beq.b    FATAL_ERROR
                     moveq    #0,d0
                     lea      GNAME(pc),a1
                     jsr      _LVOOpenLibrary(a6)
                     move.l   d0,GFXBASE
-                    beq.s    FATAL_ERROR
+                    beq.b    FATAL_ERROR
                     moveq    #0,d0
                     lea      GAMENAME(pc),a1
                     jsr      _LVOOpenLibrary(a6)
                     move.l   d0,GAMEBASE
-                    beq.s    FATAL_ERROR
+                    beq.b    FATAL_ERROR
                     rts
 
 FATAL_ERROR:        move.w   #$F00,$DFF180
-                    bra.s    FATAL_ERROR
+                    bra.b    FATAL_ERROR
 
 CDSTARTUP:          move.l   4.w,a6
                     jsr      _LVODisable(a6)
