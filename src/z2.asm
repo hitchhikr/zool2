@@ -11042,7 +11042,7 @@ lbC00C212:          move.w   d0,6(a0)
                     dbra     d1,lbC00C212
                     lea      RESET_PTRS,a0
                     move.l   SCROLL,d0
-                    move.w   #3,d1
+                    move.w   #4-1,d1
 lbC00C23A:          move.w   d0,6(a0)
                     swap     d0
                     move.w   d0,2(a0)
