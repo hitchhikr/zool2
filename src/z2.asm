@@ -7,7 +7,7 @@
 
 ; 1 = unlimited time,energy,smart bombs & always 99% of stage done
 ; 0 = normal mode
-TRAINER             equ     1
+TRAINER             equ     0
 
 ; 0 to 5 (and 7 for the extra cd32 level with the toilet paper)
 ;
@@ -21138,6 +21138,7 @@ INIT_DUAL:          bsr      SETPANEL
 _CONV_COL6:         bra      CONV_COL6
 
 SETPANEL:           lea      PANEL,a0
+                    subq.l   #2,a0
                     lea      PANELBPLS,a1
                     move.w   #4-1,d7
 lbC019108:          move.l   a0,d0
@@ -22765,8 +22766,10 @@ RESET_COLS:         dc.w     $100,5,0,$597A,0,0,$6A0,$6F0,$100,7,0,$5984,0,0
                     dc.w     0
 END_COLS:           dc.w     $FFD7,$FFFE,$18E,0,$18E,0
 LINK_SCRO:          dc.w     $1D7,$FFFE,$18E,0,$18E,0
-RESET_PTRS:         dc.w     $E0,7,$E2,$8000,$E8,7,$EA,$8028,$F0,7,$F2,$8050
-                    dc.w     $F8,7,$FA,$8078
+RESET_PTRS:         dc.w     $E0,0,$E2,0
+                    dc.w     $E8,0,$EA,0
+                    dc.w     $F0,0,$F2,0
+                    dc.w     $F8,0,$FA,0
 MASK_PAL:           dc.w     0,0
 PANEL_PAL:          dc.w     0,$100,$555,$777,$101,$202,$303,$404,$505,$606
                     dc.w     $707,0
@@ -24087,7 +24090,6 @@ lbB048BC8:          dc.w     0
                     dc.w     $1B6
 lbB048BCC:          dc.w     0
                     dc.w     $1B8,0,$1BA,0,$1BC,0,$1BE,0,$106,$3460
-
                     ; background planes colors
                     dc.w     $180
 PARACOLS:           dc.w     0,$182,0,$184,0,$186,0,$188,0,$18A,0,$18C,0,$18E
@@ -24095,7 +24097,7 @@ PARACOLS:           dc.w     0,$182,0,$184,0,$186,0,$188,0,$18A,0,$18C,0,$18E
 FPARACOLS:          dc.w     $1420
                     dc.w     $102,0
             	    dc.w     $108,148,$10A,148,$96,$8100
-PANEL_BEG:          dc.w     $2AD7,$FFFE
+PANEL_BEG:          dc.w     $2B09,$FFFE
 PANELBPLS:          dc.w     $E0,0,$E2,0
                     dc.w     $E4,0,$E6,0
                     dc.w     $E8,0,$EA,0
@@ -24175,25 +24177,25 @@ LEVCOLS:            dc.w     0,$182,0,$184,0,$186,0,$188,0,$18A,0,$18C,0,$18E
 USED_CBANK:         dc.w     $3420
                     dc.w     $10A
 BPLMOD2:            dc.w     0
-BPL4_H:             dc.w     $F0,8
+BPL4_H:             dc.w     $F0,0
 BPL4_L:             dc.w     $F2,0
-BPL5_H:             dc.w     $F4,8
-BPL5_L:             dc.w     $F6,$28
-BPL6_H:             dc.w     $F8,8
-BPL6_L:             dc.w     $FA,$50
-BPL7_H:             dc.w     $FC,8
-BPL7_L:             dc.w     $FE,$78
+BPL5_H:             dc.w     $F4,0
+BPL5_L:             dc.w     $F6,0
+BPL6_H:             dc.w     $F8,0
+BPL6_L:             dc.w     $FA,0
+BPL7_H:             dc.w     $FC,0
+BPL7_L:             dc.w     $FE,0
 DISP_BEG:           dc.w     $3A29,$FFFE
                     dc.w     $100
 DUAL_ON:            dc.w     $7401,$96,$8100
-BPL0_H:             dc.w     $E0,7
-BPL0_L:             dc.w     $E2,$8000
-BPL1_H:             dc.w     $E4,7
-BPL1_L:             dc.w     $E6,$8028
-BPL2_H:             dc.w     $E8,7
-BPL2_L:             dc.w     $EA,$8050
-BPL3_H:             dc.w     $EC,7
-BPL3_L:             dc.w     $EE,$8078
+BPL0_H:             dc.w     $E0,0
+BPL0_L:             dc.w     $E2,0
+BPL1_H:             dc.w     $E4,0
+BPL1_L:             dc.w     $E6,0
+BPL2_H:             dc.w     $E8,0
+BPL2_L:             dc.w     $EA,0
+BPL3_H:             dc.w     $EC,0
+BPL3_L:             dc.w     $EE,0
                     dc.w     $102
 HORZ_SCRO:          dc.w     0
 
@@ -24218,10 +24220,10 @@ SCRCOLS:            dc.w     0,$182,0,$184,0,$186,0,$188,0,$18A,0,$18C,0,$18E
                     dc.w     0,$190,0,$192,0,$194,0,$196,0,$198,0,$19A,0,$19C
                     dc.w     0,$19E,0,$102,0,$96,$8100
                     dc.w     $2AD7,$FFFE
-SCRO_PTRS3:         dc.w     $E0,7,$E2,$8000
-                    dc.w     $E4,7,$E6,$8028
-                    dc.w     $E8,7,$EA,$8050
-                    dc.w     $EC,7,$EE,$8078
+SCRO_PTRS3:         dc.w     $E0,0,$E2,0
+                    dc.w     $E4,0,$E6,0
+                    dc.w     $E8,0,$EA,0
+                    dc.w     $EC,0,$EE,0
 WRITE_COP3:         dcb.w    90,0
                     dc.w     $FFFF,$FFFE
                     dcb.w    100,0
@@ -24238,10 +24240,10 @@ COPPER2:            dc.w     $100,$4201
                     dc.w     $166,0,$16C,0,$16E,0,$174,0,$176,0,$17C,0,$17E,0
                     dc.w     $96,$8100
                     dc.w     $2AD7,$FFFE
-SETSCR_BPLS:        dc.w     $E0,7,$E2,$8000
-                    dc.w     $E4,7,$E6,$8028
-                    dc.w     $E8,7,$EA,$8050
-                    dc.w     $EC,7,$EE,$8078
+SETSCR_BPLS:        dc.w     $E0,0,$E2,0
+                    dc.w     $E4,0,$E6,0
+                    dc.w     $E8,0,$EA,0
+                    dc.w     $EC,0,$EE,0
                     dc.w     $102,0
 COL_SCROLL2:        dcb.w    240,0
                     dc.w     $FFFF,$FFFE
@@ -24559,21 +24561,17 @@ FATAL_ERROR:        move.w   #$F00,$DFF180
                     bra.b    FATAL_ERROR
 
 CDSTARTUP:          move.l   4.w,a6
-                    jsr      _LVODisable(a6)
-                    
+                    jsr      _LVODisable(a6)                    
                     move.l   GAMEBASE(pc),a6
                     lea      VBI,a0
                     jsr      _LVOAddVBlankInt(a6)
                     lea      KBI,a0
                     jsr      _LVOAddKBInt(a6)
-
                     move.l   4.w,a6
                     jsr      _LVOEnable(a6)
-
                     lea      TAGLIST_OFF(pc),a1
                     move.l   GAMEBASE(pc),a6
                     jsr      _LVOSystemControl(a6)
-                    
                     moveq    #1,d0
                     lea      TAGLIST_CTRL(pc),a1
                     jmp      _LVOSetJoyPortAttrsA(a6)
